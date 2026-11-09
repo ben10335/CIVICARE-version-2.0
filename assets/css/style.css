@@ -1,0 +1,462 @@
+/* =====================================================================
+   Civicare stylesheet
+   Mobile first: the base rules are for phones. The @media rules at the
+   bottom adjust the layout for tablets and computers.
+   ===================================================================== */
+
+/* ---------- Colors and sizes used everywhere ---------- */
+:root {
+    --primary: #1f4e8c;        /* main blue: header, buttons, links */
+    --primary-dark: #163a69;
+    --primary-light: #e8eff8;
+    --text: #1f2933;
+    --muted: #5f6b7a;
+    --border: #d5dbe3;
+    --background: #f4f6f9;
+    --white: #ffffff;
+    --success: #1e7a46;
+    --success-light: #e6f4ec;
+    --error: #b42318;
+    --error-light: #fdecea;
+    --info: #1f4e8c;
+    --info-light: #e8eff8;
+    --warning: #9a6700;
+    --warning-light: #fff4d6;
+    --radius: 8px;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+    font-size: 16px;            /* 16px stops phones from zooming into inputs */
+    line-height: 1.5;
+    color: var(--text);
+    background: var(--background);
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+a {
+    color: var(--primary);
+}
+
+h1, h2, h3 {
+    line-height: 1.25;
+    margin: 0 0 12px;
+}
+
+h1 { font-size: 1.5rem; }
+h2 { font-size: 1.2rem; }
+h3 { font-size: 1.05rem; }
+
+.container {
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 16px;
+}
+
+.page {
+    flex: 1;
+    padding-top: 20px;
+    padding-bottom: 32px;
+}
+
+.muted {
+    color: var(--muted);
+}
+
+/* ---------- Header and menu ---------- */
+.site-header {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.header-inner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    padding-top: 10px;
+    padding-bottom: 10px;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--white);
+    text-decoration: none;
+}
+
+.brand-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--primary);
+    font-weight: 700;
+}
+
+.brand-text {
+    display: flex;
+    flex-direction: column;
+}
+
+.brand-name {
+    font-weight: 700;
+    font-size: 1.1rem;
+}
+
+.brand-lgu {
+    font-size: 0.8rem;
+    opacity: 0.85;
+}
+
+/* The checkbox itself is hidden; its label works as the Menu button. */
+.nav-toggle {
+    position: absolute;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nav-toggle-label {
+    border: 1px solid rgba(255, 255, 255, 0.6);
+    border-radius: var(--radius);
+    padding: 8px 14px;
+    cursor: pointer;
+    min-height: 44px;           /* easy to tap with a finger */
+    display: inline-flex;
+    align-items: center;
+}
+
+.nav-toggle:focus-visible + .nav-toggle-label {
+    outline: 2px solid var(--white);
+    outline-offset: 2px;
+}
+
+/* On phones the menu is hidden until the Menu button is tapped. */
+.site-nav {
+    display: none;
+    width: 100%;
+    padding-top: 10px;
+}
+
+.nav-toggle:checked ~ .site-nav {
+    display: block;
+}
+
+.nav-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.nav-links a {
+    display: block;
+    padding: 12px 8px;
+    color: var(--white);
+    text-decoration: none;
+    border-radius: var(--radius);
+}
+
+.nav-links a:hover,
+.nav-links a.active {
+    background: rgba(255, 255, 255, 0.15);
+}
+
+.nav-user {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.25);
+    margin-top: 8px;
+    padding-top: 12px;
+}
+
+.nav-user-name small {
+    display: block;
+    opacity: 0.85;
+}
+
+.nav-user form {
+    margin: 0;
+}
+
+/* ---------- Footer ---------- */
+.site-footer {
+    background: var(--white);
+    border-top: 1px solid var(--border);
+    font-size: 0.9rem;
+    color: var(--muted);
+}
+
+.footer-inner {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 16px;
+    padding-bottom: 16px;
+}
+
+/* ---------- Cards ---------- */
+.card {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    margin-bottom: 16px;
+}
+
+/* ---------- Messages ---------- */
+.alert {
+    border-radius: var(--radius);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    border-left: 4px solid;
+}
+
+.alert-success { background: var(--success-light); border-color: var(--success); color: var(--success); }
+.alert-error   { background: var(--error-light);   border-color: var(--error);   color: var(--error); }
+.alert-info    { background: var(--info-light);    border-color: var(--info);    color: var(--info); }
+.alert-warning { background: var(--warning-light); border-color: var(--warning); color: var(--warning); }
+
+/* ---------- Buttons ---------- */
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 44px;
+    padding: 10px 18px;
+    border: 1px solid transparent;
+    border-radius: var(--radius);
+    font-size: 1rem;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: var(--white);
+}
+
+.btn-primary:hover {
+    background: var(--primary-dark);
+}
+
+.btn-light {
+    background: var(--white);
+    color: var(--primary);
+    border-color: var(--border);
+}
+
+.btn-danger {
+    background: var(--error);
+    color: var(--white);
+}
+
+.btn-small {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.9rem;
+}
+
+.btn-block {
+    width: 100%;
+}
+
+/* ---------- Forms ---------- */
+.form-card {
+    max-width: 440px;
+    margin: 0 auto;
+}
+
+.form-group {
+    margin-bottom: 16px;
+}
+
+.form-group label {
+    display: block;
+    font-weight: 600;
+    margin-bottom: 6px;
+}
+
+input[type="text"],
+input[type="email"],
+input[type="password"],
+input[type="number"],
+input[type="date"],
+input[type="datetime-local"],
+select,
+textarea {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    font: inherit;
+    background: var(--white);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    outline: 2px solid var(--primary);
+    outline-offset: 1px;
+    border-color: var(--primary);
+}
+
+.form-hint {
+    font-size: 0.875rem;
+    color: var(--muted);
+    margin-top: 4px;
+}
+
+/* ---------- Detail lists (label + value) ---------- */
+.details {
+    margin: 0;
+}
+
+.details dt {
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 0.875rem;
+}
+
+.details dd {
+    margin: 0 0 12px;
+}
+
+/* ---------- Tables ---------- */
+/* Wrap every table in <div class="table-wrap"> so wide tables scroll
+   sideways on phones instead of breaking the page. */
+.table-wrap {
+    overflow-x: auto;
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    margin-bottom: 16px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.95rem;
+}
+
+th, td {
+    text-align: left;
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+}
+
+th {
+    background: var(--primary-light);
+    white-space: nowrap;
+}
+
+tr:last-child td {
+    border-bottom: none;
+}
+
+/* ---------- Home page ---------- */
+.hero {
+    background: var(--white);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px 16px;
+    margin-bottom: 24px;
+}
+
+.hero p {
+    color: var(--muted);
+    margin: 0 0 16px;
+}
+
+.step-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 12px;
+}
+
+.step-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin: 0;
+}
+
+/* =====================================================================
+   Tablets and computers (screens 768px and wider)
+   ===================================================================== */
+@media (min-width: 768px) {
+    h1 { font-size: 1.75rem; }
+
+    .page {
+        padding-top: 28px;
+    }
+
+    /* Menu is always visible; no Menu button needed. */
+    .nav-toggle-label {
+        display: none;
+    }
+
+    .site-nav {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        width: auto;
+        padding-top: 0;
+    }
+
+    .nav-links {
+        display: flex;
+        gap: 4px;
+    }
+
+    .nav-links a {
+        padding: 8px 12px;
+    }
+
+    .nav-user {
+        border-top: none;
+        margin-top: 0;
+        padding-top: 0;
+        border-left: 1px solid rgba(255, 255, 255, 0.25);
+        padding-left: 16px;
+        text-align: right;
+    }
+
+    .footer-inner {
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: flex-end;
+    }
+
+    .hero {
+        padding: 40px 32px;
+    }
+
+    .step-list {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .details {
+        display: grid;
+        grid-template-columns: 160px 1fr;
+        column-gap: 16px;
+    }
+}
