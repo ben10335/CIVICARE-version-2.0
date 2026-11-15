@@ -168,123 +168,67 @@
     $is_closed = in_array($complaint["status"], $closed_statuses);
     $now = date("Y-m-d H:i:s");
 
+    // One sentence that tells the user what happens next with this complaint.
+    $next_step = "";
+    $next_step_type = "info";
+
+    if($is_closed){
+        $next_step = "This complaint is closed. It can no longer be assigned.";
+    }elseif($complaint["department_id"] === null){
+        if($user["role"] === "lgu_admin"){
+            $next_step = "Next step: choose a department and a priority level in the form below.";
+            $next_step_type = "warning";
+        }else{
+            $next_step = "Waiting for the LGU Administrator to assign a department.";
+        }
+    }elseif($complaint["assigned_personnel_id"] === null){
+        if($user["role"] === "dept_head"){
+            $next_step = "Next step: choose the staff member who will handle this complaint in the form below.";
+            $next_step_type = "warning";
+        }else{
+            $next_step = "Waiting for the Department Head of " . $complaint["department_name"] . " to assign a staff member.";
+        }
+    }else{
+        $next_step = "Assigned to " . $complaint["personnel_first_name"] . " " . $complaint["personnel_last_name"] . " of " . $complaint["department_name"] . ".";
+        $next_step_type = "success";
+    }
+
     $page_title = "Complaint " . $complaint["reference_no"];
     require_once "../includes/header.php";
 ?>
 
-    <h1>Complaint <?php echo htmlspecialchars($complaint["reference_no"]);?></h1>
+    <p><a href="complaints.php">&larr; Back to complaints</a></p>
 
-    <p><a href="complaints.php">Back to complaints</a></p>
+    <h1><?php echo htmlspecialchars($complaint["subject"]);?></h1>
 
-    <section class="card">
-        <h2><?php echo htmlspecialchars($complaint["subject"]);?></h2>
+    <p class="muted">
+        <?php echo htmlspecialchars($complaint["reference_no"]);?> |
+        <?php echo htmlspecialchars($complaint["category_name"]);?> |
+        Status: <?php echo htmlspecialchars($complaint["status"]);?>
+    </p>
 
-        <dl class="details">
-            <dt>Status</dt>
-            <dd><?php echo htmlspecialchars($complaint["status"]);?></dd>
-
-            <dt>Category</dt>
-            <dd><?php echo htmlspecialchars($complaint["category_name"]);?></dd>
-
-            <dt>Description</dt>
-            <dd><?php echo nl2br(htmlspecialchars($complaint["description"]));?></dd>
-
-            <dt>Location</dt>
-            <dd>
-                <?php
-                    echo htmlspecialchars($complaint["purok"]);
-
-                    if($complaint["street"] !== null){
-                        echo ", " . htmlspecialchars($complaint["street"]);
-                    }
-
-                    if($complaint["landmark"] !== null){
-                        echo " (near " . htmlspecialchars($complaint["landmark"]) . ")";
-                    }
-                ?>
-            </dd>
-
-            <dt>Submitted by</dt>
-            <dd>
-                <?php echo htmlspecialchars($complaint["citizen_first_name"] . " " . $complaint["citizen_last_name"]);?>
-                <?php
-                    if($complaint["citizen_contact_number"] !== null && $complaint["citizen_contact_number"] !== ""){
-                        echo "(" . htmlspecialchars($complaint["citizen_contact_number"]) . ")";
-                    }
-                ?>
-            </dd>
-
-            <dt>Submitted</dt>
-            <dd><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["created_at"])));?></dd>
-        </dl>
-
-        <h3>Photo evidence</h3>
-
-        <?php
-            if(count($photos) === 0){
-        ?>
-            <p class="muted">No photos were uploaded.</p>
-        <?php
-            }
-
-            foreach($photos as $photo){
-        ?>
-            <a href="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>">
-                <img src="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>" alt="Photo evidence" width="150">
-            </a>
-        <?php
-            }
-        ?>
-    </section>
-
-    <section class="card">
-        <h2>Current Assignment</h2>
-
-        <dl class="details">
-            <dt>Department</dt>
-            <dd><?php echo htmlspecialchars($complaint["department_name"] ?? "Not assigned");?></dd>
-
-            <dt>Personnel</dt>
-            <dd>
-                <?php
-                    if($complaint["personnel_first_name"] === null){
-                        echo "Not assigned";
-                    }else{
-                        echo htmlspecialchars($complaint["personnel_first_name"] . " " . $complaint["personnel_last_name"]);
-                    }
-                ?>
-            </dd>
-
-            <dt>Priority</dt>
-            <dd><?php echo htmlspecialchars($complaint["priority"] ?? "Not set");?></dd>
-
-            <dt>Deadline</dt>
-            <dd>
-                <?php
-                    if($complaint["deadline_at"] === null){
-                        echo "Not set";
-                    }else{
-                        echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["deadline_at"])));
-
-                        if($complaint["deadline_at"] < $now && !$is_closed){
-                            echo " <strong>(Overdue)</strong>";
-                        }
-                    }
-                ?>
-            </dd>
-        </dl>
-    </section>
+    <div class="alert alert-<?php echo htmlspecialchars($next_step_type);?>">
+        <?php echo htmlspecialchars($next_step);?>
+    </div>
 
     <?php
         if($user["role"] === "lgu_admin" && !$is_closed){
     ?>
         <section class="card">
-            <h2>Assign Department</h2>
+            <h2>
+                <?php
+                    if($complaint["department_id"] === null){
+                        echo "Assign Department";
+                    }else{
+                        echo "Change Department";
+                    }
+                ?>
+            </h2>
 
             <?php
                 if($complaint["department_id"] !== null){
             ?>
-                <p class="muted">Choosing a different department removes the assigned personnel.</p>
+                <p class="muted">Choosing a different department removes the assigned staff member.</p>
             <?php
                 }
             ?>
@@ -293,7 +237,7 @@
                 <?php echo $auth->csrf_field();?>
 
                 <div class="form-group">
-                    <label for="department_id">Department</label>
+                    <label for="department_id">1. Which department should handle this?</label>
                     <select id="department_id" name="department_id" required>
                         <option value="">Select a department</option>
                         <?php
@@ -317,24 +261,24 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="priority">Priority level</label>
+                    <label for="priority">2. How urgent is it?</label>
                     <select id="priority" name="priority" required>
-                        <option value="">Select a priority</option>
+                        <option value="">Select a priority level</option>
                         <?php
                             foreach($priorities as $level){
+                                $days = $settings->get("deadline_days_" . strtolower($level), "7");
                         ?>
                             <option value="<?php echo htmlspecialchars($level);?>" <?php if($complaint["priority"] === $level){ echo "selected"; } ?>>
-                                <?php echo htmlspecialchars($level);?>
+                                <?php echo htmlspecialchars($level . " - must be resolved within " . $days . " day(s)");?>
                             </option>
                         <?php
                             }
                         ?>
                     </select>
-                    <p class="form-hint">The deadline is set from the priority level.</p>
                 </div>
 
                 <div class="form-group">
-                    <label for="remarks">Remarks (optional)</label>
+                    <label for="remarks">3. Note for the department (optional)</label>
                     <input type="text" id="remarks" name="remarks" maxlength="255">
                 </div>
 
@@ -347,12 +291,20 @@
         if($user["role"] === "dept_head" && !$is_closed){
     ?>
         <section class="card">
-            <h2>Assign Personnel</h2>
+            <h2>
+                <?php
+                    if($complaint["assigned_personnel_id"] === null){
+                        echo "Assign Personnel";
+                    }else{
+                        echo "Change Personnel or Priority";
+                    }
+                ?>
+            </h2>
 
             <?php
                 if(count($personnel) === 0){
             ?>
-                <p class="muted">Your department has no active personnel accounts yet.</p>
+                <p class="muted">Your department has no active personnel accounts yet. Ask the LGU Administrator to create one.</p>
             <?php
                 }
             ?>
@@ -361,7 +313,7 @@
                 <?php echo $auth->csrf_field();?>
 
                 <div class="form-group">
-                    <label for="personnel_id">Responsible personnel</label>
+                    <label for="personnel_id">1. Who will handle this complaint?</label>
                     <select id="personnel_id" name="personnel_id" required>
                         <option value="">Select a staff member</option>
                         <?php
@@ -377,13 +329,14 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="priority">Priority level</label>
+                    <label for="priority">2. How urgent is it?</label>
                     <select id="priority" name="priority" required>
                         <?php
                             foreach($priorities as $level){
+                                $days = $settings->get("deadline_days_" . strtolower($level), "7");
                         ?>
                             <option value="<?php echo htmlspecialchars($level);?>" <?php if($complaint["priority"] === $level){ echo "selected"; } ?>>
-                                <?php echo htmlspecialchars($level);?>
+                                <?php echo htmlspecialchars($level . " - must be resolved within " . $days . " day(s)");?>
                             </option>
                         <?php
                             }
@@ -393,7 +346,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="remarks">Remarks (optional)</label>
+                    <label for="remarks">3. Note for the staff member (optional)</label>
                     <input type="text" id="remarks" name="remarks" maxlength="255">
                 </div>
 
@@ -405,50 +358,130 @@
     ?>
 
     <section class="card">
+        <h2>Assignment</h2>
+
+        <p>
+            <strong>Department:</strong> <?php echo htmlspecialchars($complaint["department_name"] ?? "Not assigned yet");?><br>
+
+            <strong>Personnel:</strong>
+            <?php
+                if($complaint["personnel_first_name"] === null){
+                    echo "Not assigned yet";
+                }else{
+                    echo htmlspecialchars($complaint["personnel_first_name"] . " " . $complaint["personnel_last_name"]);
+                }
+            ?><br>
+
+            <strong>Priority:</strong> <?php echo htmlspecialchars($complaint["priority"] ?? "Not set");?><br>
+
+            <strong>Deadline:</strong>
+            <?php
+                if($complaint["deadline_at"] === null){
+                    echo "Not set";
+                }else{
+                    echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["deadline_at"])));
+
+                    if($complaint["deadline_at"] < $now && !$is_closed){
+                        echo " <strong>(Overdue)</strong>";
+                    }
+                }
+            ?>
+        </p>
+    </section>
+
+    <section class="card">
+        <h2>Complaint Details</h2>
+
+        <p><?php echo nl2br(htmlspecialchars($complaint["description"]));?></p>
+
+        <p>
+            <strong>Location:</strong>
+            <?php
+                echo htmlspecialchars($complaint["purok"]);
+
+                if($complaint["street"] !== null){
+                    echo ", " . htmlspecialchars($complaint["street"]);
+                }
+
+                if($complaint["landmark"] !== null){
+                    echo " (near " . htmlspecialchars($complaint["landmark"]) . ")";
+                }
+            ?><br>
+
+            <strong>Submitted by:</strong>
+            <?php
+                echo htmlspecialchars($complaint["citizen_first_name"] . " " . $complaint["citizen_last_name"]);
+
+                if($complaint["citizen_contact_number"] !== null && $complaint["citizen_contact_number"] !== ""){
+                    echo " (" . htmlspecialchars($complaint["citizen_contact_number"]) . ")";
+                }
+            ?><br>
+
+            <strong>Submitted on:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["created_at"])));?>
+        </p>
+
+        <h3>Photo evidence</h3>
+
+        <?php
+            if(count($photos) === 0){
+        ?>
+            <p class="muted">No photos were uploaded.</p>
+        <?php
+            }else{
+        ?>
+            <p class="muted">Tap a photo to see it full size.</p>
+        <?php
+            }
+
+            foreach($photos as $photo){
+        ?>
+            <a href="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>">
+                <img src="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>" alt="Photo evidence" width="150">
+            </a>
+        <?php
+            }
+        ?>
+    </section>
+
+    <section class="card">
         <h2>Assignment History</h2>
 
-        <div class="table-wrap">
-            <table>
-                <tr>
-                    <th>Date</th>
-                    <th>Assigned to</th>
-                    <th>Priority</th>
-                    <th>Deadline</th>
-                    <th>Assigned by</th>
-                    <th>Remarks</th>
-                </tr>
-                <?php
-                    if(count($assignments) === 0){
-                ?>
-                    <tr>
-                        <td colspan="6">This complaint has not been assigned yet.</td>
-                    </tr>
-                <?php
-                    }
+        <?php
+            if(count($assignments) === 0){
+        ?>
+            <p class="muted">This complaint has not been assigned yet.</p>
+        <?php
+            }
 
-                    foreach($assignments as $assignment){
+            foreach($assignments as $assignment){
+        ?>
+            <p>
+                <strong><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($assignment["created_at"])));?></strong><br>
+
+                <?php echo htmlspecialchars($assignment["assigner_first_name"] . " " . $assignment["assigner_last_name"]);?>
+                assigned this to
+                <?php
+                    if($assignment["assignment_type"] === "Department"){
+                        echo htmlspecialchars($assignment["department_name"]);
+                    }else{
+                        echo htmlspecialchars($assignment["personnel_first_name"] . " " . $assignment["personnel_last_name"]);
+                    }
+                ?>.<br>
+
+                Priority: <?php echo htmlspecialchars($assignment["priority"] ?? "");?>,
+                deadline <?php echo htmlspecialchars(date("M j, Y", strtotime($assignment["deadline_at"])));?>
+
+                <?php
+                    if($assignment["remarks"] !== null){
                 ?>
-                    <tr>
-                        <td><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($assignment["created_at"])));?></td>
-                        <td>
-                            <?php
-                                if($assignment["assignment_type"] === "Department"){
-                                    echo htmlspecialchars($assignment["department_name"]);
-                                }else{
-                                    echo htmlspecialchars($assignment["personnel_first_name"] . " " . $assignment["personnel_last_name"]);
-                                }
-                            ?>
-                        </td>
-                        <td><?php echo htmlspecialchars($assignment["priority"] ?? "");?></td>
-                        <td><?php echo htmlspecialchars(date("M j, Y", strtotime($assignment["deadline_at"])));?></td>
-                        <td><?php echo htmlspecialchars($assignment["assigner_first_name"] . " " . $assignment["assigner_last_name"]);?></td>
-                        <td><?php echo htmlspecialchars($assignment["remarks"] ?? "");?></td>
-                    </tr>
+                    <br>Note: <?php echo htmlspecialchars($assignment["remarks"]);?>
                 <?php
                     }
                 ?>
-            </table>
-        </div>
+            </p>
+        <?php
+            }
+        ?>
     </section>
 
 <?php require_once "../includes/footer.php"; ?>

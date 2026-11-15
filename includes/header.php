@@ -55,6 +55,7 @@
     }else{
         $nav_links = [
             ["Dashboard", "staff/dashboard.php"],
+            ["Complaints", "staff/complaints.php"],
         ];
     }
 ?>
