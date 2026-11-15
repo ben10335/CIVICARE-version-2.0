@@ -47,6 +47,7 @@
             <p><a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/citizens.php">Citizen Verification</a></p>
             <p><a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/departments.php">Departments</a></p>
             <p><a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/accounts.php">Staff Accounts</a></p>
+            <p><a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/categories.php">Complaint Categories</a></p>
         </section>
     <?php
         }

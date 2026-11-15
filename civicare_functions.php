@@ -2,6 +2,8 @@
     //     require_once "dbconn.php";
     //     require_once "civicare_functions.php";
 
+    require_once __DIR__ . "/classes/Complaints.php";
+
     define("BASE_URL", "/Civicare/");
 
     // Start the session with safer cookie settings.
