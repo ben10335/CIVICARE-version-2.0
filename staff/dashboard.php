@@ -52,6 +52,8 @@
     <?php
         }
     ?>
-    <p class="muted">Complaint summaries and monitoring cards will appear here once the complaint modules are built.</p>
+    <p><a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/complaints.php">Complaints</a></p>
+
+    <p class="muted">Complaint summaries and monitoring cards will appear here once those modules are built.</p>
 
 <?php require_once "../includes/footer.php"; ?>
