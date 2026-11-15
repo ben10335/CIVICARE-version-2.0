@@ -33,6 +33,8 @@
         "login_required" => ["Please log in to continue.", "info"],
         "timeout"        => ["You were logged out after 30 minutes of inactivity.", "info"],
         "logged_out"     => ["You have been logged out.", "success"],
+        "verification_required" => ["Your citizen account must be verified before submitting complaints.", "info"],
+        "registered"     => ["Registration successful. Log in to view your Pending verification status.", "success"],
     ];
 
     if($message === "" && isset($_GET["msg"]) && is_string($_GET["msg"]) && isset($common_messages[$_GET["msg"]])){

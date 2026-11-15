@@ -20,7 +20,7 @@
         <?php
             if($user === null){
         ?>
-            <a href="<?php echo BASE_URL;?>login.php" class="btn btn-primary">Log In</a>
+            <a href="<?php echo BASE_URL;?>login.php" class="btn btn-primary">Log In</a> <a href="<?php echo BASE_URL;?>register.php" class="btn">Register</a>
         <?php
             }else{
         ?>

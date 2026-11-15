@@ -61,6 +61,7 @@
 
             <button name="login" class="btn btn-primary btn-block">Log In</button>
         </form>
+        <p><a href="<?php echo BASE_URL;?>register.php">Create a citizen account</a></p>
     </section>
 
 <?php require_once "includes/footer.php"; ?>

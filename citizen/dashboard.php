@@ -32,6 +32,8 @@
         }
     ?>
 
+    <p><a class="btn btn-primary" href="<?php echo BASE_URL;?>citizen/profile.php">View / Edit My Profile</a></p>
+
     <p class="muted">Your complaints, their status, and announcements will appear here once those modules are built.</p>
 
 <?php require_once "../includes/footer.php"; ?>
