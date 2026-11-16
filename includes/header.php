@@ -33,6 +33,8 @@
         "login_required" => ["Please log in to continue.", "info"],
         "timeout"        => ["You were logged out after 30 minutes of inactivity.", "info"],
         "logged_out"     => ["You have been logged out.", "success"],
+        "verification_required" => ["Your citizen account must be verified before submitting complaints.", "info"],
+        "registered"     => ["Registration successful. Log in to view your Pending verification status.", "success"],
     ];
 
     if($message === "" && isset($_GET["msg"]) && is_string($_GET["msg"]) && isset($common_messages[$_GET["msg"]])){
@@ -41,20 +43,41 @@
     }
 
     // Menu links for each kind of user. Links are added as modules are built.
+    // Each link is: label, page, icon.
+    // $nav_groups are the drop-down parts of the menu: group name => its links.
+    $nav_groups = [];
+
     if($current_user === null){
         $nav_links = [
-            ["Home", "index.php"],
-            ["Log In", "login.php"],
+            ["Home", "index.php", "home"],
+            ["Log in", "login.php", "user"],
+            ["Create an account", "register.php", "people"],
         ];
     }elseif($current_user["role"] === "citizen"){
         $nav_links = [
-            ["Dashboard", "citizen/dashboard.php"],
+            ["Home", "citizen/dashboard.php", "home"],
+            ["My profile", "citizen/profile.php", "user"],
+        ];
+    }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
+        $nav_links = [
+            ["Home", "staff/dashboard.php", "home"],
+        ];
+        $nav_groups = [
+            "People" => [
+                ["Residents", "staff/citizens.php"],
+                ["Staff accounts", "staff/accounts.php"],
+            ],
+            "Setup" => [
+                ["Departments", "staff/departments.php"],
+            ],
         ];
     }else{
         $nav_links = [
-            ["Dashboard", "staff/dashboard.php"],
+            ["Home", "staff/dashboard.php", "home"],
         ];
     }
+
+    $seal_url = BASE_URL . "assets/img/barangay-seal.png";
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -65,57 +88,129 @@
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css">
 </head>
 <body>
-    <header class="site-header">
-        <div class="container header-inner">
-            <a class="brand" href="<?php echo BASE_URL;?>index.php">
-                <span class="brand-mark" aria-hidden="true"><?php echo htmlspecialchars(mb_substr($system_name, 0, 1));?></span>
-                <span class="brand-text">
-                    <span class="brand-name"><?php echo htmlspecialchars($system_name);?></span>
-                    <span class="brand-lgu"><?php echo htmlspecialchars($lgu_name);?></span>
-                </span>
-            </a>
+    <!-- Menu button for phones: the checkbox opens and closes the side menu without JavaScript -->
+    <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open or close the menu">
 
-            <!-- Menu button for phones: the checkbox opens and closes the menu without JavaScript -->
-            <input type="checkbox" id="nav-toggle" class="nav-toggle">
-            <label for="nav-toggle" class="nav-toggle-label">Menu</label>
-
-            <nav class="site-nav" aria-label="Main menu">
-                <ul class="nav-links">
-                    <?php
-                        foreach($nav_links as $link){
-                            $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1]);
-                    ?>
-                        <li>
-                            <a href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" <?php if($is_active){ echo 'class="active" aria-current="page"'; } ?>>
-                                <?php echo htmlspecialchars($link[0]);?>
-                            </a>
-                        </li>
-                    <?php
-                        }
-                    ?>
-                </ul>
-
-                <?php
-                    if($current_user !== null){
-                ?>
-                    <div class="nav-user">
-                        <span class="nav-user-name">
-                            <?php echo htmlspecialchars($current_user["first_name"] . " " . $current_user["last_name"]);?>
-                            <small><?php echo htmlspecialchars($auth->role_label($current_user["role"]));?></small>
-                        </span>
-                        <form method="POST" action="<?php echo BASE_URL;?>logout.php">
-                            <?php echo $auth->csrf_field();?>
-                            <button name="logout" class="btn btn-small btn-light">Log Out</button>
-                        </form>
-                    </div>
-                <?php
-                    }
-                ?>
-            </nav>
+    <header class="mobile-header">
+        <img src="<?php echo $seal_url;?>" alt="Barangay seal">
+        <div>
+            <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
+            <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
         </div>
+        <label for="nav-toggle" class="menu-button">Menu</label>
     </header>
 
-    <main class="container page">
+    <label for="nav-toggle" class="menu-overlay" aria-hidden="true"></label>
+
+    <aside class="side-nav" aria-label="Main menu">
+        <label for="nav-toggle" class="close-menu">Close menu</label>
+
+        <a class="brand" href="<?php echo BASE_URL;?>index.php">
+            <img src="<?php echo $seal_url;?>" alt="Barangay seal">
+            <span>
+                <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
+                <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
+            </span>
+        </a>
+
+        <nav class="menu-links">
+            <?php
+                foreach($nav_links as $link){
+                    $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1]);
+            ?>
+                <a class="menu-row<?php if($is_active){ echo " active"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" <?php if($is_active){ echo 'aria-current="page"'; } ?>>
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <?php
+                            if($link[2] === "home"){
+                        ?>
+                            <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>
+                        <?php
+                            }elseif($link[2] === "user"){
+                        ?>
+                            <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
+                        <?php
+                            }else{
+                        ?>
+                            <circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/>
+                        <?php
+                            }
+                        ?>
+                    </svg>
+                    <span><?php echo htmlspecialchars($link[0]);?></span>
+                </a>
+            <?php
+                }
+
+                foreach($nav_groups as $group_name => $group_links){
+                    // The group that holds the current page starts open.
+                    $group_open = false;
+
+                    foreach($group_links as $link){
+                        if(str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1])){
+                            $group_open = true;
+                        }
+                    }
+            ?>
+                <details class="menu-group" <?php if($group_open){ echo "open"; } ?>>
+                    <summary class="menu-row">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <?php
+                                if($group_name === "People"){
+                            ?>
+                                <circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/>
+                            <?php
+                                }else{
+                            ?>
+                                <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>
+                            <?php
+                                }
+                            ?>
+                        </svg>
+                        <span><?php echo htmlspecialchars($group_name);?></span>
+                    </summary>
+
+                    <div class="submenu">
+                        <?php
+                            foreach($group_links as $link){
+                                $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1]);
+                        ?>
+                            <a class="menu-row<?php if($is_active){ echo " active"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" <?php if($is_active){ echo 'aria-current="page"'; } ?>>
+                                <span><?php echo htmlspecialchars($link[0]);?></span>
+                            </a>
+                        <?php
+                            }
+                        ?>
+                    </div>
+                </details>
+            <?php
+                }
+            ?>
+        </nav>
+
+        <?php
+            if($current_user !== null){
+        ?>
+            <div class="menu-bottom">
+                <span class="nav-user-name">
+                    <?php echo htmlspecialchars($current_user["first_name"] . " " . $current_user["last_name"]);?>
+                    <small><?php echo htmlspecialchars($auth->role_label($current_user["role"]));?></small>
+                </span>
+                <form method="POST" action="<?php echo BASE_URL;?>logout.php">
+                    <?php echo $auth->csrf_field();?>
+                    <button name="logout" class="menu-row">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
+                        </svg>
+                        <span>Log out</span>
+                    </button>
+                </form>
+            </div>
+        <?php
+            }
+        ?>
+    </aside>
+
+    <main class="main-content">
         <?php
             if($message !== ""){
         ?>

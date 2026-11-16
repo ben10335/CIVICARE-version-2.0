@@ -42,25 +42,32 @@
     require_once "includes/header.php";
 ?>
 
-    <section class="card form-card">
-        <h1>Log In</h1>
-        <p class="muted">Log in to submit and track complaints, or to manage barangay services.</p>
+    <div class="narrow-page">
+        <a class="back-link" href="<?php echo BASE_URL;?>index.php">&larr; Back to Home</a>
 
-        <form method="POST">
-            <?php echo $auth->csrf_field();?>
+        <section class="form-card">
+            <p class="eyebrow">Welcome back</p>
+            <h1>Log in to <?php echo htmlspecialchars($system_name);?></h1>
+            <p class="muted">Log in to submit and track complaints, or to manage barangay services.</p>
 
-            <div class="form-group">
-                <label for="email">Email address</label>
-                <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email);?>" autocomplete="email" required>
-            </div>
+            <form method="POST">
+                <?php echo $auth->csrf_field();?>
 
-            <div class="form-group">
-                <label for="password">Password</label>
-                <input type="password" id="password" name="password" autocomplete="current-password" required>
-            </div>
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email" value="<?php echo htmlspecialchars($email);?>" placeholder="name@example.com" autocomplete="email" required>
+                </div>
 
-            <button name="login" class="btn btn-primary btn-block">Log In</button>
-        </form>
-    </section>
+                <div class="form-group">
+                    <label for="password">Password</label>
+                    <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                </div>
+
+                <button name="login" class="btn btn-primary btn-block">Log in</button>
+            </form>
+
+            <p class="center-link"><a href="<?php echo BASE_URL;?>register.php">Create an account</a></p>
+        </section>
+    </div>
 
 <?php require_once "includes/footer.php"; ?>

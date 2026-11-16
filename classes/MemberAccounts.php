@@ -1,0 +1,665 @@
+
+<?php
+
+// Module 1: Citizen Account Management
+// Handles citizen registration, profiles, verification,
+// departments, and staff accounts using PHP OOP and PDO.
+
+class MemberAccounts
+{
+    // Database connection
+    public function __construct(private PDO $pdo)
+    {
+    }
+
+    // ==========================================
+    // DEPARTMENT MANAGEMENT
+    // ==========================================
+
+    // Get all departments or active departments only
+    public function departments(bool $activeOnly = false): array
+    {
+        $sql = "SELECT * FROM departments"
+            . ($activeOnly ? " WHERE is_active=1" : "")
+            . " ORDER BY name";
+
+        return $this->pdo->query($sql)->fetchAll();
+    }
+
+    // Add a new department or update an existing one
+    public function departmentSave(
+        ?int $id,
+        string $name,
+        string $description
+    ): void {
+        if ($name === '' || mb_strlen($name) > 100) {
+            throw new InvalidArgumentException(
+                'Enter a department name (max 100 characters).'
+            );
+        }
+
+        if ($id) {
+            // Update existing department
+            $stmt = $this->pdo->prepare(
+                'UPDATE departments
+                 SET name=?, description=?
+                 WHERE id=?'
+            );
+
+            $stmt->execute([$name, $description, $id]);
+
+        } else {
+            // Add new department
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO departments(name, description)
+                 VALUES(?, ?)'
+            );
+
+            $stmt->execute([$name, $description]);
+        }
+    }
+
+    // Activate or deactivate a department
+    public function departmentToggle(int $id): void
+    {
+        // Check if active staff members belong to the department
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM users
+             WHERE department_id=?
+             AND account_status='Active'"
+        );
+
+        $stmt->execute([$id]);
+
+        // Check department status
+        $stmt2 = $this->pdo->prepare(
+            'SELECT is_active
+             FROM departments
+             WHERE id=?'
+        );
+
+        $stmt2->execute([$id]);
+
+        $active = $stmt2->fetchColumn();
+
+        if ($active === false) {
+            throw new InvalidArgumentException(
+                'Department not found.'
+            );
+        }
+
+        // Prevent deactivation if active staff are assigned
+        if (
+            (int) $active === 1 &&
+            (int) $stmt->fetchColumn() > 0
+        ) {
+            throw new InvalidArgumentException(
+                'Deactivate or move active staff first.'
+            );
+        }
+
+        // Toggle department status
+        $stmt = $this->pdo->prepare(
+            'UPDATE departments
+             SET is_active=1-is_active
+             WHERE id=?'
+        );
+
+        $stmt->execute([$id]);
+    }
+
+    // ==========================================
+    // CITIZEN REGISTRATION
+    // ==========================================
+
+    // Register a new citizen account
+    public function register(array $v): void
+    {
+        // Validate citizen information
+        $this->validBasic($v, true);
+
+        // Validate birthdate
+        if (
+            !isset($v['birthdate']) ||
+            !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v['birthdate']) ||
+            !strtotime($v['birthdate']) ||
+            $v['birthdate'] > date('Y-m-d')
+        ) {
+            throw new InvalidArgumentException(
+                'Enter a valid birthdate.'
+            );
+        }
+
+        // Check required address fields
+        if (
+            trim($v['house_street'] ?? '') === '' ||
+            trim($v['purok'] ?? '') === ''
+        ) {
+            throw new InvalidArgumentException(
+                'Address and purok are required.'
+            );
+        }
+
+        // Check address length
+        if (
+            mb_strlen($v['house_street']) > 150 ||
+            mb_strlen($v['purok']) > 50
+        ) {
+            throw new InvalidArgumentException(
+                'Address is too long.'
+            );
+        }
+
+        // Start database transaction
+        $this->pdo->beginTransaction();
+
+        try {
+            // Insert citizen account into users table
+            $stmt = $this->pdo->prepare(
+                "INSERT INTO users(
+                    role,
+                    first_name,
+                    middle_name,
+                    last_name,
+                    email,
+                    password_hash,
+                    contact_number
+                )
+                VALUES('citizen', ?, ?, ?, ?, ?, ?)"
+            );
+
+            $stmt->execute([
+                $v['first_name'],
+                $v['middle_name'] ?? null,
+                $v['last_name'],
+                strtolower($v['email']),
+                password_hash($v['password'], PASSWORD_DEFAULT),
+                $v['contact_number'] ?? null
+            ]);
+
+            // Get the newly created user ID
+            $id = $this->pdo->lastInsertId();
+
+            // Insert citizen profile information
+            $stmt = $this->pdo->prepare(
+                'INSERT INTO citizen_profiles(
+                    user_id,
+                    birthdate,
+                    house_street,
+                    purok
+                )
+                VALUES(?, ?, ?, ?)'
+            );
+
+            $stmt->execute([
+                $id,
+                $v['birthdate'],
+                $v['house_street'],
+                $v['purok']
+            ]);
+
+            // Save both records
+            $this->pdo->commit();
+
+        } catch (Throwable $e) {
+            // Undo changes if an error occurs
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    // ==========================================
+    // INPUT VALIDATION
+    // ==========================================
+
+    // Validate names, email, contact number, and password
+    private function validBasic(
+        array $v,
+        bool $password = false
+    ): void {
+        $fields = [
+            'first_name' => 50,
+            'last_name'  => 50,
+            'email'      => 100
+        ];
+
+        foreach ($fields as $field => $max) {
+            if (
+                trim($v[$field] ?? '') === '' ||
+                mb_strlen($v[$field]) > $max
+            ) {
+                throw new InvalidArgumentException(
+                    'Check your name and email fields.'
+                );
+            }
+        }
+
+        // Validate email format
+        if (!filter_var($v['email'], FILTER_VALIDATE_EMAIL)) {
+            throw new InvalidArgumentException(
+                'Invalid email address.'
+            );
+        }
+
+        // Validate optional fields
+        if (
+            mb_strlen($v['middle_name'] ?? '') > 50 ||
+            mb_strlen($v['contact_number'] ?? '') > 20
+        ) {
+            throw new InvalidArgumentException(
+                'A field is too long.'
+            );
+        }
+
+        // Validate password length
+        if (
+            $password &&
+            (
+                strlen($v['password'] ?? '') < 10 ||
+                strlen($v['password']) > 72
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'Password must have 10 to 72 characters.'
+            );
+        }
+    }
+
+    // ==========================================
+    // CITIZEN PROFILE MANAGEMENT
+    // ==========================================
+
+    // Get citizen information using the user ID
+    public function citizen(int $userId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT
+                u.*,
+                c.birthdate,
+                c.house_street,
+                c.purok,
+                c.verification_status,
+                c.verification_remarks,
+                c.verified_at
+             FROM users u
+             JOIN citizen_profiles c
+                ON u.id = c.user_id
+             WHERE u.id=?
+             AND u.role='citizen'"
+        );
+
+        $stmt->execute([$userId]);
+
+        return $stmt->fetch() ?: null;
+    }
+
+    // Update an existing citizen profile
+    public function updateProfile(int $id, array $v): void
+    {
+        // Validate the submitted information
+        $this->validBasic($v);
+
+        if (
+            trim($v['house_street'] ?? '') === '' ||
+            trim($v['purok'] ?? '') === ''
+        ) {
+            throw new InvalidArgumentException(
+                'Address and purok required.'
+            );
+        }
+
+        if (
+            mb_strlen($v['house_street']) > 150 ||
+            mb_strlen($v['purok']) > 50
+        ) {
+            throw new InvalidArgumentException(
+                'Address is too long.'
+            );
+        }
+
+        // Start transaction
+        $this->pdo->beginTransaction();
+
+        try {
+            // Update users table
+            $stmt = $this->pdo->prepare(
+                "UPDATE users
+                 SET
+                    first_name=?,
+                    middle_name=?,
+                    last_name=?,
+                    email=?,
+                    contact_number=?
+                 WHERE id=?
+                 AND role='citizen'"
+            );
+
+            $stmt->execute([
+                $v['first_name'],
+                $v['middle_name'] ?? null,
+                $v['last_name'],
+                strtolower($v['email']),
+                $v['contact_number'] ?? null,
+                $id
+            ]);
+
+            // Update citizen_profiles table
+            $stmt = $this->pdo->prepare(
+                'UPDATE citizen_profiles
+                 SET house_street=?, purok=?
+                 WHERE user_id=?'
+            );
+
+            $stmt->execute([
+                $v['house_street'],
+                $v['purok'],
+                $id
+            ]);
+
+            // Save changes
+            $this->pdo->commit();
+
+        } catch (Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    // ==========================================
+    // CITIZEN ACCOUNT VERIFICATION
+    // ==========================================
+
+    // List citizens with optional status and search filters
+    public function listCitizens(
+        string $status = '',
+        string $search = ''
+    ): array {
+        $sql = "SELECT
+                    u.id,
+                    u.first_name,
+                    u.last_name,
+                    u.email,
+                    u.contact_number,
+                    u.account_status,
+                    c.verification_status,
+                    c.created_at
+                FROM users u
+                JOIN citizen_profiles c
+                    ON c.user_id = u.id
+                WHERE u.role='citizen'";
+
+        $params = [];
+
+        // Filter by verification status
+        if (
+            in_array(
+                $status,
+                ['Pending', 'Verified', 'Rejected'],
+                true
+            )
+        ) {
+            $sql .= ' AND c.verification_status=?';
+            $params[] = $status;
+        }
+
+        // Search by citizen name or email
+        if ($search !== '') {
+            $sql .= ' AND (
+                u.first_name LIKE ?
+                OR u.last_name LIKE ?
+                OR u.email LIKE ?
+            )';
+
+            $query = '%' . $search . '%';
+
+            array_push(
+                $params,
+                $query,
+                $query,
+                $query
+            );
+        }
+
+        // Show newest citizen accounts first
+        $sql .= ' ORDER BY c.created_at DESC LIMIT 200';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
+    // Verify or reject a citizen account
+    public function verify(
+        int $id,
+        int $admin,
+        string $status,
+        string $remarks
+    ): void {
+        // Validate verification decision
+        if (
+            !in_array(
+                $status,
+                ['Verified', 'Rejected'],
+                true
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'Invalid decision.'
+            );
+        }
+
+        // Rejection requires a reason
+        if ($status === 'Rejected' && $remarks === '') {
+            throw new InvalidArgumentException(
+                'Please enter a rejection reason.'
+            );
+        }
+
+        // Validate remarks length
+        if (mb_strlen($remarks) > 255) {
+            throw new InvalidArgumentException(
+                'Remarks must be 255 characters or fewer.'
+            );
+        }
+
+        // Update citizen verification details
+        $stmt = $this->pdo->prepare(
+            'UPDATE citizen_profiles
+             SET
+                verification_status=?,
+                verification_remarks=?,
+                verified_by=?,
+                verified_at=NOW()
+             WHERE user_id=?'
+        );
+
+        $stmt->execute([
+            $status,
+            $remarks ?: null,
+            $admin,
+            $id
+        ]);
+
+        // Check if an account was updated
+        if ($stmt->rowCount() === 0) {
+            throw new InvalidArgumentException(
+                'No citizen record updated.'
+            );
+        }
+    }
+
+    // Check if a citizen account is verified
+    public function requireVerified(int $id): bool
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COUNT(*)
+             FROM citizen_profiles
+             WHERE user_id=?
+             AND verification_status='Verified'"
+        );
+
+        $stmt->execute([$id]);
+
+        return (int) $stmt->fetchColumn() === 1;
+    }
+
+    // ==========================================
+    // STAFF ACCOUNT MANAGEMENT
+    // ==========================================
+
+    // Get staff and administrator accounts
+    public function listStaff(): array
+    {
+        $sql = "SELECT
+                    u.id,
+                    u.first_name,
+                    u.last_name,
+                    u.email,
+                    u.role,
+                    u.account_status,
+                    u.department_id,
+                    d.name AS department_name
+                FROM users u
+                LEFT JOIN departments d
+                    ON u.department_id = d.id
+                WHERE u.role <> 'citizen'
+                ORDER BY u.created_at DESC
+                LIMIT 200";
+
+        return $this->pdo->query($sql)->fetchAll();
+    }
+
+    // Create LGU Administrator, Department Head,
+    // or Government Personnel accounts
+    public function createStaff(
+        array $v,
+        string $actorRole
+    ): void {
+        // Determine roles the administrator can create
+        $allowed = $actorRole === 'system_admin'
+            ? ['lgu_admin', 'dept_head', 'personnel']
+            : ['dept_head', 'personnel'];
+
+        // Check allowed role
+        if (!in_array($v['role'] ?? '', $allowed, true)) {
+            throw new InvalidArgumentException(
+                'You cannot create that role.'
+            );
+        }
+
+        // Validate staff information
+        $this->validBasic($v, true);
+
+        $department = null;
+
+        // Department Heads and Personnel need a department
+        if (
+            in_array(
+                $v['role'],
+                ['dept_head', 'personnel'],
+                true
+            )
+        ) {
+            $department = (int) ($v['department_id'] ?? 0);
+
+            // Check if the selected department is active
+            $stmt = $this->pdo->prepare(
+                'SELECT COUNT(*)
+                 FROM departments
+                 WHERE id=?
+                 AND is_active=1'
+            );
+
+            $stmt->execute([$department]);
+
+            if ((int) $stmt->fetchColumn() !== 1) {
+                throw new InvalidArgumentException(
+                    'Select an active department.'
+                );
+            }
+        }
+
+        // Insert the new staff account
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO users(
+                role,
+                first_name,
+                middle_name,
+                last_name,
+                email,
+                password_hash,
+                contact_number,
+                department_id,
+                position
+            )
+            VALUES(?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        $stmt->execute([
+            $v['role'],
+            $v['first_name'],
+            $v['middle_name'] ?? null,
+            $v['last_name'],
+            strtolower($v['email']),
+            password_hash($v['password'], PASSWORD_DEFAULT),
+            $v['contact_number'] ?? null,
+            $department,
+            trim($v['position'] ?? '') ?: null
+        ]);
+    }
+
+    // ==========================================
+    // ACCOUNT ACTIVATION / DEACTIVATION
+    // ==========================================
+
+    // Activate or deactivate an account
+    public function toggleUser(
+        int $id,
+        int $actor,
+        string $actorRole
+    ): void {
+        // Prevent administrator from deactivating own account
+        if ($id === $actor) {
+            throw new InvalidArgumentException(
+                'You cannot deactivate your own account.'
+            );
+        }
+
+        // Get the role of the selected account
+        $stmt = $this->pdo->prepare(
+            'SELECT role
+             FROM users
+             WHERE id=?'
+        );
+
+        $stmt->execute([$id]);
+
+        $role = $stmt->fetchColumn();
+
+        // Restrict account management
+        if (
+            $role === false ||
+            $role === 'system_admin' ||
+            (
+                $actorRole !== 'system_admin' &&
+                $role === 'lgu_admin'
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'You cannot change this account.'
+            );
+        }
+
+        // Toggle account status
+        $stmt = $this->pdo->prepare(
+            "UPDATE users
+             SET account_status =
+                IF(account_status='Active', 'Inactive', 'Active')
+             WHERE id=?"
+        );
+
+        $stmt->execute([$id]);
+    }
+}

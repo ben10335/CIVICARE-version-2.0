@@ -3,12 +3,10 @@
     $lgu_address = $settings->get("lgu_address", "");
     $lgu_contact = $settings->get("lgu_contact", "");
 ?>
-    </main>
-
-    <footer class="site-footer">
-        <div class="container footer-inner">
+        <footer class="site-footer">
+            <img src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
             <div>
-                <strong><?php echo htmlspecialchars($lgu_name);?></strong>
+                <strong><?php echo htmlspecialchars($system_name);?></strong> &middot; <?php echo htmlspecialchars($lgu_name);?>
                 <?php
                     if($lgu_address !== ""){
                 ?>
@@ -21,12 +19,9 @@
                 <?php
                     }
                 ?>
+                <br>&copy; <?php echo date("Y");?> Public Complaint and Service Monitoring System
             </div>
-            <div class="footer-note">
-                &copy; <?php echo date("Y");?> <?php echo htmlspecialchars($system_name);?>
-                &middot; Public Complaint and Service Monitoring System
-            </div>
-        </div>
-    </footer>
+        </footer>
+    </main>
 </body>
 </html>

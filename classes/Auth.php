@@ -139,6 +139,18 @@
             }
         }
 
+        // Call from Member 2 complaint submission POST handler; a citizen may
+        // log in while Pending but cannot submit until an LGU admin verifies them.
+        public function require_verified_citizen(){
+            $this->require_role(["citizen"]);
+            require_once __DIR__ . "/MemberAccounts.php";
+            $accounts = new MemberAccounts($this->pdo);
+            if(!$accounts->requireVerified((int)$_SESSION["user_id"])){
+                header("Location: " . BASE_URL . "citizen/profile.php?msg=verification_required");
+                exit();
+            }
+        }
+
         // ---------- CSRF protection ----------
         // Every POST form includes a secret token from the session.
         // A form submitted from another website will not have it.
