@@ -21,3 +21,4 @@
     require_once __DIR__ . "/classes/SystemSettings.php";
     require_once __DIR__ . "/classes/Users.php";
     require_once __DIR__ . "/classes/Auth.php";
+    require_once __DIR__ . "/classes/Complaints.php";

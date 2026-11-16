@@ -27,7 +27,23 @@
         </div>
 
         <div class="action-grid">
-            <a class="action-card primary-action" href="<?php echo BASE_URL;?>citizen/profile.php">
+            <a class="action-card primary-action" href="<?php echo BASE_URL;?>citizen/submit_complaint.php">
+                <span class="action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
+                </span>
+                <span class="action-title">Submit a complaint</span>
+                <span class="action-open">Report a problem &rarr;</span>
+            </a>
+
+            <a class="action-card" href="<?php echo BASE_URL;?>citizen/complaints.php">
+                <span class="action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
+                </span>
+                <span class="action-title">My complaints</span>
+                <span class="action-open">Follow my complaints &rarr;</span>
+            </a>
+
+            <a class="action-card" href="<?php echo BASE_URL;?>citizen/profile.php">
                 <span class="action-icon">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/></svg>
                 </span>
@@ -50,7 +66,5 @@
     <?php
         }
     ?>
-
-    <p class="muted">Your complaints, their status, and announcements will appear here once those modules are built.</p>
 
 <?php require_once "../includes/footer.php"; ?>

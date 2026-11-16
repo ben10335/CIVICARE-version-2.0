@@ -72,8 +72,11 @@
             ],
         ];
     }else{
-        $nav_links = [
-            ["Home", "staff/dashboard.php", "home"],
+         $nav_links = [
+            ["Home", "citizen/dashboard.php", "home"],
+            ["Submit a complaint", "citizen/submit_complaint.php", "file"],
+            ["My complaints", "citizen/complaints.php", "file"],
+            ["My profile", "citizen/profile.php", "user"],
         ];
     }
 
