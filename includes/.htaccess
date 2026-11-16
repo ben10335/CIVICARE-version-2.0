@@ -1,3 +1,0 @@
-# Block direct browser access to this folder.
-# PHP pages can still load these files with require_once.
-Require all denied

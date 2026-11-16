@@ -1,3 +1,0 @@
-# Block direct browser access to uploaded photos.
-# Photos are shown through evidence.php, which checks the login first.
-Require all denied
