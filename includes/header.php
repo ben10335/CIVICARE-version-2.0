@@ -75,6 +75,8 @@
             "Setup" => [
                 ["Departments", "staff/departments.php"],
                 ["Complaint categories", "staff/categories.php"],
+                ["System settings", "staff/settings.php"],
+                ["Activity log", "staff/activity_logs.php"],
             ],
         ];
     }else{
