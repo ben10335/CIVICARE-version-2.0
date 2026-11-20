@@ -18,6 +18,21 @@
     // Statuses where the complaint is finished and can no longer be assigned.
     $closed_statuses = ["Resolved", "Rejected"];
 
+    // Plain words for the buttons and headings of Module 4.
+    $action_labels = [
+        "Under Investigation" => "Start or continue the investigation",
+        "Action Taken"        => "Record the action taken",
+        "Resolved"            => "Mark as resolved",
+        "Rejected"            => "Reject this complaint",
+    ];
+
+    $action_hints = [
+        "Under Investigation" => "Use this when you have started checking the complaint.",
+        "Action Taken"        => "Use this when work was already done but the problem is not yet fixed.",
+        "Resolved"            => "Use this when the problem is already fixed.",
+        "Rejected"            => "Use this when the complaint is not valid or not the duty of the barangay.",
+    ];
+
     $id = $_GET["id"] ?? "";
 
     if(!filter_var($id, FILTER_VALIDATE_INT)){
@@ -40,6 +55,58 @@
     }
 
     $complaint = $rows[0];
+
+    // Module 4: save a status update (assigned staff member, or the
+    // Department Head of the complaint's department)
+    if(isset($_POST["update_status"])){
+        $auth->check_csrf();
+
+        $new_status     = trim($_POST["new_status"] ?? "");
+        $public_remarks = trim($_POST["public_remarks"] ?? "");
+        $internal_notes = trim($_POST["internal_notes"] ?? "");
+        $reason         = trim($_POST["reason"] ?? "");
+
+        $allowed = $complaints->next_statuses($complaint["status"]);
+
+        if(!$complaints->can_update_status($complaint["department_id"], $complaint["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"])){
+            $message = "Only the assigned staff member or the Department Head can update this complaint.";
+        }elseif(in_array($complaint["status"], $closed_statuses)){
+            $message = "This complaint is already closed.";
+        }elseif(!in_array($new_status, $allowed)){
+            $message = "Please choose what is happening with this complaint.";
+        }elseif($public_remarks === ""){
+            $message = "Please type the message for the resident.";
+        }elseif(mb_strlen($public_remarks) > 1000){
+            $message = "The message for the resident must be 1000 characters or fewer.";
+        }elseif($new_status === "Rejected" && $reason === ""){
+            $message = "Please type the reason for rejecting this complaint.";
+        }elseif($new_status === "Resolved" && $reason === ""){
+            $message = "Please type what was done to fix the problem.";
+        }elseif(mb_strlen($reason) > 1000){
+            $message = "The explanation must be 1000 characters or fewer.";
+        }elseif(mb_strlen($internal_notes) > 1000){
+            $message = "The private note must be 1000 characters or fewer.";
+        }else{
+            try{
+                if($internal_notes === ""){
+                    $internal_notes = null;
+                }
+
+                if($reason === ""){
+                    $reason = null;
+                }
+
+                $complaints->update_status($new_status, $public_remarks, $internal_notes, $reason, $complaint["status"], $user["id"], $id);
+                $logs->insert_data($user["id"], "complaint_status_updated", "complaints", $id, "Status changed to " . $new_status);
+
+                $message = "Complaint " . $complaint["reference_no"] . " is now " . $new_status . ".";
+                $message_type = "success";
+            }catch(PDOException $e){
+                error_log("Status update error: " . $e->getMessage());
+                $message = "Unable to save the update. Please try again.";
+            }
+        }
+    }
 
     // Assign the complaint to a department (LGU Administrator only)
     if(isset($_POST["assign_department"])){
@@ -141,6 +208,7 @@
 
     $photos = [];
     $assignments = [];
+    $updates = [];
     $departments = [];
     $personnel = [];
 
@@ -151,6 +219,7 @@
 
         $photos = $complaints->show_evidence($id);
         $assignments = $complaints->show_assignments($id);
+        $updates = $complaints->show_staff_history($id);
 
         if($user["role"] === "lgu_admin"){
             $departments = $complaints->show_active_departments();
@@ -173,6 +242,10 @@
         $is_overdue = true;
     }
 
+    // Module 4: who may update, and the statuses allowed next.
+    $can_update = $complaints->can_update_status($complaint["department_id"], $complaint["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"]);
+    $next_statuses = $complaints->next_statuses($complaint["status"]);
+
     // Used for the colour of the status label, example: "under-investigation".
     $status_class = str_replace(" ", "-", strtolower($complaint["status"]));
 
@@ -187,7 +260,7 @@
     $next_step_type = "info";
 
     if($is_closed){
-        $next_step = "This complaint is closed. It can no longer be assigned.";
+        $next_step = "This complaint is closed. It can no longer be updated.";
     }elseif($complaint["department_id"] === null){
         if($user["role"] === "lgu_admin"){
             $next_step = "Next step: choose a department and a priority level in the form below.";
@@ -202,15 +275,106 @@
         }else{
             $next_step = "Waiting for the Department Head of " . $complaint["department_name"] . " to assign a staff member.";
         }
+    }elseif($can_update && $complaint["status"] === "Pending"){
+        $next_step = "Your task: start the investigation of this complaint.";
+        $next_step_type = "warning";
+    }elseif($can_update && $complaint["status"] === "Under Investigation"){
+        $next_step = "Your task: record the action taken once work has started.";
+        $next_step_type = "warning";
+    }elseif($can_update && $complaint["status"] === "Action Taken"){
+        $next_step = "Your task: mark this complaint as resolved once the problem is fixed.";
+        $next_step_type = "warning";
     }else{
         $next_step = "Assigned to " . $complaint["personnel_first_name"] . " " . $complaint["personnel_last_name"] . " of " . $complaint["department_name"] . ".";
         $next_step_type = "success";
+    }
+
+    // One thing per screen: ?set=<status> shows only the update form.
+    $set = $_GET["set"] ?? "";
+
+    if($message_type === "success"){
+        $set = "";
+    }
+
+    if($set !== "" && (!$can_update || $is_closed || !in_array($set, $next_statuses))){
+        $set = "";
     }
 
     $page_title = "Complaint " . $complaint["reference_no"];
     require_once "../includes/header.php";
 ?>
 
+<?php
+    if($set !== ""){
+?>
+    <a class="back-link" href="view_complaint.php?id=<?php echo htmlspecialchars($id);?>">&larr; Back to the complaint</a>
+
+    <div class="page-intro">
+        <p class="eyebrow">Reference No. <?php echo htmlspecialchars($complaint["reference_no"]);?></p>
+        <h1><?php echo htmlspecialchars($action_labels[$set]);?></h1>
+        <p><?php echo htmlspecialchars($action_hints[$set]);?></p>
+    </div>
+
+    <?php
+        if($message !== ""){
+    ?>
+        <div class="alert alert-<?php echo htmlspecialchars($message_type);?>"><?php echo htmlspecialchars($message);?></div>
+    <?php
+        }
+    ?>
+
+    <section class="card form-card">
+        <form method="POST">
+            <?php echo $auth->csrf_field();?>
+            <input type="hidden" name="new_status" value="<?php echo htmlspecialchars($set);?>">
+
+            <?php
+                $step = 1;
+
+                if($set === "Rejected"){
+            ?>
+                <div class="form-group">
+                    <label for="reason"><?php echo $step;?>. Why is this complaint being rejected?</label>
+                    <textarea id="reason" name="reason" rows="4" required></textarea>
+                    <span class="form-hint">Example: The place in the complaint is not part of this barangay.</span>
+                </div>
+            <?php
+                    $step = $step + 1;
+                }
+
+                if($set === "Resolved"){
+            ?>
+                <div class="form-group">
+                    <label for="reason"><?php echo $step;?>. What was done to fix the problem?</label>
+                    <textarea id="reason" name="reason" rows="4" required></textarea>
+                    <span class="form-hint">Example: The canal was cleared and the garbage was hauled on Nov 18.</span>
+                </div>
+            <?php
+                    $step = $step + 1;
+                }
+            ?>
+
+            <div class="form-group">
+                <label for="public_remarks"><?php echo $step;?>. What should the resident be told?</label>
+                <textarea id="public_remarks" name="public_remarks" rows="4" required></textarea>
+                <span class="form-hint">The resident can read this. Write it in simple words.</span>
+            </div>
+
+            <?php $step = $step + 1; ?>
+
+            <div class="form-group">
+                <label for="internal_notes"><?php echo $step;?>. Private note for staff only <span class="optional">Optional</span></label>
+                <textarea id="internal_notes" name="internal_notes" rows="3"></textarea>
+                <span class="form-hint">The resident cannot read this.</span>
+            </div>
+
+            <button name="update_status" class="btn btn-primary btn-block">Save this update</button>
+            <a class="btn btn-light btn-block" href="view_complaint.php?id=<?php echo htmlspecialchars($id);?>">Cancel</a>
+        </form>
+    </section>
+<?php
+    }else{
+?>
     <a class="back-link" href="complaints.php">&larr; Back to Complaints</a>
 
     <div class="page-intro">
@@ -229,11 +393,42 @@
         </p>
     </div>
 
+    <?php
+        if($message !== ""){
+    ?>
+        <div class="alert alert-<?php echo htmlspecialchars($message_type);?>"><?php echo htmlspecialchars($message);?></div>
+    <?php
+        }
+    ?>
+
     <div class="alert alert-<?php echo htmlspecialchars($next_step_type);?>">
         <?php echo htmlspecialchars($next_step);?>
     </div>
 
     <?php
+        // Module 4: the buttons that start a status update.
+        if($can_update && !$is_closed && count($next_statuses) > 0){
+    ?>
+        <section class="card">
+            <h2>Update this complaint</h2>
+            <p>Choose what is happening now. You will be asked for the details on the next screen.</p>
+
+            <?php
+                foreach($next_statuses as $status_option){
+            ?>
+                <p>
+                    <a class="btn btn-primary btn-block" href="view_complaint.php?id=<?php echo htmlspecialchars($id);?>&amp;set=<?php echo urlencode($status_option);?>">
+                        <?php echo htmlspecialchars($action_labels[$status_option]);?>
+                    </a>
+                </p>
+                <p class="form-hint"><?php echo htmlspecialchars($action_hints[$status_option]);?></p>
+            <?php
+                }
+            ?>
+        </section>
+    <?php
+        }
+
         if($user["role"] === "lgu_admin" && !$is_closed){
     ?>
         <section class="card wide-form">
@@ -466,6 +661,22 @@
 
             <dt>Submitted on</dt>
             <dd><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["created_at"])));?></dd>
+
+            <?php
+                if($complaint["resolution_details"] !== null){
+            ?>
+                <dt>How it was fixed</dt>
+                <dd><?php echo nl2br(htmlspecialchars($complaint["resolution_details"]));?></dd>
+            <?php
+                }
+
+                if($complaint["rejection_reason"] !== null){
+            ?>
+                <dt>Why it was rejected</dt>
+                <dd><?php echo nl2br(htmlspecialchars($complaint["rejection_reason"]));?></dd>
+            <?php
+                }
+            ?>
         </dl>
     </section>
 
@@ -495,6 +706,56 @@
                 }
             ?>
         </div>
+    </section>
+
+    <section class="card">
+        <h2>Status updates</h2>
+
+        <?php
+            if(count($updates) === 0){
+        ?>
+            <p class="muted">This complaint has no status updates yet.</p>
+        <?php
+            }
+        ?>
+
+        <ul class="update-list">
+            <?php
+                foreach($updates as $update){
+            ?>
+                <li>
+                    <strong><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($update["created_at"])));?></strong>
+
+                    <p>
+                        <?php echo htmlspecialchars($update["first_name"] . " " . $update["last_name"]);?>
+                        set the status to
+                        <?php
+                            if($update["new_status"] === "Rejected"){
+                                echo "Rejected / Invalid";
+                            }else{
+                                echo htmlspecialchars($update["new_status"]);
+                            }
+                        ?>.
+                    </p>
+
+                    <?php
+                        if($update["public_remarks"] !== null){
+                    ?>
+                        <p>Told the resident: <?php echo nl2br(htmlspecialchars($update["public_remarks"]));?></p>
+                    <?php
+                        }
+
+                        if($update["internal_notes"] !== null){
+                    ?>
+                        <p class="muted">Private note: <?php echo nl2br(htmlspecialchars($update["internal_notes"]));?></p>
+                    <?php
+                        }
+                    ?>
+                </li>
+            <?php
+                }
+            ?>
+        </ul>
     </section>
 
     <section class="card">
@@ -542,5 +803,8 @@
             ?>
         </ul>
     </section>
+<?php
+    }
+?>
 
 <?php require_once "../includes/footer.php"; ?>

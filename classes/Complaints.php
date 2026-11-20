@@ -459,4 +459,137 @@
             ]);
             return $prep->fetchAll();
         }
+
+        // Module 4: Complaint Processing
+
+        // The statuses a complaint may be changed to next, following the
+        // lifecycle of the system. A closed complaint returns an empty list.
+        public function next_statuses($status){
+            if($status === "Pending"){
+                return ["Under Investigation", "Rejected"];
+            }
+
+            if($status === "Under Investigation"){
+                return ["Action Taken", "Rejected"];
+            }
+
+            if($status === "Action Taken"){
+                return ["Resolved", "Under Investigation"];
+            }
+
+            return [];
+        }
+
+        // Who may change the status of a complaint: the staff member it was
+        // assigned to, and the Department Head of its department.
+        public function can_update_status($complaint_department_id, $complaint_personnel_id, $role, $user_id, $user_department_id){
+            if($role === "dept_head" && $complaint_department_id !== null && $complaint_department_id == $user_department_id){
+                return true;
+            }
+
+            if($role === "personnel" && $complaint_personnel_id !== null && $complaint_personnel_id == $user_id){
+                return true;
+            }
+
+            return false;
+        }
+
+        // Saves one status change. It writes the history row and updates the
+        // complaint, so it uses a transaction. $reason holds the rejection
+        // reason when the new status is Rejected, and what was done to fix
+        // the problem when the new status is Resolved.
+        public function update_status($new_status, $public_remarks, $internal_notes, $reason, $old_status, $updated_by, $id){
+            $insert = "INSERT INTO complaint_status_history(complaint_id, old_status, new_status, public_remarks, internal_notes, updated_by)
+                    VALUES(:complaint_id, :old_status, :new_status, :public_remarks, :internal_notes, :updated_by)";
+
+            $update = "UPDATE complaints SET status = :status WHERE id = :id";
+
+            // The first action by staff is saved once, for the response time.
+            $update_response = "UPDATE complaints SET first_response_at = NOW()
+                    WHERE id = :id AND first_response_at IS NULL";
+
+            $update_rejected = "UPDATE complaints SET rejection_reason = :rejection_reason WHERE id = :id";
+
+            $update_resolved = "UPDATE complaints SET resolution_details = :resolution_details,
+                    resolved_at = NOW() WHERE id = :id";
+
+            try{
+                $this->pdo->beginTransaction();
+
+                $prep = $this->pdo->prepare($insert);
+                $prep->execute([
+                    ":complaint_id"   => $id,
+                    ":old_status"     => $old_status,
+                    ":new_status"     => $new_status,
+                    ":public_remarks" => $public_remarks,
+                    ":internal_notes" => $internal_notes,
+                    ":updated_by"     => $updated_by,
+                ]);
+
+                $prep = $this->pdo->prepare($update);
+                $prep->execute([
+                    ":status" => $new_status,
+                    ":id"     => $id,
+                ]);
+
+                $prep = $this->pdo->prepare($update_response);
+                $prep->execute([
+                    ":id" => $id,
+                ]);
+
+                if($new_status === "Rejected"){
+                    $prep = $this->pdo->prepare($update_rejected);
+                    $prep->execute([
+                        ":rejection_reason" => $reason,
+                        ":id"               => $id,
+                    ]);
+                }
+
+                if($new_status === "Resolved"){
+                    $prep = $this->pdo->prepare($update_resolved);
+                    $prep->execute([
+                        ":resolution_details" => $reason,
+                        ":id"                 => $id,
+                    ]);
+                }
+
+                $this->pdo->commit();
+                return true;
+            }catch(PDOException $e){
+                $this->pdo->rollBack();
+                throw $e;
+            }
+        }
+
+        // Every status update of a complaint, for the staff pages. The
+        // internal notes and the name of the staff member are included,
+        // so this must never be shown to a citizen.
+        public function show_staff_history($complaint_id){
+            $fetch = "SELECT complaint_status_history.*, users.first_name, users.last_name
+                    FROM complaint_status_history
+                    JOIN users ON users.id = complaint_status_history.updated_by
+                    WHERE complaint_status_history.complaint_id = :complaint_id
+                    ORDER BY complaint_status_history.id DESC";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute([
+                ":complaint_id" => $complaint_id,
+            ]);
+            return $prep->fetchAll();
+        }
+
+        // Complaints given to one staff member that still need work.
+        public function show_personnel_todo($personnel_id){
+            $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
+                        complaints.priority, complaints.deadline_at
+                    FROM complaints
+                    WHERE complaints.assigned_personnel_id = :personnel_id
+                        AND complaints.status NOT IN('Resolved', 'Rejected')
+                    ORDER BY complaints.deadline_at";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute([
+                ":personnel_id" => $personnel_id,
+            ]);
+            return $prep->fetchAll();
+        }
+
     }
