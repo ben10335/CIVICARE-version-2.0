@@ -58,12 +58,14 @@
             ["Home", "citizen/dashboard.php", "home"],
             ["Submit a complaint", "citizen/submit_complaint.php", "file"],
             ["My complaints", "citizen/complaints.php", "file"],
+            ["Rate a complaint", "citizen/feedback.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
     }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
+            ["Feedback", "staff/feedback.php", "file"],
         ];
         $nav_groups = [
             "People" => [
@@ -79,6 +81,7 @@
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
+            ["Feedback", "staff/feedback.php", "file"],
         ];
     }
 

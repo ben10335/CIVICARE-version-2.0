@@ -1,0 +1,110 @@
+<?php
+    require_once "../dbconn.php";
+    require_once "../civicare_functions.php";
+
+    $auth = new Auth($pdo);
+    $auth->require_role(Auth::STAFF_ROLES);
+
+    $feedback = new Feedback($pdo);
+    $message = "";
+    $message_type = "error";
+
+    $user = $auth->user();
+
+    // The words shown beside every rating number.
+    $rating_words = [
+        1 => "1 - Very poor",
+        2 => "2 - Poor",
+        3 => "3 - Okay",
+        4 => "4 - Good",
+        5 => "5 - Very good",
+    ];
+
+    $rows = [];
+
+    try{
+        // Administrators see every rating, a Department Head only the
+        // ratings of their department, and Personnel only their own.
+        if($user["role"] === "system_admin" || $user["role"] === "lgu_admin"){
+            $rows = $feedback->show_all_feedback();
+        }elseif($user["role"] === "dept_head"){
+            $rows = $feedback->show_department_feedback($user["department_id"]);
+        }else{
+            $rows = $feedback->show_personnel_feedback($user["id"]);
+        }
+    }catch(PDOException $e){
+        error_log("Feedback list error: " . $e->getMessage());
+        $message = "Unable to load the ratings.";
+    }
+
+    // The average overall rating of the ratings on this page.
+    $total = 0;
+    $average = "No ratings yet";
+
+    foreach($rows as $row){
+        $total = $total + $row["rating_overall"];
+    }
+
+    if(count($rows) > 0){
+        $average = number_format($total / count($rows), 2) . " out of 5";
+    }
+
+    $page_title = "Citizen Feedback";
+    require_once "../includes/header.php";
+?>
+
+    <div class="page-intro">
+        <h1>Citizen Feedback</h1>
+        <p>This page shows how the residents rated the complaints after they were resolved.</p>
+    </div>
+
+    <section class="card">
+        <h2>Summary</h2>
+
+        <p>
+            <strong>Number of ratings:</strong> <?php echo count($rows);?><br>
+            <strong>Average overall rating:</strong> <?php echo htmlspecialchars($average);?>
+        </p>
+
+        <?php
+            if(count($rows) === 0){
+        ?>
+            <p class="muted">No resident has sent a rating yet.</p>
+        <?php
+            }
+        ?>
+    </section>
+
+    <?php
+        foreach($rows as $row){
+    ?>
+        <section class="card">
+            <h2><?php echo htmlspecialchars($row["subject"]);?></h2>
+
+            <p>
+                <strong>Reference No.:</strong> <?php echo htmlspecialchars($row["reference_no"]);?><br>
+                <strong>Resident:</strong> <?php echo htmlspecialchars($row["citizen_first_name"] . " " . $row["citizen_last_name"]);?><br>
+                <strong>Department:</strong> <?php echo htmlspecialchars($row["department_name"] ?? "Not recorded");?><br>
+                <strong>Sent on:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
+            </p>
+
+            <p>
+                <strong>Overall:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_overall"]]);?><br>
+                <strong>Fixed fast enough:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_timeliness"]]);?><br>
+                <strong>Staff were polite:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_courtesy"]]);?><br>
+                <strong>Work was done well:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_quality"]]);?>
+            </p>
+
+            <?php
+                if($row["comment"] !== null){
+            ?>
+                <p><strong>Message from the resident:</strong><br><?php echo nl2br(htmlspecialchars($row["comment"]));?></p>
+            <?php
+                }
+            ?>
+        </section>
+    <?php
+        }
+    ?>
+
+<?php require_once "../includes/footer.php"; ?>

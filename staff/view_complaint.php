@@ -315,14 +315,6 @@
         <p><?php echo htmlspecialchars($action_hints[$set]);?></p>
     </div>
 
-    <?php
-        if($message !== ""){
-    ?>
-        <div class="alert alert-<?php echo htmlspecialchars($message_type);?>"><?php echo htmlspecialchars($message);?></div>
-    <?php
-        }
-    ?>
-
     <section class="card form-card">
         <form method="POST">
             <?php echo $auth->csrf_field();?>
@@ -392,14 +384,6 @@
             ?>
         </p>
     </div>
-
-    <?php
-        if($message !== ""){
-    ?>
-        <div class="alert alert-<?php echo htmlspecialchars($message_type);?>"><?php echo htmlspecialchars($message);?></div>
-    <?php
-        }
-    ?>
 
     <div class="alert alert-<?php echo htmlspecialchars($next_step_type);?>">
         <?php echo htmlspecialchars($next_step);?>
