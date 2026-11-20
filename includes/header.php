@@ -56,11 +56,14 @@
     }elseif($current_user["role"] === "citizen"){
         $nav_links = [
             ["Home", "citizen/dashboard.php", "home"],
+            ["Submit a complaint", "citizen/submit_complaint.php", "file"],
+            ["My complaints", "citizen/complaints.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
     }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
+            ["Complaints", "staff/complaints.php", "file"],
         ];
         $nav_groups = [
             "People" => [
@@ -69,14 +72,13 @@
             ],
             "Setup" => [
                 ["Departments", "staff/departments.php"],
+                ["Complaint categories", "staff/categories.php"],
             ],
         ];
     }else{
-         $nav_links = [
-            ["Home", "citizen/dashboard.php", "home"],
-            ["Submit a complaint", "citizen/submit_complaint.php", "file"],
-            ["My complaints", "citizen/complaints.php", "file"],
-            ["My profile", "citizen/profile.php", "user"],
+        $nav_links = [
+            ["Home", "staff/dashboard.php", "home"],
+            ["Complaints", "staff/complaints.php", "file"],
         ];
     }
 
@@ -131,6 +133,10 @@
                             }elseif($link[2] === "user"){
                         ?>
                             <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
+                        <?php
+                            }elseif($link[2] === "file"){
+                        ?>
+                            <path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/>
                         <?php
                             }else{
                         ?>

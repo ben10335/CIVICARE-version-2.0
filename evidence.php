@@ -32,8 +32,13 @@
     }
 
     // A citizen can only see photos of their own complaints.
-    // Staff accounts can see them to process the complaint.
     if($user["role"] === "citizen" && $rows[0]["citizen_id"] != $user["id"]){
+        echo "You are not allowed to view this photo.";
+        exit();
+    }
+
+    // Staff can only see photos of complaints they are allowed to open.
+    if($user["role"] !== "citizen" && !$complaints->can_view_complaint($rows[0]["department_id"], $rows[0]["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"])){
         echo "You are not allowed to view this photo.";
         exit();
     }
