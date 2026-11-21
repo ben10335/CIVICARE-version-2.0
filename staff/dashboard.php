@@ -8,6 +8,38 @@
     $users = new Users($pdo);
     $rows = $users->show_update_data($auth->user()["id"]);
 
+    // ---------------------------------------------------------------
+    // Summary figures for the cards (Module 6 and 8, Member 5).
+    // Only the two administrators see them, because the pages they
+    // lead to are open to those two roles alone.
+    // ---------------------------------------------------------------
+    $is_admin = in_array($auth->user()["role"], ["system_admin", "lgu_admin"], true);
+
+    $overview = null;
+    $satisfaction = null;
+    $latest_announcements = [];
+
+    if($is_admin){
+
+        require_once "../classes/ServiceMonitoring.php";
+        require_once "../classes/Reports.php";
+        require_once "../classes/Announcements.php";
+
+        try{
+            $monitoring = new ServiceMonitoring($pdo);
+            $reports    = new Reports($pdo);
+
+            $overview     = $reports->summary();
+            $unresolved   = $monitoring->unresolved_summary();
+            $satisfaction = $reports->satisfaction_summary();
+
+            $latest_announcements = (new Announcements($pdo))->show_latest_published(3);
+        }catch(PDOException $e){
+            error_log("Dashboard summary error: " . $e->getMessage());
+            $overview = null;
+        }
+    }
+
     $page_title = "Dashboard";
     require_once "../includes/header.php";
 ?>
@@ -20,6 +52,68 @@
             <h1>Welcome, <?php echo htmlspecialchars($row["first_name"]);?></h1>
             <p>Barangay operations overview</p>
         </div>
+
+        <?php
+            // ---------------------------------------------------------
+            // SUMMARY CARDS
+            // ---------------------------------------------------------
+            if($overview !== null){
+        ?>
+            <div class="section-heading">
+                <p class="eyebrow">At a glance</p>
+                <h2>How the barangay is doing</h2>
+            </div>
+
+            <div class="stat-grid">
+
+                <div class="stat-card">
+                    <p class="stat-label">Complaints</p>
+                    <p class="stat-value"><?php echo htmlspecialchars($overview["total"]);?></p>
+                    <p class="stat-note">Reported in all</p>
+                </div>
+
+                <div class="stat-card <?php if($overview["open_complaints"] > 0){ echo "warn"; } ?>">
+                    <p class="stat-label">Still open</p>
+                    <p class="stat-value"><?php echo htmlspecialchars($overview["open_complaints"]);?></p>
+                    <p class="stat-note">Waiting on the barangay</p>
+                </div>
+
+                <div class="stat-card <?php if($unresolved["overdue"] > 0){ echo "warn"; } ?>">
+                    <p class="stat-label">Past deadline</p>
+                    <p class="stat-value"><?php echo htmlspecialchars($unresolved["overdue"]);?></p>
+                    <p class="stat-note">Late and still open</p>
+                </div>
+
+                <div class="stat-card">
+                    <p class="stat-label">Resolution rate</p>
+                    <p class="stat-value"><?php echo htmlspecialchars(m5_percent($overview["resolution_rate"]));?></p>
+                    <p class="stat-note">Rejected complaints left out</p>
+                </div>
+
+                <div class="stat-card">
+                    <p class="stat-label">Average resolution</p>
+                    <p class="stat-value"><?php echo htmlspecialchars(m5_hours($overview["avg_resolution_hours"], "—"));?></p>
+                    <p class="stat-note">From report to resolved</p>
+                </div>
+
+                <div class="stat-card">
+                    <p class="stat-label">Satisfaction</p>
+                    <p class="stat-value"><?php echo htmlspecialchars(m5_rating($satisfaction["overall"]));?></p>
+                    <p class="stat-note">
+                        <?php
+                            if($satisfaction["responses"] > 0){
+                                echo htmlspecialchars($satisfaction["responses"]) . " residents rated us";
+                            }else{
+                                echo "No ratings yet";
+                            }
+                        ?>
+                    </p>
+                </div>
+
+            </div>
+        <?php
+            }
+        ?>
 
         <div class="section-heading">
             <p class="eyebrow">Quick access</p>
@@ -69,6 +163,30 @@
                     </span>
                     <span class="action-title">Complaint categories</span>
                     <span class="action-open">Add or edit categories &rarr;</span>
+                </a>
+
+                <a class="action-card" href="<?php echo BASE_URL;?>staff/monitoring.php">
+                    <span class="action-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+                    </span>
+                    <span class="action-title">Service monitoring</span>
+                    <span class="action-open">See response and resolution times &rarr;</span>
+                </a>
+
+                <a class="action-card" href="<?php echo BASE_URL;?>staff/reports.php">
+                    <span class="action-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5"/><path d="M8 17v-3M12 17v-6M16 17v-4"/></svg>
+                    </span>
+                    <span class="action-title">Reports and analytics</span>
+                    <span class="action-open">Counts by category and department &rarr;</span>
+                </a>
+
+                <a class="action-card" href="<?php echo BASE_URL;?>staff/announcements.php">
+                    <span class="action-icon">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/></svg>
+                    </span>
+                    <span class="action-title">Announcements</span>
+                    <span class="action-open">Post advisories and updates &rarr;</span>
                 </a>
             <?php
                 }
