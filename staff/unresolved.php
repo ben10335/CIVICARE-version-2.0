@@ -95,7 +95,7 @@
 
             <div class="filter-grid">
 
-                <div class="form-group">
+                <div class="form-group wide">
                     <label for="department_id">Department</label>
                     <select id="department_id" name="department_id">
                         <option value="">All departments</option>
@@ -122,20 +122,32 @@
                     </select>
                 </div>
 
-                <div class="form-group">
-                    <label for="overdue">Past deadline only</label>
-                    <label class="check-row">
-                        <input type="checkbox" id="overdue" name="overdue" value="1" <?php if($overdue_only){ echo "checked"; } ?>>
-                        Show only the late ones
-                    </label>
+                <div class="filter-buttons">
+
+                    <button class="btn btn-primary btn-icon" title="Apply filters" aria-label="Apply filters">
+                        <!-- Funnel -->
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
+                        </svg>
+                    </button>
+
+                    <a href="unresolved.php" class="btn btn-icon" title="Clear filters" aria-label="Clear filters">
+                        <!-- Cross -->
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6 6l12 12M18 6L6 18"/>
+                        </svg>
+                    </a>
+
                 </div>
 
             </div>
 
-            <div class="button-row filter-actions">
-                <button class="btn btn-primary">Apply filters</button>
-                <a href="unresolved.php" class="btn">Clear</a>
-            </div>
+            <!-- A second row, so the tick box is not squeezed in
+                 beside the drop-downs. -->
+            <label class="check-row">
+                <input type="checkbox" id="overdue" name="overdue" value="1" <?php if($overdue_only){ echo "checked"; } ?>>
+                Show only the late ones
+            </label>
 
         </form>
 
@@ -166,7 +178,7 @@
                         <th>Complaint</th>
                         <th>Department</th>
                         <th>Status</th>
-                        <th class="num">Waiting</th>
+                        <th>Waiting</th>
                         <th>Deadline</th>
                         <th></th>
                     </tr>
@@ -217,7 +229,7 @@
                                 ?>
                             </td>
 
-                            <td class="num"><?php echo m1h(m5_hours($row["age_hours"]));?></td>
+                            <td><?php echo m1h(m5_hours($row["age_hours"]));?></td>
 
                             <td>
                                 <?php

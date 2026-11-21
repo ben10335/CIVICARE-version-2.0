@@ -105,6 +105,9 @@ summary:focus-visible {
 }
 
 /* ---------- Side menu ---------- */
+/* Two hidden checkboxes drive the menu, so no JavaScript is needed:
+   #nav-toggle slides it in on phones, #nav-collapse narrows it to
+   icons on computers. */
 .side-nav {
     position: fixed;
     top: 0;
@@ -117,6 +120,7 @@ summary:focus-visible {
     background: var(--green);
     color: var(--white);
     box-shadow: 5px 0 24px rgba(16, 44, 32, 0.19);
+    transition: width 0.2s ease;
 }
 
 .side-nav a {
@@ -125,39 +129,77 @@ summary:focus-visible {
     text-decoration: none;
 }
 
-.brand {
-    min-height: 150px;
-    padding: 24px 20px;
+/* Logo, wording, and the button that narrows the menu */
+.brand-row {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 8px;
+    /* The same spacing on all four sides, so the row sits square */
+    padding: 18px 16px;
     border-bottom: 1px solid rgba(255, 255, 255, 0.14);
 }
 
-.brand img {
-    width: 72px;
-    height: 72px;
-    flex: none;
-    border-radius: 50%;
-    object-fit: contain;
-    background: var(--white);
-    border: 3px solid var(--white);
+.brand {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
 }
 
+.brand img {
+    width: 44px;
+    height: 44px;
+    flex: none;
+    border-radius: 11px;
+    object-fit: contain;
+    background: var(--white);
+    border: 2px solid var(--white);
+}
+
+.brand-text {
+    min-width: 0;
+}
+
+/* The barangay name can run to two lines, so the lines are kept
+   tight and the wording stays level with the middle of the seal. */
 .brand-name {
     display: block;
     color: var(--white);
     font-family: Georgia, "Times New Roman", serif;
-    font-size: 1rem;
+    font-size: 0.9rem;
     font-weight: 700;
-    line-height: 1.25;
+    line-height: 1.2;
 }
 
 .brand-lgu {
     display: block;
-    margin-top: 5px;
-    color: #d4e5dc;
-    font-size: 0.76rem;
+    margin-top: 2px;
+    color: #a9c6b8;
+    font-size: 0.7rem;
+    line-height: 1.2;
+}
+
+.collapse-btn {
+    display: grid;
+    place-items: center;
+    width: 32px;
+    height: 32px;
+    flex: none;
+    align-self: center;
+    border-radius: 8px;
+    color: #cfe2d8;
+    cursor: pointer;
+}
+
+.collapse-btn:hover {
+    background: rgba(255, 255, 255, 0.09);
+    color: var(--white);
+}
+
+.collapse-btn .icon {
+    width: 19px;
+    height: 19px;
 }
 
 .menu-links {
@@ -169,24 +211,32 @@ summary:focus-visible {
 .menu-row {
     position: relative;
     width: 100%;
-    min-height: 56px;
-    padding: 10px 12px;
+    min-height: 46px;
+    padding: 9px 12px;
     display: flex;
     align-items: center;
     gap: 12px;
     border: 0;
-    border-radius: 7px;
+    border-radius: 9px;
     background: none;
-    color: #eef7f1;
+    color: #cfe2d8;
     font: inherit;
-    font-size: 0.9rem;
+    font-size: 0.87rem;
     line-height: 1.2;
     text-align: left;
     cursor: pointer;
 }
 
+.menu-row span {
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
 .menu-row:hover {
     background: rgba(255, 255, 255, 0.08);
+    color: var(--white);
 }
 
 /* The page that is open now */
@@ -202,14 +252,14 @@ summary:focus-visible {
     left: 0;
     top: 8px;
     bottom: 8px;
-    width: 6px;
+    width: 5px;
     background: var(--yellow);
     border-radius: 0 5px 5px 0;
 }
 
 .icon {
-    width: 23px;
-    height: 23px;
+    width: 21px;
+    height: 21px;
     flex: none;
     fill: none;
     stroke: currentColor;
@@ -230,7 +280,8 @@ summary:focus-visible {
 .menu-group summary::after {
     content: "+";
     margin-left: auto;
-    font-size: 1.3rem;
+    font-size: 1.2rem;
+    opacity: 0.7;
 }
 
 .menu-group[open] summary::after {
@@ -243,38 +294,202 @@ summary:focus-visible {
 }
 
 .submenu {
-    margin: 2px 0 6px 34px;
+    margin: 2px 0 6px 33px;
     padding-left: 8px;
     border-left: 1px solid rgba(255, 255, 255, 0.22);
 }
 
 .submenu .menu-row {
-    min-height: 48px;
-    font-size: 0.83rem;
+    min-height: 40px;
+    font-size: 0.82rem;
 }
 
+/* ---------- The person using the system, at the bottom ---------- */
 .menu-bottom {
-    padding: 14px 12px;
+    padding: 12px;
     border-top: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.nav-user {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+/* Two initials stand in for a photograph */
+.nav-avatar {
+    display: grid;
+    place-items: center;
+    width: 38px;
+    height: 38px;
+    flex: none;
+    border-radius: 50%;
+    background: var(--yellow);
+    color: var(--deep);
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 0.88rem;
+    font-weight: 700;
+}
+
+.nav-user-text {
+    flex: 1;
+    min-width: 0;
 }
 
 .nav-user-name {
     display: block;
-    padding: 0 12px 6px;
-    font-size: 0.9rem;
+    color: var(--white);
+    font-size: 0.85rem;
     font-weight: 700;
     line-height: 1.3;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
-.nav-user-name small {
+.nav-user-text small {
     display: block;
-    color: #d4e5dc;
-    font-size: 0.76rem;
-    font-weight: 400;
+    color: #a9c6b8;
+    font-size: 0.72rem;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
 }
 
 .menu-bottom form {
     margin: 0;
+}
+
+.nav-logout {
+    display: grid;
+    place-items: center;
+    width: 36px;
+    height: 36px;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: none;
+    color: #cfe2d8;
+    cursor: pointer;
+}
+
+.nav-logout:hover {
+    background: rgba(255, 255, 255, 0.12);
+    color: var(--white);
+}
+
+/* ---------- The narrowed menu on computers ---------- */
+.nav-collapse {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+}
+
+.nav-collapse:checked ~ .side-nav {
+    width: 84px;
+}
+
+.nav-collapse:checked ~ .main-content {
+    margin-left: 84px;
+}
+
+/* Everything that is only wording disappears */
+.nav-collapse:checked ~ .side-nav .brand-text,
+.nav-collapse:checked ~ .side-nav .menu-row > span,
+.nav-collapse:checked ~ .side-nav .nav-user-text,
+.nav-collapse:checked ~ .side-nav .menu-group summary::after {
+    display: none;
+}
+
+/* Narrowed, the seal makes way for the button that widens the menu
+   again. That button is the only thing in the row, so it is made
+   large and bright to invite a press. */
+.nav-collapse:checked ~ .side-nav .brand {
+    display: none;
+}
+
+.nav-collapse:checked ~ .side-nav .brand-row {
+    justify-content: center;
+    padding: 16px 10px;
+}
+
+.nav-collapse:checked ~ .side-nav .collapse-btn {
+    width: 44px;
+    height: 44px;
+    background: var(--yellow);
+    color: var(--deep);
+}
+
+.nav-collapse:checked ~ .side-nav .collapse-btn:hover {
+    background: #f1ca00;
+}
+
+/* The arrow turns to point the other way */
+.nav-collapse:checked ~ .side-nav .collapse-btn .icon {
+    width: 22px;
+    height: 22px;
+    stroke-width: 2.4;
+    transform: rotate(180deg);
+}
+
+/* Narrowed, only the picture of the person is kept. Logging out is
+   done after widening the menu again. */
+.nav-collapse:checked ~ .side-nav .menu-bottom form {
+    display: none;
+}
+
+.nav-collapse:checked ~ .side-nav .nav-user {
+    background: none;
+    padding: 4px;
+}
+
+.nav-collapse:checked ~ .side-nav .menu-row,
+.nav-collapse:checked ~ .side-nav .nav-user {
+    justify-content: center;
+    padding-left: 0;
+    padding-right: 0;
+}
+
+.nav-collapse:checked ~ .side-nav .menu-links {
+    padding: 14px 10px;
+    overflow: visible;
+}
+
+/* A narrowed group opens sideways when the pointer rests on it */
+.nav-collapse:checked ~ .side-nav .menu-group {
+    position: relative;
+}
+
+.nav-collapse:checked ~ .side-nav .submenu {
+    display: none;
+}
+
+.nav-collapse:checked ~ .side-nav .menu-group:hover .submenu,
+.nav-collapse:checked ~ .side-nav .menu-group:focus-within .submenu {
+    display: block;
+    position: absolute;
+    top: 0;
+    left: 72px;
+    z-index: 50;
+    width: 232px;
+    margin: 0;
+    padding: 8px;
+    border-left: 0;
+    border-radius: 11px;
+    background: var(--green);
+    box-shadow: 0 12px 30px rgba(7, 27, 19, 0.4);
+}
+
+.nav-collapse:checked ~ .side-nav .submenu .menu-row {
+    justify-content: flex-start;
+    padding-left: 12px;
+    padding-right: 12px;
 }
 
 /* ---------- Top bar and menu button for phones ---------- */
@@ -295,6 +510,7 @@ summary:focus-visible {
 /* ---------- Page area ---------- */
 .main-content {
     margin-left: 280px;
+    transition: margin-left 0.2s ease;
     min-height: 100vh;
     max-width: 1600px;
     padding: 52px clamp(32px, 5vw, 76px) 30px;
@@ -1283,9 +1499,126 @@ tr:last-child td {
     color: #3c4f6e;
 }
 
+/* One row for each announcement on the staff page */
+.ann-rows {
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: var(--white);
+    box-shadow: 0 5px 18px rgba(36, 78, 55, 0.06);
+    overflow: hidden;
+}
+
+.ann-row {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    padding: 16px 22px;
+    border-bottom: 1px solid var(--line);
+}
+
+.ann-row:last-child {
+    border-bottom: 0;
+}
+
+/* Each kind of announcement keeps the same light background it has
+   on the public page, so the two read as one system. */
+.ann-row.service-advisory {
+    background: #fff8dc;
+}
+
+.ann-row.public-announcement {
+    background: #e9f2ec;
+}
+
+.ann-row.community-update {
+    background: #eef1f7;
+}
+
+/* A row darkens a little when the pointer rests on it */
+.ann-row:hover {
+    background: #f7faf8;
+}
+
+.ann-row.service-advisory:hover {
+    background: #fff2c2;
+}
+
+.ann-row.public-announcement:hover {
+    background: #dfeae3;
+}
+
+.ann-row.community-update:hover {
+    background: #e4e9f3;
+}
+
+/* The two buttons keep a white face against the tinted row */
+.ann-row-actions .btn {
+    background: var(--white);
+}
+
+.ann-row-main {
+    flex: 1;
+    min-width: 0;
+}
+
+/* First line: the subject and where it stands */
+.ann-row-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.ann-row-title {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--deep);
+}
+
+.ann-row-top .status {
+    min-height: 28px;
+    padding: 2px 10px;
+    font-size: 0.7rem;
+}
+
+/* Second line: the details */
+.ann-row-meta {
+    margin: 3px 0 0;
+    color: var(--muted);
+    font-size: 0.84rem;
+}
+
+/* The two buttons sit level with the second line */
+.ann-row-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex: none;
+}
+
+.ann-row-actions form {
+    margin: 0;
+}
+
+/* A small square button holding nothing but an icon */
+.btn-icon-sm {
+    width: 42px;
+    min-height: 42px;
+    padding: 0;
+    flex: none;
+}
+
+.btn-icon-sm .icon {
+    width: 19px;
+    height: 19px;
+}
+
 /* ---------- Monitoring and reports (Modules 6 and 8) ---------- */
 
-/* Row of number cards at the top of a page */
+/* Row of number cards at the top of a page.
+   Each card is read top to bottom: what it counts, the number itself
+   in the middle, and a line of explanation at the foot. */
 .stat-grid {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
@@ -1294,24 +1627,34 @@ tr:last-child td {
 }
 
 .stat-card {
-    padding: 22px;
+    display: flex;
+    flex-direction: column;
+    min-height: 180px;
+    padding: 20px 18px;
     border: 1px solid var(--line);
     border-radius: 12px;
     background: var(--white);
     box-shadow: 0 5px 18px rgba(36, 78, 55, 0.06);
+    text-align: center;
 }
 
+/* What the card counts, kept at the top */
 .stat-label {
-    margin: 0 0 6px;
+    margin: 0;
     color: var(--muted);
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
 
+/* The number, held in the middle of whatever room is left */
 .stat-value {
+    flex: 1;
+    display: grid;
+    place-items: center;
     margin: 0;
+    padding: 10px 0;
     font-family: Georgia, "Times New Roman", serif;
     font-size: 2.1rem;
     font-weight: 700;
@@ -1319,10 +1662,12 @@ tr:last-child td {
     color: var(--deep);
 }
 
+/* The explanation, kept at the foot */
 .stat-note {
-    margin: 6px 0 0;
+    margin: 0;
     color: var(--muted);
-    font-size: 0.82rem;
+    font-size: 0.8rem;
+    line-height: 1.4;
 }
 
 /* A card that needs attention */
@@ -1334,28 +1679,51 @@ tr:last-child td {
     color: var(--danger);
 }
 
-/* Filter bar above a table */
+/* Filter bar above a table: every field and both buttons on one row */
 .filter-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    display: flex;
+    flex-wrap: wrap;
     align-items: end;
-    gap: 14px;
+    gap: 12px;
 }
 
 .filter-grid .form-group {
+    flex: 1 1 165px;
+    min-width: 0;
     margin-bottom: 0;
 }
 
-.filter-actions {
-    margin-top: 20px;
+/* The first field of a bar is usually the main one */
+.filter-grid .form-group.wide {
+    flex: 2 1 230px;
 }
 
-/* A checkbox with its wording beside it, inside a filter bar */
+.filter-buttons {
+    display: flex;
+    flex: none;
+    gap: 10px;
+}
+
+/* Apply and Clear are icons only, to keep the row short */
+.btn-icon {
+    width: 58px;
+    min-height: 58px;
+    padding: 0;
+    flex: none;
+}
+
+.btn-icon .icon {
+    width: 21px;
+    height: 21px;
+}
+
+/* A checkbox on a row of its own, under the filter bar */
 .check-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    min-height: 58px;
+    min-height: 44px;
+    margin: 14px 0 0;
     font-weight: 400;
 }
 
@@ -1380,6 +1748,25 @@ tr:last-child td {
 .mark.waiting {
     background: var(--warning-light);
     color: var(--warning);
+}
+
+/* Short values sit in the middle of their column, so the table reads
+   as even columns rather than ragged text. */
+.mid,
+th.mid {
+    text-align: center;
+    vertical-align: middle;
+    white-space: nowrap;
+}
+
+/* Wording that has to wrap is let off the no-wrap rule */
+.mid.wrap {
+    white-space: normal;
+}
+
+.mid .bar {
+    margin-left: auto;
+    margin-right: auto;
 }
 
 /* Numbers read better lined up on the right */
@@ -1532,17 +1919,74 @@ th.num {
         cursor: pointer;
     }
 
-    .brand {
-        min-height: 110px;
-        padding-top: 15px;
+    .brand-row {
+        padding: 16px;
     }
 
     .brand img {
-        width: 62px;
-        height: 62px;
+        width: 48px;
+        height: 48px;
     }
 
-    .main-content {
+    /* On a phone the menu slides in whole, so narrowing it makes no
+       sense. The button is hidden and the narrowed look is undone. */
+    .collapse-btn {
+        display: none;
+    }
+
+    .nav-collapse:checked ~ .side-nav {
+        width: min(360px, 88vw);
+    }
+
+    .nav-collapse:checked ~ .side-nav .brand-text,
+    .nav-collapse:checked ~ .side-nav .menu-row > span,
+    .nav-collapse:checked ~ .side-nav .nav-user-text {
+        display: block;
+    }
+
+    .nav-collapse:checked ~ .side-nav .menu-group summary::after {
+        display: inline;
+    }
+
+    .nav-collapse:checked ~ .side-nav .brand {
+        display: flex;
+    }
+
+    .nav-collapse:checked ~ .side-nav .brand-row {
+        justify-content: space-between;
+        padding: 16px;
+    }
+
+    .nav-collapse:checked ~ .side-nav .menu-bottom form {
+        display: block;
+    }
+
+    .nav-collapse:checked ~ .side-nav .nav-user {
+        background: rgba(255, 255, 255, 0.06);
+        padding: 8px 10px;
+    }
+
+    .nav-collapse:checked ~ .side-nav .menu-row,
+    .nav-collapse:checked ~ .side-nav .nav-user {
+        justify-content: flex-start;
+        padding-left: 12px;
+        padding-right: 12px;
+    }
+
+    .nav-collapse:checked ~ .side-nav .submenu {
+        display: block;
+        position: static;
+        width: auto;
+        margin: 2px 0 6px 33px;
+        padding-left: 8px;
+        border-left: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .main-content,
+    .nav-collapse:checked ~ .main-content {
         margin-left: 0;
         padding: 30px 20px;
     }
@@ -1684,6 +2128,24 @@ th.num {
 
     .ann-head {
         flex-direction: column;
+    }
+
+    .ann-row {
+        flex-wrap: wrap;
+        padding: 16px;
+    }
+
+    .ann-row-actions {
+        flex: 1 0 100%;
+    }
+
+    .ann-row-actions .btn,
+    .ann-row-actions form {
+        flex: 1;
+    }
+
+    .ann-row-actions .btn {
+        width: 100%;
     }
 
     .ann-card {

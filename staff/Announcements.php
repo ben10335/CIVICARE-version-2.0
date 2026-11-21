@@ -385,23 +385,22 @@
     ?>
         <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
-        <div class="page-intro with-action">
-            <div>
-                <p class="eyebrow">Manage records</p>
-                <h1>Announcements</h1>
-                <p>
-                    Advisories, announcements, and community updates for residents.
-                    <?php echo m1h($counts["Published"]);?> published,
-                    <?php echo m1h($counts["Draft"]);?> draft,
-                    <?php echo m1h($counts["Archived"]);?> archived.
-                </p>
-            </div>
-            <a href="announcements.php?add=1" class="btn btn-primary">Post an announcement</a>
+        <div class="page-intro">
+            <p class="eyebrow">Manage records</p>
+            <h1>Announcements</h1>
+            <p>
+                Advisories, announcements, and community updates for residents.
+                <?php echo m1h($counts["Published"]);?> published,
+                <?php echo m1h($counts["Draft"]);?> draft,
+                <?php echo m1h($counts["Archived"]);?> archived.
+            </p>
         </div>
 
+        <!-- The filter and the way to post sit on the same row -->
         <section class="card">
-            <form method="GET" class="button-row">
-                <div class="form-group">
+            <div class="filter-grid">
+
+                <form method="GET" class="form-group wide">
                     <label for="status_filter">Show</label>
                     <select id="status_filter" name="status" onchange="this.form.submit()">
                         <option value="">All announcements</option>
@@ -415,8 +414,13 @@
                             }
                         ?>
                     </select>
+                </form>
+
+                <div class="filter-buttons">
+                    <a href="announcements.php?add=1" class="btn btn-primary">Post an announcement</a>
                 </div>
-            </form>
+
+            </div>
         </section>
 
         <?php
@@ -426,77 +430,117 @@
                 <p class="muted">There are no announcements here yet. Add the first one with the "Post an announcement" button.</p>
             </section>
         <?php
-            }
-
-            foreach($rows as $row){
+            }else{
         ?>
-            <section class="card">
-                <div class="card-top">
-                    <h2><?php echo m1h($row["title"]);?></h2>
 
-                    <?php
-                        if($row["status"] === "Published"){
-                    ?>
-                        <span class="status active">Published</span>
-                    <?php
-                        }elseif($row["status"] === "Draft"){
-                    ?>
-                        <span class="status">Draft</span>
-                    <?php
-                        }else{
-                    ?>
-                        <span class="status inactive">Archived</span>
-                    <?php
-                        }
-                    ?>
+        <div class="ann-rows">
+
+            <?php
+                foreach($rows as $row){
+
+                    // A published announcement with a future date is
+                    // written down but not yet public.
+                    $is_scheduled = $row["status"] === "Published"
+                        && $row["publish_at"] !== null
+                        && strtotime($row["publish_at"]) > time();
+
+                    // "Service Advisory" becomes "service-advisory",
+                    // which gives the row its light background.
+                    $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
+            ?>
+
+                <div class="ann-row <?php echo m1h($type_class);?>">
+
+                    <div class="ann-row-main">
+
+                        <div class="ann-row-top">
+                            <span class="ann-row-title"><?php echo m1h($row["title"]);?></span>
+
+                            <?php
+                                if($row["status"] === "Published"){
+                            ?>
+                                <span class="status active">Published</span>
+                            <?php
+                                }elseif($row["status"] === "Draft"){
+                            ?>
+                                <span class="status">Draft</span>
+                            <?php
+                                }else{
+                            ?>
+                                <span class="status inactive">Archived</span>
+                            <?php
+                                }
+
+                                if($is_scheduled){
+                            ?>
+                                <span class="mark waiting">Scheduled</span>
+                            <?php
+                                }
+                            ?>
+                        </div>
+
+                        <p class="ann-row-meta">
+                            <?php echo m1h($row["announcement_type"]);?>
+                            &middot;
+                            <?php
+                                if($row["publish_at"] === null){
+                                    echo "No publish date yet";
+                                }else{
+                                    echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));
+                                }
+                            ?>
+                            &middot;
+                            <?php echo m1h($row["created_by_name"]);?>
+                        </p>
+
+                    </div>
+
+                    <div class="ann-row-actions">
+
+                        <a href="announcements.php?id=<?php echo m1h($row["id"]);?>" class="btn btn-icon-sm" title="Edit" aria-label="Edit">
+                            <!-- Pencil -->
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 5l4 4"/>
+                            </svg>
+                        </a>
+
+                        <form method="POST" action="announcements.php">
+                            <?php echo $auth->csrf_field();?>
+                            <input type="hidden" name="id" value="<?php echo m1h($row["id"]);?>">
+
+                            <?php
+                                if($row["status"] === "Archived"){
+                            ?>
+                                <button name="toggle" class="btn btn-icon-sm" title="Move back to drafts" aria-label="Move back to drafts">
+                                    <!-- Arrow out of a box -->
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M3 8h18v12H3z"/><path d="M12 16V5M8 9l4-4 4 4"/>
+                                    </svg>
+                                </button>
+                            <?php
+                                }else{
+                            ?>
+                                <button name="toggle" class="btn btn-icon-sm btn-danger" title="Archive" aria-label="Archive">
+                                    <!-- Arrow into a box -->
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M3 4h18v4H3z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>
+                                    </svg>
+                                </button>
+                            <?php
+                                }
+                            ?>
+                        </form>
+
+                    </div>
+
                 </div>
 
-                <p class="muted">
-                    <?php echo m1h($row["announcement_type"]);?>
+            <?php
+                }
+            ?>
 
-                    &middot;
+        </div>
 
-                    <?php
-                        if($row["publish_at"] === null){
-                            echo "No publish date yet";
-                        }else{
-                            echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));
-                        }
-                    ?>
-
-                    &middot;
-
-                    <?php echo m1h($row["created_by_name"]);?>
-                </p>
-
-                <?php
-                    // A published row with a future date is not public yet.
-                    if($row["status"] === "Published" && $row["publish_at"] !== null && strtotime($row["publish_at"]) > time()){
-                ?>
-                    <p class="muted">Scheduled. Residents will see this once the publish time has passed.</p>
-                <?php
-                    }
-                ?>
-
-                <form method="POST" action="announcements.php" class="card-actions button-row">
-                    <?php echo $auth->csrf_field();?>
-                    <input type="hidden" name="id" value="<?php echo m1h($row["id"]);?>">
-
-                    <a href="announcements.php?id=<?php echo m1h($row["id"]);?>" class="btn">Edit</a>
-
-                    <?php
-                        if($row["status"] === "Archived"){
-                    ?>
-                        <button name="toggle" class="btn">Move back to drafts</button>
-                    <?php
-                        }else{
-                    ?>
-                        <button name="toggle" class="btn btn-danger">Archive</button>
-                    <?php
-                        }
-                    ?>
-                </form>
-            </section>
         <?php
             }
         }

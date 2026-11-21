@@ -106,7 +106,7 @@
 
             <div class="filter-grid">
 
-                <div class="form-group">
+                <div class="form-group wide">
                     <label for="date_from">Reported from</label>
                     <input type="date" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>">
                 </div>
@@ -116,11 +116,24 @@
                     <input type="date" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>">
                 </div>
 
-            </div>
+                <div class="filter-buttons">
 
-            <div class="button-row filter-actions">
-                <button class="btn btn-primary">Apply dates</button>
-                <a href="performance.php" class="btn">Clear</a>
+                    <button class="btn btn-primary btn-icon" title="Apply dates" aria-label="Apply dates">
+                        <!-- Funnel -->
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
+                        </svg>
+                    </button>
+
+                    <a href="performance.php" class="btn btn-icon" title="Clear filters" aria-label="Clear filters">
+                        <!-- Cross -->
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6 6l12 12M18 6L6 18"/>
+                        </svg>
+                    </a>
+
+                </div>
+
             </div>
 
         </form>
@@ -149,14 +162,14 @@
                 <thead>
                     <tr>
                         <th>Department</th>
-                        <th class="num">Complaints</th>
-                        <th class="num">Resolved</th>
-                        <th class="num">Still open</th>
-                        <th class="num">Past deadline</th>
-                        <th>Resolution rate</th>
-                        <th class="num">Avg response</th>
-                        <th class="num">Avg resolution</th>
-                        <th class="num">On time</th>
+                        <th class="mid">Complaints</th>
+                        <th class="mid">Resolved</th>
+                        <th class="mid">Still open</th>
+                        <th class="mid">Past deadline</th>
+                        <th class="mid">Resolution rate</th>
+                        <th class="mid">Avg response</th>
+                        <th class="mid">Avg resolution</th>
+                        <th class="mid">On time</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -169,13 +182,13 @@
                         <tr>
                             <td><strong><?php echo m1h($row["name"]);?></strong></td>
 
-                            <td class="num"><?php echo m1h($row["total"]);?></td>
+                            <td class="mid"><?php echo m1h($row["total"]);?></td>
 
-                            <td class="num"><?php echo m1h($row["resolved"]);?></td>
+                            <td class="mid"><?php echo m1h($row["resolved"]);?></td>
 
-                            <td class="num"><?php echo m1h($row["open_complaints"]);?></td>
+                            <td class="mid"><?php echo m1h($row["open_complaints"]);?></td>
 
-                            <td class="num">
+                            <td class="mid">
                                 <?php
                                     if((int) $row["overdue"] > 0){
                                         echo '<span class="mark late">' . m1h($row["overdue"]) . '</span>';
@@ -185,7 +198,7 @@
                                 ?>
                             </td>
 
-                            <td>
+                            <td class="mid wrap">
                                 <?php
                                     if($rate === null){
                                         echo '<span class="muted">No complaints yet</span>';
@@ -200,11 +213,11 @@
                                 ?>
                             </td>
 
-                            <td class="num"><?php echo m1h(m5_hours($row["avg_response_hours"], "—"));?></td>
+                            <td class="mid"><?php echo m1h(m5_hours($row["avg_response_hours"], "—"));?></td>
 
-                            <td class="num"><?php echo m1h(m5_hours($row["avg_resolution_hours"], "—"));?></td>
+                            <td class="mid"><?php echo m1h(m5_hours($row["avg_resolution_hours"], "—"));?></td>
 
-                            <td class="num">
+                            <td class="mid">
                                 <?php
                                     if($on_time === null){
                                         echo "—";
@@ -221,19 +234,6 @@
             </table>
         </div>
 
-        <section class="card">
-            <h2>How these are worked out</h2>
-            <p class="muted">
-                Response time runs from the moment a resident reports a concern
-                to the first action by a staff member. Resolution time runs from
-                the report to the moment the status became Resolved.
-            </p>
-            <p class="muted">
-                The resolution rate leaves out rejected complaints, because those
-                were never worked on. "On time" counts resolved complaints that
-                were closed on or before their deadline.
-            </p>
-        </section>
     <?php
         }
     ?>

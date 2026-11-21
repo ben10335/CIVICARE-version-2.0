@@ -126,7 +126,7 @@
 
             <div class="filter-grid">
 
-                <div class="form-group">
+                <div class="form-group wide">
                     <label for="department_id">Department</label>
                     <select id="department_id" name="department_id">
                         <option value="">All departments</option>
@@ -168,11 +168,24 @@
                     <input type="date" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>">
                 </div>
 
-            </div>
+                <div class="filter-buttons">
 
-            <div class="button-row filter-actions">
-                <button class="btn btn-primary">Apply filters</button>
-                <a href="monitoring.php" class="btn">Clear</a>
+                    <button class="btn btn-primary btn-icon" title="Apply filters" aria-label="Apply filters">
+                        <!-- Funnel -->
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
+                        </svg>
+                    </button>
+
+                    <a href="monitoring.php" class="btn btn-icon" title="Clear filters" aria-label="Clear filters">
+                        <!-- Cross -->
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M6 6l12 12M18 6L6 18"/>
+                        </svg>
+                    </a>
+
+                </div>
+
             </div>
 
         </form>
@@ -204,8 +217,8 @@
                         <th>Complaint</th>
                         <th>Department</th>
                         <th>Status</th>
-                        <th class="num">Response</th>
-                        <th class="num">Resolution</th>
+                        <th>Response</th>
+                        <th>Resolution</th>
                         <th>Deadline</th>
                     </tr>
                 </thead>
@@ -244,11 +257,11 @@
                                 </span>
                             </td>
 
-                            <td class="num">
+                            <td>
                                 <?php echo m1h(m5_hours($row["response_hours"]));?>
                             </td>
 
-                            <td class="num">
+                            <td>
                                 <?php
                                     if($row["status"] === "Resolved"){
                                         echo m1h(m5_hours($row["resolution_hours"]));

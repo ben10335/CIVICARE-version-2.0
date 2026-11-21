@@ -173,7 +173,9 @@
                 $values[] = $status;
             }
 
-            $sql = $sql . " ORDER BY c.created_at DESC";
+            // Oldest at the top, so the longest-running concerns are
+            // the first thing read.
+            $sql = $sql . " ORDER BY c.created_at ASC";
 
             $statement = $this->pdo->prepare($sql);
             $statement->execute($values);

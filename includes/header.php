@@ -106,6 +106,10 @@
     <!-- Menu button for phones: the checkbox opens and closes the side menu without JavaScript -->
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open or close the menu">
 
+    <!-- Narrows the menu to icons only on computers. A checkbox again,
+         so the menu still needs no JavaScript. -->
+    <input type="checkbox" id="nav-collapse" class="nav-collapse" aria-label="Narrow or widen the menu">
+
     <header class="mobile-header">
         <img src="<?php echo $seal_url;?>" alt="Barangay seal">
         <div>
@@ -120,20 +124,28 @@
     <aside class="side-nav" aria-label="Main menu">
         <label for="nav-toggle" class="close-menu">Close menu</label>
 
-        <a class="brand" href="<?php echo BASE_URL;?>index.php">
-            <img src="<?php echo $seal_url;?>" alt="Barangay seal">
-            <span>
-                <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
-                <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
-            </span>
-        </a>
+        <div class="brand-row">
+            <a class="brand" href="<?php echo BASE_URL;?>index.php">
+                <img src="<?php echo $seal_url;?>" alt="Barangay seal">
+                <span class="brand-text">
+                    <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
+                    <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
+                </span>
+            </a>
+
+            <label for="nav-collapse" class="collapse-btn" title="Narrow or widen the menu">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M15 6l-6 6 6 6"/>
+                </svg>
+            </label>
+        </div>
 
         <nav class="menu-links">
             <?php
                 foreach($nav_links as $link){
                     $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1]);
             ?>
-                <a class="menu-row<?php if($is_active){ echo " active"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" <?php if($is_active){ echo 'aria-current="page"'; } ?>>
+                <a class="menu-row<?php if($is_active){ echo " active"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" title="<?php echo htmlspecialchars($link[0]);?>" <?php if($is_active){ echo 'aria-current="page"'; } ?>>
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                         <?php
                             if($link[2] === "home"){
@@ -171,7 +183,7 @@
                     }
             ?>
                 <details class="menu-group" <?php if($group_open){ echo "open"; } ?>>
-                    <summary class="menu-row">
+                    <summary class="menu-row" title="<?php echo htmlspecialchars($group_name);?>">
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <?php
                                 if($group_name === "People"){
@@ -213,20 +225,38 @@
         <?php
             if($current_user !== null){
         ?>
+            <?php
+                // Two initials stand in for a photograph.
+                $initials = mb_strtoupper(mb_substr($current_user["first_name"], 0, 1)
+                                        . mb_substr($current_user["last_name"], 0, 1));
+
+                // Older accounts may not carry an email, so fall back
+                // to the name of the role.
+                $under_name = $current_user["email"] ?? $auth->role_label($current_user["role"]);
+            ?>
+
             <div class="menu-bottom">
-                <span class="nav-user-name">
-                    <?php echo htmlspecialchars($current_user["first_name"] . " " . $current_user["last_name"]);?>
-                    <small><?php echo htmlspecialchars($auth->role_label($current_user["role"]));?></small>
-                </span>
-                <form method="POST" action="<?php echo BASE_URL;?>logout.php">
-                    <?php echo $auth->csrf_field();?>
-                    <button name="logout" class="menu-row">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
-                        </svg>
-                        <span>Log out</span>
-                    </button>
-                </form>
+                <div class="nav-user">
+
+                    <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
+
+                    <span class="nav-user-text">
+                        <span class="nav-user-name">
+                            <?php echo htmlspecialchars($current_user["first_name"] . " " . $current_user["last_name"]);?>
+                        </span>
+                        <small><?php echo htmlspecialchars($under_name);?></small>
+                    </span>
+
+                    <form method="POST" action="<?php echo BASE_URL;?>logout.php">
+                        <?php echo $auth->csrf_field();?>
+                        <button name="logout" class="nav-logout" title="Log out" aria-label="Log out">
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
+                            </svg>
+                        </button>
+                    </form>
+
+                </div>
             </div>
         <?php
             }
