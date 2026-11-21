@@ -76,6 +76,8 @@
                 ["Service monitoring", "staff/monitoring.php"],
                 ["Department performance", "staff/performance.php"],
                 ["Unresolved complaints", "staff/unresolved.php"],
+                ["Reports and analytics", "staff/reports.php"],
+                ["Resident satisfaction", "staff/satisfaction.php"],
                 ["Announcements", "staff/announcements.php"],
             ],
             "Setup" => [
@@ -100,7 +102,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($page_title . " | " . $system_name);?></title>
-    <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css">
+    <?php
+        // The number after the file name changes whenever the
+        // stylesheet is saved, so the browser fetches the new one
+        // instead of showing an old copy from its cache.
+        $style_path = __DIR__ . "/../assets/css/style.css";
+        $style_version = file_exists($style_path) ? filemtime($style_path) : "1";
+    ?>
+    <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
 </head>
 <body>
     <!-- Menu button for phones: the checkbox opens and closes the side menu without JavaScript -->

@@ -106,7 +106,7 @@
 
             <div class="filter-grid">
 
-                <div class="form-group wide">
+                <div class="form-group">
                     <label for="date_from">Reported from</label>
                     <input type="date" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>">
                 </div>
