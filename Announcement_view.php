@@ -60,19 +60,33 @@
         }
 
         foreach($selected as $row){
-    ?>
-        <div class="page-intro">
-            <p class="eyebrow"><?php echo m1h($row["announcement_type"]);?></p>
-            <h1><?php echo m1h($row["title"]);?></h1>
-            <p>
-                Posted by <?php echo m1h($row["posted_by"]);?>
-                on <?php echo m1h(date("F d, Y g:i A", strtotime($row["publish_at"])));?>
-            </p>
-        </div>
 
-        <section class="card">
-            <p><?php echo nl2br(m1h($row["content"]));?></p>
-        </section>
+            $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
+    ?>
+        <article class="card ann-card <?php echo m1h($type_class);?>">
+
+            <div class="ann-head">
+
+                <div>
+                    <h1 class="ann-title large">
+                        <?php echo m1h($row["title"]);?>
+                    </h1>
+
+                    <p class="ann-meta">
+                        Posted by <?php echo m1h($row["posted_by"]);?>
+                        on <?php echo m1h(date("F d, Y g:i A", strtotime($row["publish_at"])));?>
+                    </p>
+                </div>
+
+                <span class="ann-type"><?php echo m1h($row["announcement_type"]);?></span>
+
+            </div>
+
+            <p class="ann-text">
+                <?php echo nl2br(m1h($row["content"]));?>
+            </p>
+
+        </article>
     <?php
         }
 
@@ -84,20 +98,30 @@
 
         <?php
             foreach($others as $other){
-        ?>
-            <section class="card">
-                <div class="card-top">
-                    <h2>
-                        <a href="announcement_view.php?id=<?php echo m1h($other["id"]);?>">
-                            <?php echo m1h($other["title"]);?>
-                        </a>
-                    </h2>
 
-                    <span class="status"><?php echo m1h($other["announcement_type"]);?></span>
+                $other_class = strtolower(str_replace(" ", "-", $other["announcement_type"]));
+        ?>
+            <article class="card ann-card <?php echo m1h($other_class);?>">
+
+                <div class="ann-head">
+
+                    <div>
+                        <h2 class="ann-title">
+                            <a href="announcement_view.php?id=<?php echo m1h($other["id"]);?>">
+                                <?php echo m1h($other["title"]);?>
+                            </a>
+                        </h2>
+
+                        <p class="ann-meta">
+                            <?php echo m1h(date("M d, Y g:i A", strtotime($other["publish_at"])));?>
+                        </p>
+                    </div>
+
+                    <span class="ann-type"><?php echo m1h($other["announcement_type"]);?></span>
+
                 </div>
 
-                <p class="muted"><?php echo m1h(date("M d, Y g:i A", strtotime($other["publish_at"])));?></p>
-            </section>
+            </article>
         <?php
             }
         }

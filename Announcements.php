@@ -45,17 +45,25 @@
         <p>Service advisories, public announcements, and community updates.</p>
     </div>
 
+    <!-- ======================================
+         SEARCH AND FILTER
+    ====================================== -->
+
     <section class="card">
-        <form method="GET" action="announcements.php">
+
+        <form method="GET" action="announcements.php" class="ann-search">
+
             <div class="form-group">
-                <label for="q">Search</label>
-                <input type="text" id="q" name="q" value="<?php echo m1h($search);?>" maxlength="100" placeholder="Water interruption, clean-up drive">
+                <!-- The wording sits inside the box, so the label is
+                     hidden from sight but still read aloud. -->
+                <label for="q" class="sr-only">Search announcements</label>
+                <input type="text" id="q" name="q" value="<?php echo m1h($search);?>" maxlength="100" placeholder="Search">
             </div>
 
             <div class="form-group">
-                <label for="type">Type</label>
+                <label for="type" class="sr-only">Type of announcement</label>
                 <select id="type" name="type">
-                    <option value="">All types</option>
+                    <option value="">Types</option>
                     <?php
                         foreach($types as $one_type){
                     ?>
@@ -68,12 +76,23 @@
                 </select>
             </div>
 
-            <div class="button-row">
-                <button class="btn btn-primary">Search</button>
-                <a href="announcements.php" class="btn">Clear</a>
-            </div>
+            <button class="btn ann-search-btn" title="Search announcements" aria-label="Search announcements">
+
+                <!-- Magnifying glass -->
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="11" cy="11" r="7"></circle>
+                    <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                </svg>
+
+            </button>
+
         </form>
+
     </section>
+
+    <!-- ======================================
+         THE LIST
+    ====================================== -->
 
     <?php
         if(count($rows) === 0){
@@ -93,36 +112,44 @@
         }
 
         foreach($rows as $row){
-    ?>
-        <section class="card">
-            <div class="card-top">
-                <h2>
-                    <a href="announcement_view.php?id=<?php echo m1h($row["id"]);?>">
-                        <?php echo m1h($row["title"]);?>
-                    </a>
-                </h2>
 
-                <span class="status"><?php echo m1h($row["announcement_type"]);?></span>
+            // "Service Advisory" becomes "service-advisory", which is
+            // the class that gives the card its colour.
+            $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
+    ?>
+        <article class="card ann-card <?php echo m1h($type_class);?>">
+
+            <div class="ann-head">
+
+                <div>
+                    <h2 class="ann-title">
+                        <a href="announcement_view.php?id=<?php echo m1h($row["id"]);?>">
+                            <?php echo m1h($row["title"]);?>
+                        </a>
+                    </h2>
+
+                    <p class="ann-meta">
+                        <?php echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));?>
+                        &middot;
+                        <?php echo m1h($row["posted_by"]);?>
+                    </p>
+                </div>
+
+                <span class="ann-type"><?php echo m1h($row["announcement_type"]);?></span>
+
             </div>
 
-            <p class="muted">
-                <?php echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));?>
-                &middot;
-                <?php echo m1h($row["posted_by"]);?>
-            </p>
-
-            <p>
+            <p class="ann-text">
                 <?php
                     // A short preview only. The full text is on the next page.
                     $plain = strip_tags($row["content"]);
-                    echo m1h(mb_strimwidth($plain, 0, 180, "..."));
+                    echo m1h(mb_strimwidth($plain, 0, 200, "..."));
                 ?>
+
+                <a class="ann-more" href="announcement_view.php?id=<?php echo m1h($row["id"]);?>">Read more &rarr;</a>
             </p>
 
-            <div class="card-actions button-row">
-                <a href="announcement_view.php?id=<?php echo m1h($row["id"]);?>" class="btn">Read more</a>
-            </div>
-        </section>
+        </article>
     <?php
         }
     ?>

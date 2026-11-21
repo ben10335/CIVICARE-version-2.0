@@ -1,0 +1,288 @@
+<?php
+    require_once "../dbconn.php";
+    require_once "../civicare_functions.php";
+    require_once "../classes/ServiceMonitoring.php";
+
+    $auth = new Auth($pdo);
+    $auth->require_role(["system_admin", "lgu_admin"]);
+
+    $monitoring = new ServiceMonitoring($pdo);
+    $message = "";
+    $message_type = "error";
+
+    // Filters from the address bar.
+    $department_id = trim($_GET["department_id"] ?? "");
+    $status        = trim($_GET["status"] ?? "");
+    $date_from     = trim($_GET["date_from"] ?? "");
+    $date_to       = trim($_GET["date_to"] ?? "");
+
+    $all_statuses = ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
+
+    // Anything odd in the address bar is simply ignored.
+    if($department_id !== "" && !filter_var($department_id, FILTER_VALIDATE_INT)){
+        $department_id = "";
+    }
+
+    if(!in_array($status, $all_statuses, true)){
+        $status = "";
+    }
+
+    if($date_from !== "" && strtotime($date_from) === false){
+        $date_from = "";
+    }
+
+    if($date_to !== "" && strtotime($date_to) === false){
+        $date_to = "";
+    }
+
+    // A backwards date range would always come back empty.
+    if($date_from !== "" && $date_to !== "" && strtotime($date_from) > strtotime($date_to)){
+        $message = "The start date is after the end date, so the dates were ignored.";
+        $date_from = "";
+        $date_to = "";
+    }
+
+    $departments = [];
+    $summary = [
+        "total" => 0, "resolved" => 0, "open_complaints" => 0,
+        "overdue" => 0, "avg_response_hours" => null, "avg_resolution_hours" => null
+    ];
+    $rows = [];
+
+    try{
+        $departments = $monitoring->show_departments();
+        $summary = $monitoring->summary($department_id, $date_from, $date_to);
+        $rows = $monitoring->show_monitoring($department_id, $status, $date_from, $date_to);
+    }catch(PDOException $e){
+        error_log("Service monitoring error: " . $e->getMessage());
+        $message = "The monitoring figures could not be loaded.";
+    }
+
+    $page_title = "Service Monitoring";
+    require_once "../includes/header.php";
+?>
+
+    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
+
+    <div class="page-intro">
+        <p class="eyebrow">Monitor service</p>
+        <h1>Service monitoring</h1>
+        <p>How quickly complaints are answered and closed, complaint by complaint.</p>
+    </div>
+
+    <!-- ======================================
+         SUMMARY NUMBERS
+    ====================================== -->
+
+    <div class="stat-grid">
+
+        <div class="stat-card">
+            <p class="stat-label">Complaints</p>
+            <p class="stat-value"><?php echo m1h($summary["total"]);?></p>
+            <p class="stat-note">In the range you chose</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Resolved</p>
+            <p class="stat-value"><?php echo m1h($summary["resolved"]);?></p>
+            <p class="stat-note">
+                <?php
+                    if($summary["total"] > 0){
+                        echo m1h(round($summary["resolved"] * 100 / $summary["total"], 1)) . "% of the total";
+                    }else{
+                        echo "Nothing yet";
+                    }
+                ?>
+            </p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Average response</p>
+            <p class="stat-value"><?php echo m1h(m5_hours($summary["avg_response_hours"], "—"));?></p>
+            <p class="stat-note">Until a staff member first acted</p>
+        </div>
+
+        <div class="stat-card">
+            <p class="stat-label">Average resolution</p>
+            <p class="stat-value"><?php echo m1h(m5_hours($summary["avg_resolution_hours"], "—"));?></p>
+            <p class="stat-note">From report to resolved</p>
+        </div>
+
+        <div class="stat-card <?php if($summary["overdue"] > 0){ echo "warn"; } ?>">
+            <p class="stat-label">Past deadline</p>
+            <p class="stat-value"><?php echo m1h($summary["overdue"]);?></p>
+            <p class="stat-note">Still open after the deadline</p>
+        </div>
+
+    </div>
+
+    <!-- ======================================
+         FILTERS
+    ====================================== -->
+
+    <section class="card">
+
+        <form method="GET">
+
+            <div class="filter-grid">
+
+                <div class="form-group">
+                    <label for="department_id">Department</label>
+                    <select id="department_id" name="department_id">
+                        <option value="">All departments</option>
+                        <?php
+                            foreach($departments as $department){
+                        ?>
+                            <option value="<?php echo m1h($department["id"]);?>" <?php if($department_id == $department["id"]){ echo "selected"; } ?>>
+                                <?php echo m1h($department["name"]);?>
+                            </option>
+                        <?php
+                            }
+                        ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="">All statuses</option>
+                        <?php
+                            foreach($all_statuses as $one_status){
+                        ?>
+                            <option value="<?php echo m1h($one_status);?>" <?php if($status === $one_status){ echo "selected"; } ?>>
+                                <?php echo m1h($one_status);?>
+                            </option>
+                        <?php
+                            }
+                        ?>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="date_from">Reported from</label>
+                    <input type="date" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>">
+                </div>
+
+                <div class="form-group">
+                    <label for="date_to">Reported to</label>
+                    <input type="date" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>">
+                </div>
+
+            </div>
+
+            <div class="button-row filter-actions">
+                <button class="btn btn-primary">Apply filters</button>
+                <a href="monitoring.php" class="btn">Clear</a>
+            </div>
+
+        </form>
+
+    </section>
+
+    <!-- ======================================
+         PER COMPLAINT
+    ====================================== -->
+
+    <div class="section-heading">
+        <h2>Complaint by complaint</h2>
+    </div>
+
+    <?php
+        if(count($rows) === 0){
+    ?>
+        <section class="card">
+            <p class="muted">No complaint matches these filters.</p>
+        </section>
+    <?php
+        }else{
+    ?>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Reference</th>
+                        <th>Complaint</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th class="num">Response</th>
+                        <th class="num">Resolution</th>
+                        <th>Deadline</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <?php
+                        foreach($rows as $row){
+                    ?>
+                        <tr>
+                            <td>
+                                <strong><?php echo m1h($row["reference_no"] ?? "—");?></strong>
+                                <br>
+                                <small class="muted"><?php echo m1h(date("M d, Y", strtotime($row["created_at"])));?></small>
+                            </td>
+
+                            <td>
+                                <?php echo m1h($row["subject"]);?>
+                                <br>
+                                <small class="muted"><?php echo m1h($row["category_name"] ?? "No category");?></small>
+                            </td>
+
+                            <td>
+                                <?php echo m1h($row["department_name"] ?? "Not assigned");?>
+                                <?php
+                                    if($row["personnel_name"] !== null){
+                                ?>
+                                    <br>
+                                    <small class="muted"><?php echo m1h($row["personnel_name"]);?></small>
+                                <?php
+                                    }
+                                ?>
+                            </td>
+
+                            <td>
+                                <span class="status <?php echo m1h(strtolower(str_replace(" ", "-", $row["status"])));?>">
+                                    <?php echo m1h($row["status"]);?>
+                                </span>
+                            </td>
+
+                            <td class="num">
+                                <?php echo m1h(m5_hours($row["response_hours"]));?>
+                            </td>
+
+                            <td class="num">
+                                <?php
+                                    if($row["status"] === "Resolved"){
+                                        echo m1h(m5_hours($row["resolution_hours"]));
+                                    }elseif($row["status"] === "Rejected"){
+                                        echo "—";
+                                    }else{
+                                        // Still running, so show how long it has waited.
+                                        echo '<span class="mark waiting">' . m1h(m5_hours($row["age_hours"])) . ' so far</span>';
+                                    }
+                                ?>
+                            </td>
+
+                            <td>
+                                <?php
+                                    if($row["deadline_at"] === null){
+                                        echo '<span class="muted">None set</span>';
+                                    }elseif($row["is_overdue"]){
+                                        echo '<span class="mark late">Past deadline</span>';
+                                    }else{
+                                        echo m1h(date("M d, Y", strtotime($row["deadline_at"])));
+                                    }
+                                ?>
+                            </td>
+                        </tr>
+                    <?php
+                        }
+                    ?>
+                </tbody>
+            </table>
+        </div>
+
+        <p class="muted"><?php echo m1h(count($rows));?> complaint<?php if(count($rows) !== 1){ echo "s"; } ?> shown.</p>
+    <?php
+        }
+    ?>
+
+<?php require_once "../includes/footer.php"; ?>
