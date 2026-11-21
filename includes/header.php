@@ -50,6 +50,7 @@
     if($current_user === null){
         $nav_links = [
             ["Home", "index.php", "home"],
+            ["Announcements", "announcements.php", "file"],
             ["Log in", "login.php", "user"],
             ["Create an account", "register.php", "people"],
         ];
@@ -58,6 +59,7 @@
             ["Home", "citizen/dashboard.php", "home"],
             ["Submit a complaint", "citizen/submit_complaint.php", "file"],
             ["My complaints", "citizen/complaints.php", "file"],
+            ["Announcements", "announcements.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
     }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
@@ -70,15 +72,23 @@
                 ["Residents", "staff/citizens.php"],
                 ["Staff accounts", "staff/accounts.php"],
             ],
+            "Monitor service" => [
+                ["Service monitoring", "staff/monitoring.php"],
+                ["Department performance", "staff/performance.php"],
+                ["Unresolved complaints", "staff/unresolved.php"],
+                ["Announcements", "staff/announcements.php"],
+            ],
             "Setup" => [
                 ["Departments", "staff/departments.php"],
                 ["Complaint categories", "staff/categories.php"],
             ],
         ];
     }else{
+        // Department heads and personnel
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
+            ["Announcements", "announcements.php", "file"],
         ];
     }
 
@@ -167,6 +177,10 @@
                                 if($group_name === "People"){
                             ?>
                                 <circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/>
+                            <?php
+                                }elseif($group_name === "Monitor service"){
+                            ?>
+                                <path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>
                             <?php
                                 }else{
                             ?>
