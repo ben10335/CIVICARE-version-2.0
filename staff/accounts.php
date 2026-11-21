@@ -1,4 +1,3 @@
-
 <?php
 
 // Include required files
@@ -20,6 +19,10 @@ $actor = $auth->user();
 // Default notification values
 $message = '';
 $message_type = 'error';
+
+// The page shows one thing at a time: the list of staff, or the
+// form for making a new account (?add=1 in the address).
+$show_add = isset($_GET['add']);
 
 // ==========================================
 // HANDLE FORM SUBMISSION
@@ -80,6 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $message = 'Staff account created.';
 
+            // Saved, so go back to the list.
+            $show_add = false;
+
         }
 
         // ======================================
@@ -112,6 +118,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         // Display error message
         $message = m1_error($e);
+
+        // Something was wrong with the form, so keep it open and let
+        // the administrator correct it.
+        if (($_POST['action'] ?? '') === 'create') {
+            $show_add = true;
+        }
     }
 }
 
@@ -125,6 +137,50 @@ $staff = $accounts->listStaff();
 // Get active departments
 $departments = $accounts->departments(true);
 
+// ==========================================
+// SEARCH AND FILTER
+// listStaff() takes no arguments, so the narrowing is done here
+// rather than in the query. The list of staff is short, so this
+// costs nothing.
+// ==========================================
+
+$status = trim($_GET['status'] ?? '');
+$search = trim($_GET['search'] ?? '');
+
+if (!in_array($status, ['Active', 'Inactive'], true)) {
+    $status = '';
+}
+
+if (mb_strlen($search) > 100) {
+    $search = mb_substr($search, 0, 100);
+}
+
+$shown_staff = [];
+
+foreach ($staff as $staff_member) {
+
+    // Skip anyone whose account status is not the one asked for
+    if ($status !== '' && $staff_member['account_status'] !== $status) {
+        continue;
+    }
+
+    // Skip anyone whose name or email does not hold the search words
+    if ($search !== '') {
+
+        $haystack = mb_strtolower(
+            $staff_member['first_name'] . ' ' .
+            $staff_member['last_name'] . ' ' .
+            $staff_member['email']
+        );
+
+        if (mb_strpos($haystack, mb_strtolower($search)) === false) {
+            continue;
+        }
+    }
+
+    $shown_staff[] = $staff_member;
+}
+
 // Set page title
 $page_title = 'Staff Accounts';
 
@@ -133,21 +189,22 @@ require '../includes/header.php';
 
 ?>
 
-<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
-
-<div class="page-intro">
-    <p class="eyebrow">Manage records</p>
-    <h1>Staff accounts</h1>
-    <p>Manage accounts for barangay administrators, department heads, and personnel.</p>
-</div>
+<?php if ($show_add): ?>
 
 <!-- ======================================
      CREATE STAFF ACCOUNT FORM
+     Shown only after the button is pressed.
 ====================================== -->
 
-<section class="card">
+<a class="back-link" href="accounts.php">&larr; Back to Staff accounts</a>
 
-    <h2>Create a staff account</h2>
+<div class="page-intro">
+    <p class="eyebrow">Manage records</p>
+    <h1>Create a staff account</h1>
+    <p>Add an administrator, a department head, or a member of personnel.</p>
+</div>
+
+<section class="card wide-form">
 
     <p class="muted">
         System Administrators can create LGU Administrator accounts.
@@ -280,8 +337,82 @@ require '../includes/header.php';
         </div>
 
         <!-- Submit button -->
-        <button class="btn btn-primary">
-            Create account
+        <div class="button-row">
+            <button class="btn btn-primary">
+                Create account
+            </button>
+
+            <a href="accounts.php" class="btn">Cancel</a>
+        </div>
+
+    </form>
+
+</section>
+
+<?php else: ?>
+
+<!-- ======================================
+     EXISTING STAFF
+====================================== -->
+
+<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
+
+<div class="page-intro with-action">
+    <div>
+        <p class="eyebrow">Manage records</p>
+        <h1>Staff accounts</h1>
+        <p>Manage accounts for barangay administrators, department heads, and personnel.</p>
+    </div>
+    <a href="accounts.php?add=1" class="btn btn-primary">Create a staff account</a>
+</div>
+
+<!-- Search and filter, all on one line -->
+<section class="card">
+
+    <form method="get" class="res-search">
+
+        <div class="form-group">
+
+            <label for="search">Search staff</label>
+
+            <input
+                id="search"
+                name="search"
+                value="<?= m1h($search) ?>"
+                maxlength="100"
+                placeholder="Name or email"
+            >
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="status">Status</label>
+
+            <select id="status" name="status">
+
+                <option value="">All</option>
+
+                <option value="Active" <?= $status === 'Active' ? 'selected' : '' ?>>
+                    Active
+                </option>
+
+                <option value="Inactive" <?= $status === 'Inactive' ? 'selected' : '' ?>>
+                    Deactivated
+                </option>
+
+            </select>
+
+        </div>
+
+        <button class="btn res-search-btn" title="Search staff" aria-label="Search staff">
+
+            <!-- Magnifying glass -->
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <circle cx="11" cy="11" r="7"></circle>
+                <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+            </svg>
+
         </button>
 
     </form>
@@ -289,100 +420,107 @@ require '../includes/header.php';
 </section>
 
 <!-- ======================================
-     EXISTING STAFF ACCOUNTS
+     STAFF LIST
 ====================================== -->
 
-<div class="section-heading">
-    <h2>Existing staff</h2>
-</div>
+<?php if ($shown_staff): ?>
 
-<?php foreach ($staff as $staff_member): ?>
+    <div class="res-list">
 
-    <section class="card">
+        <?php foreach ($shown_staff as $staff_member): ?>
 
-        <!-- Staff name and account status -->
-        <div class="card-top">
+            <?php
+            // Everything the row needs, worked out once.
+            $is_active = $staff_member['account_status'] === 'Active';
+            $full_name = $staff_member['first_name'] . ' ' . $staff_member['last_name'];
 
-            <h2>
-                <?= m1h(
-                    $staff_member['first_name'] . ' ' .
-                    $staff_member['last_name']
-                ) ?>
-            </h2>
+            // A System Administrator cannot be switched off, nobody can
+            // switch themselves off, and an LGU Admin cannot switch off
+            // another LGU Admin.
+            $can_toggle =
+                $staff_member['role'] !== 'system_admin' &&
+                $staff_member['id'] != $actor['id'] &&
+                !(
+                    $actor['role'] !== 'system_admin' &&
+                    $staff_member['role'] === 'lgu_admin'
+                );
+            ?>
 
-            <span class="status <?= m1h(strtolower($staff_member['account_status'])) ?>">
-                <?= m1h($staff_member['account_status']) ?>
-            </span>
+            <div class="res-row">
 
-        </div>
+                <!-- Green when the account is active, red when it is not -->
+                <span
+                    class="res-dot <?= $is_active ? '' : 'inactive' ?>"
+                    title="Account: <?= m1h($staff_member['account_status']) ?>"
+                ></span>
 
-        <!-- Staff account information -->
-        <p class="muted">
-            <?= m1h(
-                $auth->role_label($staff_member['role'])
-            ) ?>
+                <div class="res-info">
 
-            &middot;
+                    <div class="res-line">
 
-            <?= m1h(
-                $staff_member['department_name']
-                ?? 'No department'
-            ) ?>
+                        <span class="res-name">
+                            <?= m1h($full_name) ?>
+                        </span>
 
-            &middot;
+                        <span class="status <?= $is_active ? '' : 'inactive' ?>">
+                            <?= $is_active ? 'Active' : 'Deactivated' ?>
+                        </span>
 
-            <?= m1h($staff_member['email']) ?>
-        </p>
+                    </div>
 
-        <!-- ==================================
-             ACCOUNT STATUS CONTROL
-        ================================== -->
+                    <p class="res-email">
+                        <?= m1h($auth->role_label($staff_member['role'])) ?>
+                        &middot;
+                        <?= m1h($staff_member['department_name'] ?? 'No department') ?>
+                        &middot;
+                        <?= m1h($staff_member['email']) ?>
+                    </p>
 
-        <?php if (
-            $staff_member['role'] !== 'system_admin' &&
-            !(
-                $actor['role'] !== 'system_admin' &&
-                $staff_member['role'] === 'lgu_admin'
-            ) &&
-            $staff_member['id'] != $actor['id']
-        ): ?>
+                </div>
 
-            <div class="card-actions">
+                <div class="res-actions">
 
-                <form method="post">
+                    <?php if ($can_toggle): ?>
 
-                    <?= $auth->csrf_field() ?>
+                        <form method="post">
 
-                    <input
-                        type="hidden"
-                        name="action"
-                        value="toggle"
-                    >
+                            <?= $auth->csrf_field() ?>
 
-                    <input
-                        type="hidden"
-                        name="id"
-                        value="<?= m1h($staff_member['id']) ?>"
-                    >
+                            <input type="hidden" name="id" value="<?= m1h($staff_member['id']) ?>">
+                            <input type="hidden" name="action" value="toggle">
 
-                    <button class="btn <?= $staff_member['account_status'] === 'Active' ? 'btn-danger' : '' ?>">
+                            <button class="btn <?= $is_active ? 'btn-danger' : '' ?>">
+                                <?= $is_active ? 'Deactivate' : 'Reactivate' ?>
+                            </button>
 
-                        <?=
-                            $staff_member['account_status'] === 'Active'
-                            ? 'Deactivate'
-                            : 'Reactivate'
-                        ?>
+                        </form>
 
-                    </button>
+                    <?php else: ?>
 
-                </form>
+                        <span class="muted">No action</span>
+
+                    <?php endif; ?>
+
+                </div>
 
             </div>
 
-        <?php endif; ?>
+        <?php endforeach; ?>
 
+    </div>
+
+<?php else: ?>
+
+    <section class="card">
+        <p class="muted">
+            <?= ($status !== '' || $search !== '')
+                ? 'No staff member matches your search.'
+                : 'There are no staff accounts yet.' ?>
+        </p>
     </section>
 
-<?php endforeach; ?>
+<?php endif; ?>
+
+<?php endif; ?>
 
 <?php require '../includes/footer.php'; ?>
