@@ -1,6 +1,5 @@
+
 <?php
-    //     require_once "dbconn.php";
-    //     require_once "civicare_functions.php";
 
     define("BASE_URL", "/Civicare/");
 
@@ -8,12 +7,14 @@
     if(session_status() === PHP_SESSION_NONE){
         ini_set("session.use_strict_mode", "1");
         session_name("CIVICARE_SESSION");
+
         session_set_cookie_params([
-            "lifetime" => 0,        // cookie ends when the browser closes
+            "lifetime" => 0,
             "path"     => "/",
-            "httponly" => true,     // JavaScript cannot read the cookie
-            "samesite" => "Lax",    // cookie is not sent by other websites' forms
+            "httponly" => true,
+            "samesite" => "Lax",
         ]);
+
         session_start();
     }
 
@@ -22,3 +23,29 @@
     require_once __DIR__ . "/classes/Users.php";
     require_once __DIR__ . "/classes/Auth.php";
     require_once __DIR__ . "/classes/Complaints.php";
+    require_once __DIR__ . "/classes/MemberAccounts.php";
+
+    // Safely display values in HTML.
+    function m1h($value){
+        return htmlspecialchars(
+            (string) ($value ?? ""),
+            ENT_QUOTES,
+            "UTF-8"
+        );
+    }
+
+    // Handle account management errors.
+    function m1_error(Throwable $e){
+
+        if($e instanceof InvalidArgumentException){
+            return $e->getMessage();
+        }
+
+        if($e instanceof PDOException && $e->getCode() === "23000"){
+            return "That email or department name already exists, or the record is in use.";
+        }
+
+        error_log("Member 1 error: " . $e->getMessage());
+
+        return "Unable to save changes. Please try again.";
+    }

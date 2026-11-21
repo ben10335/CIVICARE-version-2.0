@@ -1,9 +1,8 @@
 
 <?php
 // Include required files
-require_once '../dbconn.php';
-require_once '../civicare_functions.php';
-require_once '../member1_bootstrap.php';
+require_once "../dbconn.php";
+require_once "../civicare_functions.php";
 
 // Initialize authentication and account management
 $auth = new Auth($pdo);
