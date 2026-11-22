@@ -109,9 +109,27 @@
         $style_path = __DIR__ . "/../assets/css/style.css";
         $style_version = file_exists($style_path) ? filemtime($style_path) : "1";
     ?>
+    <!-- Nunito: a rounded, plain-reading face. If it cannot be
+         fetched the stylesheet falls back to the system font, so the
+         pages still read correctly with no internet. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
 </head>
 <body>
+
+    <?php
+        // Text size and contrast control, on every page (Member 5).
+        require_once __DIR__ . "/accessibility.php";
+    ?>
+
+    <?php
+        // The question box used by every create, change, and delete.
+        require_once __DIR__ . "/confirm.php";
+    ?>
+
     <!-- Menu button for phones: the checkbox opens and closes the side menu without JavaScript -->
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open or close the menu">
 
@@ -258,7 +276,11 @@
 
                     <form method="POST" action="<?php echo BASE_URL;?>logout.php">
                         <?php echo $auth->csrf_field();?>
-                        <button name="logout" class="nav-logout" title="Log out" aria-label="Log out">
+                        <button name="logout" class="nav-logout" title="Log out" aria-label="Log out"
+                                data-confirm="Log out of Civicare?"
+                                data-confirm-note="You will need to sign in again before you can go on."
+                                data-confirm-yes="Yes, log out"
+                                data-confirm-no="Stay signed in">
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
                             </svg>
@@ -271,6 +293,7 @@
             }
         ?>
     </aside>
+
 
     <main class="main-content">
         <?php
