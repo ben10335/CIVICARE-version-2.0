@@ -212,137 +212,133 @@ require '../includes/header.php';
         and Personnel accounts.
     </p>
 
-    <form method="post">
+    <form method="post" class="row-form">
 
         <?= $auth->csrf_field() ?>
 
-        <input
-            type="hidden"
-            name="action"
-            value="create"
-        >
+        <input type="hidden" name="action" value="create">
 
-        <!-- Select staff role -->
-        <div class="form-group">
-
-            <label>Role</label>
-
-            <select name="role" required>
-
-                <?php if ($actor['role'] === 'system_admin'): ?>
-
-                    <option value="lgu_admin">
-                        LGU Administrator
-                    </option>
-
-                <?php endif; ?>
-
-                <option value="dept_head">
-                    Department Head
-                </option>
-
-                <option value="personnel">
-                    Government Personnel
-                </option>
-
-            </select>
-
-        </div>
-
-        <!-- Staff information fields -->
-        <?php
-        $form_fields = [
-            'first_name'     => 'First name',
-            'middle_name'    => 'Middle name',
-            'last_name'      => 'Last name',
-            'email'          => 'Email',
-            'contact_number' => 'Contact number',
-            'position'       => 'Position'
-        ];
-        ?>
-
-        <?php foreach ($form_fields as $field => $label): ?>
+        <!-- Role, on a row of its own -->
+        <div class="form-row">
 
             <div class="form-group">
 
-                <label>
-                    <?= m1h($label) ?>
-                </label>
+                <label for="role">Role</label>
 
-                <input
-                    name="<?= m1h($field) ?>"
-                    <?= in_array(
-                        $field,
-                        ['first_name', 'last_name', 'email']
-                    ) ? 'required' : '' ?>
-                >
+                <select id="role" name="role" required>
+
+                    <?php if ($actor['role'] === 'system_admin'): ?>
+                        <option value="lgu_admin">LGU Administrator</option>
+                    <?php endif; ?>
+
+                    <option value="dept_head">Department Head</option>
+                    <option value="personnel">Government Personnel</option>
+
+                </select>
 
             </div>
 
-        <?php endforeach; ?>
+        </div>
 
-        <!-- Select department -->
-        <div class="form-group">
+        <!-- The person's name, three to a row -->
+        <div class="form-row cols-3">
 
-            <label>
-                Department (required for heads/personnel)
-            </label>
+            <div class="form-group">
+                <label for="first_name">First name</label>
+                <input id="first_name" name="first_name" required>
+            </div>
 
-            <select name="department_id">
+            <div class="form-group">
+                <label for="middle_name">Middle name</label>
+                <input id="middle_name" name="middle_name">
+            </div>
 
-                <option value="">
-                    No department (LGU Admin)
-                </option>
-
-                <?php foreach ($departments as $department): ?>
-
-                    <option value="<?= m1h($department['id']) ?>">
-                        <?= m1h($department['name']) ?>
-                    </option>
-
-                <?php endforeach; ?>
-
-            </select>
+            <div class="form-group">
+                <label for="last_name">Last name</label>
+                <input id="last_name" name="last_name" required>
+            </div>
 
         </div>
 
-        <!-- Initial password -->
-        <div class="form-group">
+        <!-- How to reach them -->
+        <div class="form-row cols-2">
 
-            <label>
-                Initial password (10+ characters)
-            </label>
+            <div class="form-group">
+                <label for="email">Email</label>
+                <input id="email" name="email" type="email" required>
+            </div>
 
-            <input
-                name="password"
-                type="password"
-                minlength="10"
-                required
-            >
-
-        </div>
-
-        <!-- Confirm password -->
-        <div class="form-group">
-
-            <label>Confirm password</label>
-
-            <input
-                name="confirm_password"
-                type="password"
-                minlength="10"
-                required
-            >
+            <div class="form-group">
+                <label for="contact_number">Contact number</label>
+                <input id="contact_number" name="contact_number">
+            </div>
 
         </div>
 
-        <!-- Submit button -->
+        <!-- Where they work -->
+        <div class="form-row cols-2">
+
+            <div class="form-group">
+
+                <label for="department_id">Department</label>
+
+                <select id="department_id" name="department_id">
+
+                    <option value="">No department (LGU Admin)</option>
+
+                    <?php foreach ($departments as $department): ?>
+                        <option value="<?= m1h($department['id']) ?>">
+                            <?= m1h($department['name']) ?>
+                        </option>
+                    <?php endforeach; ?>
+
+                </select>
+
+                <span class="form-hint">Required for department heads and personnel.</span>
+
+            </div>
+
+            <div class="form-group">
+                <label for="position">Position</label>
+                <input id="position" name="position">
+            </div>
+
+        </div>
+
+        <hr class="form-divider">
+
+        <!-- The password they will be given, each on its own row -->
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="password">Initial password</label>
+                <input id="password" name="password" type="password" minlength="10" required>
+                <span class="form-hint">At least 10 characters.</span>
+            </div>
+
+        </div>
+
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="confirm_password">Confirm password</label>
+                <input id="confirm_password" name="confirm_password" type="password" minlength="10" required>
+            </div>
+
+        </div>
+
         <div class="button-row">
-            <button class="btn btn-primary">
-                Create account
-            </button>
 
-            <a href="accounts.php" class="btn">Cancel</a>
+            <button class="btn btn-primary"
+                    data-confirm="Create this account?"
+                    data-confirm-note="The person can log in straight away with the password you typed."
+                    data-confirm-yes="Yes, create it">Create account</button>
+
+            <a href="accounts.php" class="btn"
+               data-confirm="Leave this form?"
+               data-confirm-note="Anything you have typed will be lost."
+               data-confirm-yes="Yes, leave">Cancel</a>
+
         </div>
 
     </form>
@@ -489,7 +485,11 @@ require '../includes/header.php';
                             <input type="hidden" name="id" value="<?= m1h($staff_member['id']) ?>">
                             <input type="hidden" name="action" value="toggle">
 
-                            <button class="btn <?= $is_active ? 'btn-danger' : '' ?>">
+                            <button class="btn <?= $is_active ? 'btn-danger' : '' ?>"
+                                    data-confirm="<?= $is_active ? 'Deactivate this account?' : 'Reactivate this account?' ?>"
+                                    data-confirm-note="<?= m1h($full_name) ?><?= $is_active
+                                        ? ' will not be able to log in until the account is turned back on.'
+                                        : ' will be able to log in again.' ?>">
                                 <?= $is_active ? 'Deactivate' : 'Reactivate' ?>
                             </button>
 

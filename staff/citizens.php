@@ -241,7 +241,10 @@ require '../includes/header.php';
                         <input type="hidden" name="status" value="Verified">
                         <input type="hidden" name="remarks" value="">
 
-                        <button class="btn btn-primary">Verify</button>
+                        <button class="btn btn-primary"
+                                data-confirm="Verify this resident?"
+                                data-confirm-note="<?= m1h($full_name) ?> will be able to submit complaints."
+                                data-confirm-yes="Yes, verify">Verify</button>
 
                     </form>
 
@@ -262,7 +265,11 @@ require '../includes/header.php';
                         <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
                         <input type="hidden" name="action" value="toggle">
 
-                        <button class="btn res-toggle">
+                        <button class="btn res-toggle"
+                                data-confirm="<?= $is_active ? 'Deactivate this account?' : 'Reactivate this account?' ?>"
+                                data-confirm-note="<?= m1h($full_name) ?><?= $is_active
+                                    ? ' will not be able to log in until the account is turned back on.'
+                                    : ' will be able to log in again.' ?>">
                             <?= $is_active ? 'Deactivate' : 'Reactivate' ?>
                         </button>
 

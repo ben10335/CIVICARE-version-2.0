@@ -1,4 +1,3 @@
-
 <?php
 
 // Include required files
@@ -94,6 +93,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // Get all departments
 $rows = $accounts->departments();
 
+// One row at a time can be opened for editing (?edit= in the address).
+$edit_id = $_GET['edit'] ?? '';
+
+if (!filter_var($edit_id, FILTER_VALIDATE_INT)) {
+    $edit_id = '';
+}
+
 // Set page title
 $page_title = 'Departments';
 
@@ -111,58 +117,50 @@ require '../includes/header.php';
 </div>
 
 <!-- ======================================
-     ADD DEPARTMENT FORM
+     ADD A DEPARTMENT
+     Name, description, and the button, all on one row.
 ====================================== -->
 
-<section class="card">
-
+<div class="section-heading">
     <h2>Add a department</h2>
+</div>
+
+<section class="card">
 
     <form method="post">
 
         <?= $auth->csrf_field() ?>
 
-        <input
-            type="hidden"
-            name="action"
-            value="save"
-        >
+        <input type="hidden" name="action" value="save">
 
-        <div class="field-pair">
+        <div class="filter-grid">
 
-            <!-- Department name -->
             <div class="form-group">
-
                 <label for="new_name">Department name</label>
-
-                <input
-                    id="new_name"
-                    name="name"
-                    maxlength="100"
-                    required
-                >
-
+                <input id="new_name" name="name" maxlength="100" required>
             </div>
 
-            <!-- Department description -->
-            <div class="form-group">
-
+            <div class="form-group wide">
                 <label for="new_description">Description</label>
+                <input id="new_description" name="description" maxlength="255">
+            </div>
 
-                <input
-                    id="new_description"
-                    name="description"
-                    maxlength="255"
-                >
+            <div class="filter-buttons">
+
+                <button class="btn btn-primary btn-icon"
+                        title="Add department" aria-label="Add department"
+                        data-confirm="Add this department?"
+                        data-confirm-note="It will appear in the list when a complaint is assigned."
+                        data-confirm-yes="Yes, add it">
+                    <!-- Plus -->
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M12 5v14M5 12h14"/>
+                    </svg>
+                </button>
 
             </div>
 
         </div>
-
-        <!-- Add department button -->
-        <button class="btn btn-primary">
-            Add department
-        </button>
 
     </form>
 
@@ -176,117 +174,145 @@ require '../includes/header.php';
     <h2>Existing departments</h2>
 </div>
 
-<?php foreach ($rows as $department): ?>
+<?php if ($rows): ?>
 
-    <section class="card">
+    <div class="res-list">
 
-        <!-- Department name and status -->
-        <div class="card-top">
+        <?php foreach ($rows as $department): ?>
 
-            <h2><?= m1h($department['name']) ?></h2>
+            <?php
+            $is_active = (bool) $department['is_active'];
+            $is_editing = ($edit_id !== '' && $edit_id == $department['id']);
+            ?>
 
-            <span class="status <?= $department['is_active'] ? 'active' : 'inactive' ?>">
-                <?= $department['is_active'] ? 'Active' : 'Inactive' ?>
-            </span>
+            <?php if ($is_editing): ?>
 
-        </div>
+                <!-- This row was opened for editing -->
+                <form method="post" class="res-row dept-editing">
 
-        <div class="card-actions">
+                    <?= $auth->csrf_field() ?>
 
-            <!-- ==================================
-                 EDIT DEPARTMENT FORM
-            ================================== -->
+                    <input type="hidden" name="action" value="save">
+                    <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
 
-            <form method="post">
+                    <span class="res-dot <?= $is_active ? '' : 'inactive' ?>"
+                          title="<?= $is_active ? 'Active' : 'Not active' ?>"></span>
 
-                <?= $auth->csrf_field() ?>
+                    <div class="dept-fields">
 
-                <input
-                    type="hidden"
-                    name="action"
-                    value="save"
-                >
+                        <div class="form-group">
+                            <label for="name-<?= m1h($department['id']) ?>">Department name</label>
+                            <input id="name-<?= m1h($department['id']) ?>" name="name"
+                                   maxlength="100" value="<?= m1h($department['name']) ?>" required>
+                        </div>
 
-                <input
-                    type="hidden"
-                    name="id"
-                    value="<?= m1h($department['id']) ?>"
-                >
-
-                <div class="field-pair">
-
-                    <!-- Department name -->
-                    <div class="form-group">
-
-                        <label>Department</label>
-
-                        <input
-                            name="name"
-                            maxlength="100"
-                            value="<?= m1h($department['name']) ?>"
-                            required
-                        >
+                        <div class="form-group">
+                            <label for="desc-<?= m1h($department['id']) ?>">Description</label>
+                            <input id="desc-<?= m1h($department['id']) ?>" name="description"
+                                   maxlength="255" value="<?= m1h($department['description']) ?>">
+                        </div>
 
                     </div>
 
-                    <!-- Department description -->
-                    <div class="form-group">
+                    <div class="res-actions">
 
-                        <label>Description</label>
+                        <button class="btn btn-primary btn-icon-sm"
+                                title="Save changes" aria-label="Save changes"
+                                data-confirm="Save these changes?"
+                                data-confirm-note="The new name will show everywhere this department appears."
+                                data-confirm-yes="Yes, save">
+                            <!-- Tick -->
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M5 13l4 4L19 7"/>
+                            </svg>
+                        </button>
 
-                        <input
-                            name="description"
-                            maxlength="255"
-                            value="<?= m1h($department['description']) ?>"
-                        >
+                        <a href="departments.php" class="btn btn-icon-sm"
+                           title="Cancel" aria-label="Cancel">
+                            <!-- Cross -->
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M6 6l12 12M18 6L6 18"/>
+                            </svg>
+                        </a>
+
+                    </div>
+
+                </form>
+
+            <?php else: ?>
+
+                <div class="res-row">
+
+                    <!-- Green when the department is active, red when it is not -->
+                    <span class="res-dot <?= $is_active ? '' : 'inactive' ?>"
+                          title="<?= $is_active ? 'Active' : 'Not active' ?>"></span>
+
+                    <div class="res-info">
+
+                        <div class="res-line">
+                            <span class="res-name"><?= m1h($department['name']) ?></span>
+
+                            <span class="status <?= $is_active ? '' : 'inactive' ?>">
+                                <?= $is_active ? 'Active' : 'Not active' ?>
+                            </span>
+                        </div>
+
+                        <p class="res-email">
+                            <?= $department['description'] !== null && $department['description'] !== ''
+                                ? m1h($department['description'])
+                                : 'No description' ?>
+                        </p>
+
+                    </div>
+
+                    <div class="res-actions">
+
+                        <a href="departments.php?edit=<?= m1h($department['id']) ?>"
+                           class="btn btn-icon-sm" title="Edit" aria-label="Edit">
+                            <!-- Pencil -->
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 5l4 4"/>
+                            </svg>
+                        </a>
+
+                        <form method="post">
+
+                            <?= $auth->csrf_field() ?>
+
+                            <input type="hidden" name="action" value="toggle">
+                            <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
+
+                            <button class="btn btn-icon-sm <?= $is_active ? 'btn-danger' : '' ?>"
+                                    title="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
+                                    aria-label="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
+                                    data-confirm="<?= $is_active ? 'Deactivate this department?' : 'Activate this department?' ?>"
+                                    data-confirm-note="<?= m1h($department['name']) ?><?= $is_active
+                                        ? ' will no longer be offered when a complaint is assigned. Complaints already with it are kept.'
+                                        : ' will be offered again when a complaint is assigned.' ?>">
+                                <!-- Power -->
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M12 4v8"/><path d="M7.5 7a7 7 0 1 0 9 0"/>
+                                </svg>
+                            </button>
+
+                        </form>
 
                     </div>
 
                 </div>
 
-                <!-- Save changes button -->
-                <button class="btn">
-                    Save changes
-                </button>
+            <?php endif; ?>
 
-            </form>
+        <?php endforeach; ?>
 
-            <!-- ==================================
-                 ACTIVATE / DEACTIVATE DEPARTMENT
-            ================================== -->
+    </div>
 
-            <form method="post">
+<?php else: ?>
 
-                <?= $auth->csrf_field() ?>
-
-                <input
-                    type="hidden"
-                    name="action"
-                    value="toggle"
-                >
-
-                <input
-                    type="hidden"
-                    name="id"
-                    value="<?= m1h($department['id']) ?>"
-                >
-
-                <button class="btn <?= $department['is_active'] ? 'btn-danger' : '' ?>">
-
-                    <?=
-                        $department['is_active']
-                        ? 'Deactivate'
-                        : 'Activate'
-                    ?>
-
-                </button>
-
-            </form>
-
-        </div>
-
+    <section class="card">
+        <p class="muted">There are no departments yet. Add the first one above.</p>
     </section>
 
-<?php endforeach; ?>
+<?php endif; ?>
 
 <?php require '../includes/footer.php'; ?>

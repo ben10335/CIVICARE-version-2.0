@@ -215,8 +215,10 @@
         </div>
 
         <section class="card wide-form">
-            <form method="POST">
+            <form method="POST" class="row-form">
                 <?php echo $auth->csrf_field();?>
+
+                <div class="form-row cols-2">
 
                 <div class="form-group">
                     <label for="name">1. Name of the category</label>
@@ -229,6 +231,10 @@
                     <input type="text" id="description" name="description" value="<?php echo htmlspecialchars($description);?>" maxlength="255">
                     <span class="form-hint">Example: Streetlights that are off or damaged</span>
                 </div>
+
+                </div>
+
+                <div class="form-row">
 
                 <div class="form-group">
                     <label for="department_id">3. Which department usually handles it? <span class="optional">Optional</span></label>
@@ -246,8 +252,13 @@
                     </select>
                 </div>
 
+                </div>
+
                 <div class="button-row">
-                    <button name="add" class="btn btn-primary">Save category</button>
+                    <button name="add" class="btn btn-primary"
+                            data-confirm="Add this category?"
+                            data-confirm-note="Residents will be able to choose it when reporting a concern."
+                            data-confirm-yes="Yes, add it">Save category</button>
                     <a href="categories.php" class="btn">Cancel</a>
                 </div>
             </form>
@@ -266,9 +277,11 @@
         </div>
 
         <section class="card wide-form">
-            <form method="POST">
+            <form method="POST" class="row-form">
                 <?php echo $auth->csrf_field();?>
                 <input type="hidden" name="id" value="<?php echo htmlspecialchars($row["id"]);?>">
+
+                <div class="form-row cols-2">
 
                 <div class="form-group">
                     <label for="name">1. Name of the category</label>
@@ -279,6 +292,10 @@
                     <label for="description">2. Short description <span class="optional">Optional</span></label>
                     <input type="text" id="description" name="description" value="<?php echo htmlspecialchars($row["description"] ?? "");?>" maxlength="255">
                 </div>
+
+                </div>
+
+                <div class="form-row">
 
                 <div class="form-group">
                     <label for="department_id">3. Which department usually handles it? <span class="optional">Optional</span></label>
@@ -296,8 +313,13 @@
                     </select>
                 </div>
 
+                </div>
+
                 <div class="button-row">
-                    <button name="update" class="btn btn-primary">Save changes</button>
+                    <button name="update" class="btn btn-primary"
+                            data-confirm="Save these changes?"
+                            data-confirm-note="The new wording shows everywhere this category appears."
+                            data-confirm-yes="Yes, save">Save changes</button>
                     <a href="categories.php" class="btn">Cancel</a>
                 </div>
             </form>
@@ -329,56 +351,106 @@
                 <p class="muted">There are no categories yet. Add the first one with the "Add a category" button.</p>
             </section>
         <?php
-            }
-
-            foreach($rows as $row){
+            }else{
         ?>
-            <section class="card">
-                <div class="card-top">
-                    <h2><?php echo htmlspecialchars($row["name"]);?></h2>
 
-                    <?php
-                        if($row["is_active"] == 1){
-                    ?>
-                        <span class="status active">Shown to residents</span>
-                    <?php
-                        }else{
-                    ?>
-                        <span class="status inactive">Hidden from residents</span>
-                    <?php
-                        }
-                    ?>
+        <div class="cat-list">
+
+            <?php
+                foreach($rows as $row){
+            ?>
+                <div class="cat-row<?php if($row["is_active"] != 1){ echo " cat-hidden"; } ?>">
+
+                    <!-- First line: the name, and whether residents see it -->
+                    <span class="cat-name"><?php echo htmlspecialchars($row["name"]);?></span>
+
+                    <span class="cat-status">
+                        <?php
+                            if($row["is_active"] == 1){
+                        ?>
+                            <span class="status">Shown to residents</span>
+                        <?php
+                            }else{
+                        ?>
+                            <span class="status inactive">Hidden from residents</span>
+                        <?php
+                            }
+                        ?>
+                    </span>
+
+                    <!-- Second line: what it is for, and the two buttons -->
+                    <span class="cat-desc">
+                        <?php
+                            if($row["description"] !== null && $row["description"] !== ""){
+                                echo htmlspecialchars($row["description"]);
+                            }else{
+                                echo "No description";
+                            }
+                        ?>
+                    </span>
+
+                    <span class="cat-actions">
+
+                        <a href="categories.php?id=<?php echo htmlspecialchars($row["id"]);?>"
+                           class="btn btn-icon-sm" title="Edit" aria-label="Edit">
+                            <!-- Pencil -->
+                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                <path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 5l4 4"/>
+                            </svg>
+                        </a>
+
+                        <form method="POST" action="categories.php">
+                            <?php echo $auth->csrf_field();?>
+                            <input type="hidden" name="id" value="<?php echo htmlspecialchars($row["id"]);?>">
+
+                            <?php
+                                if($row["is_active"] == 1){
+                            ?>
+                                <button name="toggle" class="btn btn-icon-sm btn-danger"
+                                        title="Hide from residents" aria-label="Hide from residents"
+                                        data-confirm="Hide this category?"
+                                        data-confirm-note="Residents will no longer be able to choose it. Complaints already using it are kept."
+                                        data-confirm-yes="Yes, hide it">
+                                    <!-- Crossed-out eye -->
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                        <path d="M3 3l18 18"/>
+                                    </svg>
+                                </button>
+                            <?php
+                                }else{
+                            ?>
+                                <button name="toggle" class="btn btn-icon-sm"
+                                        title="Show to residents" aria-label="Show to residents"
+                                        data-confirm="Show this category again?"
+                                        data-confirm-note="Residents will be able to choose it when reporting a concern.">
+                                    <!-- Eye -->
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/>
+                                        <circle cx="12" cy="12" r="3"/>
+                                    </svg>
+                                </button>
+                            <?php
+                                }
+                            ?>
+                        </form>
+
+                    </span>
+
+                    <!-- Third line: where it usually goes -->
+                    <span class="cat-dept">
+                        Usual department:
+                        <span class="cat-dept-name"><?php echo htmlspecialchars($row["department_name"] ?? "None set");?></span>
+                    </span>
+
                 </div>
+            <?php
+                }
+            ?>
 
-                <?php
-                    if($row["description"] !== null && $row["description"] !== ""){
-                ?>
-                    <p class="muted"><?php echo htmlspecialchars($row["description"]);?></p>
-                <?php
-                    }
-                ?>
+        </div>
 
-                <p>Usual department: <strong><?php echo htmlspecialchars($row["department_name"] ?? "None");?></strong></p>
-
-                <form method="POST" action="categories.php" class="card-actions button-row">
-                    <?php echo $auth->csrf_field();?>
-                    <input type="hidden" name="id" value="<?php echo htmlspecialchars($row["id"]);?>">
-
-                    <a href="categories.php?id=<?php echo htmlspecialchars($row["id"]);?>" class="btn">Edit</a>
-
-                    <?php
-                        if($row["is_active"] == 1){
-                    ?>
-                        <button name="toggle" class="btn btn-danger">Hide from residents</button>
-                    <?php
-                        }else{
-                    ?>
-                        <button name="toggle" class="btn">Show to residents</button>
-                    <?php
-                        }
-                    ?>
-                </form>
-            </section>
         <?php
             }
         }
