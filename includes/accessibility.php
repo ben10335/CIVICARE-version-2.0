@@ -1,0 +1,225 @@
+<?php
+    // =================================================================
+    // accessibility.php  -  text size and contrast control (Member 5)
+    //
+    // A small tab at the bottom right of every page. It lets the person
+    // reading make the writing larger and the colours stronger, which
+    // matters for older residents and anyone with weak eyesight.
+    //
+    // The choice is kept in the browser itself (localStorage), not in
+    // the database, so it needs no account and no new table. It stays
+    // put on that device until the person changes it again.
+    // =================================================================
+?>
+
+<!-- The saved choice is put back before the page is drawn, so the
+     writing never flashes small and then jump to large. -->
+<script>
+    (function () {
+        try {
+            var size = localStorage.getItem("civicare_text_size");
+            var contrast = localStorage.getItem("civicare_contrast");
+
+            if (size) {
+                document.documentElement.setAttribute("data-text-size", size);
+            }
+
+            if (contrast === "high") {
+                document.documentElement.setAttribute("data-contrast", "high");
+            }
+        } catch (e) {
+            // Some browsers block storage. The page still works, the
+            // choice simply is not remembered.
+        }
+    })();
+</script>
+
+<!-- The tab itself -->
+<button type="button" class="a11y-tab" id="a11y-tab"
+        aria-expanded="false" aria-controls="a11y-panel"
+        title="Text size and contrast">
+
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 19L9 5l5 14M5.5 15h7"/>
+        <path d="M16 19l3.5-9 3.5 9M17 16.5h5"/>
+    </svg>
+
+    <span>Text size</span>
+
+</button>
+
+<!-- The panel it opens -->
+<div class="a11y-panel" id="a11y-panel" hidden>
+
+    <div class="a11y-head">
+        <h2>Reading comfort</h2>
+        <button type="button" class="a11y-close" id="a11y-close" aria-label="Close">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+        </button>
+    </div>
+
+    <p class="muted">Your choice is kept on this device.</p>
+
+    <div class="a11y-group">
+
+        <span class="a11y-label">Size of the writing</span>
+
+        <div class="a11y-choices" role="group" aria-label="Size of the writing">
+            <button type="button" class="a11y-choice" data-size="normal">
+                <span class="a11y-sample a11y-sample-1">A</span>
+                Normal
+            </button>
+
+            <button type="button" class="a11y-choice" data-size="large">
+                <span class="a11y-sample a11y-sample-2">A</span>
+                Large
+            </button>
+
+            <button type="button" class="a11y-choice" data-size="xlarge">
+                <span class="a11y-sample a11y-sample-3">A</span>
+                Largest
+            </button>
+        </div>
+
+    </div>
+
+    <div class="a11y-group">
+
+        <span class="a11y-label">Stronger colours</span>
+
+        <div class="a11y-choices" role="group" aria-label="Stronger colours">
+            <button type="button" class="a11y-choice" data-contrast="normal">Normal</button>
+            <button type="button" class="a11y-choice" data-contrast="high">High contrast</button>
+        </div>
+
+    </div>
+
+    <button type="button" class="btn a11y-reset" id="a11y-reset">Back to normal</button>
+
+</div>
+
+<script>
+    (function () {
+
+        var tab = document.getElementById("a11y-tab");
+        var panel = document.getElementById("a11y-panel");
+        var closeButton = document.getElementById("a11y-close");
+        var resetButton = document.getElementById("a11y-reset");
+        var root = document.documentElement;
+
+        if (!tab || !panel) {
+            return;
+        }
+
+        // Remembers a setting, quietly doing nothing where the browser
+        // will not allow it.
+        function remember(key, value) {
+            try {
+                if (value === null) {
+                    localStorage.removeItem(key);
+                } else {
+                    localStorage.setItem(key, value);
+                }
+            } catch (e) {
+                // Nothing to do; the page still works.
+            }
+        }
+
+        // Marks the button that matches what is in force now.
+        function showCurrent() {
+
+            var size = root.getAttribute("data-text-size") || "normal";
+            var contrast = root.getAttribute("data-contrast") || "normal";
+
+            panel.querySelectorAll("[data-size]").forEach(function (button) {
+                var on = button.getAttribute("data-size") === size;
+                button.classList.toggle("chosen", on);
+                button.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+
+            panel.querySelectorAll("[data-contrast]").forEach(function (button) {
+                var on = button.getAttribute("data-contrast") === contrast;
+                button.classList.toggle("chosen", on);
+                button.setAttribute("aria-pressed", on ? "true" : "false");
+            });
+        }
+
+        function openPanel() {
+            panel.hidden = false;
+            tab.setAttribute("aria-expanded", "true");
+            showCurrent();
+        }
+
+        function closePanel() {
+            panel.hidden = true;
+            tab.setAttribute("aria-expanded", "false");
+            tab.focus();
+        }
+
+        tab.addEventListener("click", function () {
+            if (panel.hidden) {
+                openPanel();
+            } else {
+                closePanel();
+            }
+        });
+
+        closeButton.addEventListener("click", closePanel);
+
+        // Escape closes the panel, as people expect.
+        document.addEventListener("keydown", function (event) {
+            if (event.key === "Escape" && !panel.hidden) {
+                closePanel();
+            }
+        });
+
+        panel.addEventListener("click", function (event) {
+
+            var button = event.target.closest("[data-size], [data-contrast]");
+
+            if (!button) {
+                return;
+            }
+
+            if (button.hasAttribute("data-size")) {
+
+                var size = button.getAttribute("data-size");
+
+                if (size === "normal") {
+                    root.removeAttribute("data-text-size");
+                    remember("civicare_text_size", null);
+                } else {
+                    root.setAttribute("data-text-size", size);
+                    remember("civicare_text_size", size);
+                }
+            }
+
+            if (button.hasAttribute("data-contrast")) {
+
+                var contrast = button.getAttribute("data-contrast");
+
+                if (contrast === "high") {
+                    root.setAttribute("data-contrast", "high");
+                    remember("civicare_contrast", "high");
+                } else {
+                    root.removeAttribute("data-contrast");
+                    remember("civicare_contrast", null);
+                }
+            }
+
+            showCurrent();
+        });
+
+        resetButton.addEventListener("click", function () {
+            root.removeAttribute("data-text-size");
+            root.removeAttribute("data-contrast");
+            remember("civicare_text_size", null);
+            remember("civicare_contrast", null);
+            showCurrent();
+        });
+
+        showCurrent();
+    })();
+</script>

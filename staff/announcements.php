@@ -295,7 +295,10 @@
                 </div>
 
                 <div class="button-row">
-                    <button name="add" class="btn btn-primary">Save announcement</button>
+                    <button name="add" class="btn btn-primary"
+                            data-confirm="Save this announcement?"
+                            data-confirm-note="Residents see it once the status is Published and the publish time has passed."
+                            data-confirm-yes="Yes, save">Save announcement</button>
                     <a href="announcements.php" class="btn">Cancel</a>
                 </div>
             </form>
@@ -372,7 +375,9 @@
                 </div>
 
                 <div class="button-row">
-                    <button name="update" class="btn btn-primary">Save changes</button>
+                    <button name="update" class="btn btn-primary"
+                            data-confirm="Save these changes?"
+                            data-confirm-yes="Yes, save">Save changes</button>
                     <a href="announcements.php" class="btn">Cancel</a>
                 </div>
             </form>
@@ -511,7 +516,9 @@
                             <?php
                                 if($row["status"] === "Archived"){
                             ?>
-                                <button name="toggle" class="btn btn-icon-sm" title="Move back to drafts" aria-label="Move back to drafts">
+                                <button name="toggle" class="btn btn-icon-sm" title="Move back to drafts" aria-label="Move back to drafts"
+                                        data-confirm="Move this back to drafts?"
+                                        data-confirm-note="Residents will no longer see it.">
                                     <!-- Arrow out of a box -->
                                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M3 8h18v12H3z"/><path d="M12 16V5M8 9l4-4 4 4"/>
@@ -520,7 +527,10 @@
                             <?php
                                 }else{
                             ?>
-                                <button name="toggle" class="btn btn-icon-sm btn-danger" title="Archive" aria-label="Archive">
+                                <button name="toggle" class="btn btn-icon-sm btn-danger" title="Archive" aria-label="Archive"
+                                        data-confirm="Archive this announcement?"
+                                        data-confirm-note="It is kept, but residents will no longer see it."
+                                        data-confirm-yes="Yes, archive">
                                     <!-- Arrow into a box -->
                                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                         <path d="M3 4h18v4H3z"/><path d="M5 8v12h14V8"/><path d="M10 12h4"/>
