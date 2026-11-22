@@ -15,6 +15,12 @@
         $message = "Complaint not found, or you are not allowed to open it.";
     }
 
+    // Sent back here after a complaint was saved.
+    if(isset($_GET["msg"]) && $_GET["msg"] === "saved"){
+        $message = "The complaint was updated.";
+        $message_type = "success";
+    }
+
     $statuses = ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
 
     // Statuses where the complaint is finished.
@@ -182,7 +188,7 @@
         }
     ?>
 
-    <div class="complaint-list">
+    <div class="cmp-list">
         <?php
             foreach($rows as $row){
                 $needs_action = in_array($row["id"], $todo_ids);
@@ -197,89 +203,124 @@
                     $status_text = "Rejected / Invalid";
                 }
         ?>
-            <article class="card complaint-card">
-                <div class="card-top">
-                    <div>
-                        <span class="reference"><?php echo htmlspecialchars($row["reference_no"]);?></span>
-                        <h2><?php echo htmlspecialchars($row["subject"]);?></h2>
-                        <p class="muted">
-                            <?php echo htmlspecialchars($row["category_name"]);?> &middot;
+            <!-- One row for each complaint. The details open underneath
+                 when the row is pressed; <details> does this on its own,
+                 so no JavaScript is needed. -->
+            <div class="cmp-row">
+
+                <details class="cmp-fold">
+
+                    <summary class="cmp-summary">
+
+                        <!-- First line, left: what the complaint is about -->
+                        <span class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></span>
+
+                        <!-- First line, far right: where it stands -->
+                        <span class="cmp-badges">
+                            <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
+
+                            <?php
+                                if($is_overdue){
+                            ?>
+                                <span class="status overdue">Overdue</span>
+                            <?php
+                                }
+                            ?>
+                        </span>
+
+                        <!-- Second line, left: where it came from -->
+                        <span class="cmp-meta">
+                            <?php echo htmlspecialchars($row["reference_no"]);?>
+                            &middot;
+                            <?php echo htmlspecialchars($row["category_name"]);?>
+                            &middot;
                             Submitted <?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?>
-                        </p>
+                        </span>
+
+                        <!-- Second line, right: the arrow and the button -->
+                        <span class="cmp-controls">
+
+                            <span class="cmp-chevron" aria-hidden="true">
+                                <svg class="icon" viewBox="0 0 24 24">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </span>
+
+                            <?php
+                                // The link sits inside the summary, so a press
+                                // on it must not also fold the row open.
+                                if($needs_action){
+                            ?>
+                                <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
+                                   class="btn btn-small btn-primary"
+                                   onclick="event.stopPropagation();"><?php echo htmlspecialchars($todo_button);?></a>
+                            <?php
+                                }else{
+                            ?>
+                                <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
+                                   class="btn btn-small"
+                                   onclick="event.stopPropagation();">View complaint</a>
+                            <?php
+                                }
+                            ?>
+
+                        </span>
+
+                    </summary>
+
+                    <!-- What is hidden until the row is opened -->
+                    <div class="cmp-details">
+
+                        <div class="cmp-field">
+                            <small>Department</small>
+                            <b><?php echo htmlspecialchars($row["department_name"] ?? "Not assigned yet");?></b>
+                        </div>
+
+                        <div class="cmp-field">
+                            <small>Staff member</small>
+                            <b>
+                                <?php
+                                    if($row["personnel_first_name"] === null){
+                                        echo "Not assigned yet";
+                                    }else{
+                                        echo htmlspecialchars($row["personnel_first_name"] . " " . $row["personnel_last_name"]);
+                                    }
+                                ?>
+                            </b>
+                        </div>
+
+                        <div class="cmp-field">
+                            <small>Priority</small>
+                            <b>
+                                <?php
+                                    // The priority is only set when the complaint is assigned.
+                                    if($row["deadline_at"] === null){
+                                        echo "Not set";
+                                    }else{
+                                        echo htmlspecialchars($row["priority"]);
+                                    }
+                                ?>
+                            </b>
+                        </div>
+
+                        <div class="cmp-field">
+                            <small>Deadline</small>
+                            <b>
+                                <?php
+                                    if($row["deadline_at"] === null){
+                                        echo "Not set";
+                                    }else{
+                                        echo htmlspecialchars(date("M j, Y", strtotime($row["deadline_at"])));
+                                    }
+                                ?>
+                            </b>
+                        </div>
+
                     </div>
 
-                    <div class="status-group">
-                        <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
+                </details>
 
-                        <?php
-                            if($is_overdue){
-                        ?>
-                            <span class="status overdue">Overdue</span>
-                        <?php
-                            }
-                        ?>
-                    </div>
-                </div>
-
-                <div class="complaint-meta">
-                    <span>
-                        <small>Department</small>
-                        <b><?php echo htmlspecialchars($row["department_name"] ?? "Not assigned yet");?></b>
-                    </span>
-
-                    <span>
-                        <small>Staff member</small>
-                        <b>
-                            <?php
-                                if($row["personnel_first_name"] === null){
-                                    echo "Not assigned yet";
-                                }else{
-                                    echo htmlspecialchars($row["personnel_first_name"] . " " . $row["personnel_last_name"]);
-                                }
-                            ?>
-                        </b>
-                    </span>
-
-                    <span>
-                        <small>Priority</small>
-                        <b>
-                            <?php
-                                // The priority is only set when the complaint is assigned.
-                                if($row["deadline_at"] === null){
-                                    echo "Not set";
-                                }else{
-                                    echo htmlspecialchars($row["priority"]);
-                                }
-                            ?>
-                        </b>
-                    </span>
-
-                    <span>
-                        <small>Deadline</small>
-                        <b>
-                            <?php
-                                if($row["deadline_at"] === null){
-                                    echo "Not set";
-                                }else{
-                                    echo htmlspecialchars(date("M j, Y", strtotime($row["deadline_at"])));
-                                }
-                            ?>
-                        </b>
-                    </span>
-
-                    <?php
-                        if($needs_action){
-                    ?>
-                        <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>" class="btn btn-small btn-primary"><?php echo htmlspecialchars($todo_button);?></a>
-                    <?php
-                        }else{
-                    ?>
-                        <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>" class="btn btn-small">View complaint</a>
-                    <?php
-                        }
-                    ?>
-                </div>
-            </article>
+            </div>
         <?php
             }
         ?>
