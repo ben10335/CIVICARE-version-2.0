@@ -405,7 +405,7 @@ INSERT INTO users (role, first_name, last_name, email, password_hash, position) 
 -- System settings
 INSERT INTO system_settings (setting_key, setting_value, description) VALUES
 ('system_name',          'Civicare',                 'Name shown in the header and page titles'),
-('lgu_name',             'Barangay Sample',          'Name of the barangay or LGU using the system'),
+('lgu_name',             'Barangay Lopez Jaena',     'Name of the barangay or LGU using the system'),
 ('lgu_address',          '',                         'Office address shown in the footer'),
 ('lgu_contact',          '',                         'Office phone or email shown in the footer'),
 ('deadline_days_urgent', '1',                        'Days to resolve an Urgent complaint'),
