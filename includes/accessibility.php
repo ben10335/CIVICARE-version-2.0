@@ -223,3 +223,62 @@
         showCurrent();
     })();
 </script>
+
+
+<!-- =================================================================
+     SHOW A PASSWORD WHILE IT IS TYPED (Member 5)
+
+     Every password box on every page gets a small eye beside it.
+     Nothing has to be added to the forms themselves, so this works on
+     the login page, the register page, and the staff account form
+     alike. It matters most for older residents, who often cannot tell
+     whether they have typed their password correctly.
+     ================================================================= -->
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+
+        var eyeOpen =
+            '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/>' +
+            '<circle cx="12" cy="12" r="3"/></svg>';
+
+        var eyeShut =
+            '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">' +
+            '<path d="M2 12s4-6 10-6 10 6 10 6-4 6-10 6S2 12 2 12z"/>' +
+            '<circle cx="12" cy="12" r="3"/><path d="M3 3l18 18"/></svg>';
+
+        document.querySelectorAll('input[type="password"]').forEach(function (input) {
+
+            // The box is put inside a wrapper so the eye can sit on
+            // top of its right hand end.
+            var wrap = document.createElement("div");
+            wrap.className = "pw-wrap";
+
+            input.parentNode.insertBefore(wrap, input);
+            wrap.appendChild(input);
+
+            var button = document.createElement("button");
+            button.type = "button";
+            button.className = "pw-toggle";
+            button.title = "Show password";
+            button.setAttribute("aria-label", "Show password");
+            button.innerHTML = eyeOpen;
+
+            button.addEventListener("click", function () {
+
+                var hidden = input.type === "password";
+
+                input.type = hidden ? "text" : "password";
+                button.innerHTML = hidden ? eyeShut : eyeOpen;
+                button.title = hidden ? "Hide password" : "Show password";
+                button.setAttribute("aria-label", button.title);
+
+                // The cursor goes back where it was, so typing carries on.
+                input.focus();
+            });
+
+            wrap.appendChild(button);
+        });
+    });
+</script>

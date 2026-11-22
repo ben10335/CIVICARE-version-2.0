@@ -828,6 +828,43 @@ textarea:focus {
     gap: 0 18px;
 }
 
+/* ---------- Showing a password while it is typed ---------- */
+.pw-wrap {
+    position: relative;
+}
+
+/* Room at the right hand end for the eye */
+.pw-wrap input {
+    padding-right: 58px;
+}
+
+.pw-toggle {
+    position: absolute;
+    top: 50%;
+    right: 7px;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 42px;
+    height: 42px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+}
+
+.pw-toggle:hover {
+    background: #e6efe9;
+    color: var(--deep);
+}
+
+.pw-toggle .icon {
+    width: 21px;
+    height: 21px;
+}
+
 /* ---------- Label and value lists ---------- */
 /* The label sits on the left and its value beside it, one pair to a
    line, with a hairline between. That way it is always plain which
