@@ -43,6 +43,14 @@
                 <span class="action-open">Follow my complaints &rarr;</span>
             </a>
 
+            <a class="action-card" href="<?php echo BASE_URL;?>announcements.php">
+                <span class="action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/></svg>
+                </span>
+                <span class="action-title">Announcements</span>
+                <span class="action-open">Read barangay updates &rarr;</span>
+            </a>
+
             <a class="action-card" href="<?php echo BASE_URL;?>citizen/profile.php">
                 <span class="action-icon">
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/></svg>
@@ -52,8 +60,13 @@
             </a>
         </div>
 
-        <section class="card">
+        <!-- Set apart from the buttons above it -->
+        <div class="section-heading">
+            <p class="eyebrow">Your details</p>
             <h2>My account</h2>
+        </div>
+
+        <section class="card">
 
             <dl class="details">
                 <dt>Name</dt>

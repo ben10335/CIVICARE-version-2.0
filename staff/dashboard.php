@@ -193,8 +193,13 @@
             ?>
         </div>
 
-        <section class="card">
+        <!-- Set apart from the buttons above it -->
+        <div class="section-heading">
+            <p class="eyebrow">Your details</p>
             <h2>My account</h2>
+        </div>
+
+        <section class="card">
 
             <dl class="details">
                 <dt>Name</dt>
