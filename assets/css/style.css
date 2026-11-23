@@ -836,6 +836,12 @@ textarea:focus {
 /* Room at the right hand end for the eye */
 .pw-wrap input {
     padding-right: 58px;
+    
+}
+
+.pw-wrap input::-ms-reveal,
+.pw-wrap input::-ms-clear {
+    display: none;
 }
 
 .pw-toggle {
