@@ -1,34 +1,23 @@
 <?php
 
-// Include required files
 require_once "../dbconn.php";
 require_once "../civicare_functions.php";
 
-// Initialize authentication
 $auth = new Auth($pdo);
 
-// Only System Admin and LGU Admin can access this page
 $auth->require_role(['system_admin', 'lgu_admin']);
 
-// Initialize citizen account management
 $accounts = new MemberAccounts($pdo);
 
-// Default notification values
 $message = '';
 $message_type = 'error';
 
-// ==========================================
-// HANDLE FORM SUBMISSION
-// ==========================================
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    // Validate CSRF token
     $auth->check_csrf();
 
     try {
 
-        // Get citizen ID
         $id = (int) ($_POST['id'] ?? 0);
 
         if ($id <= 0) {
@@ -37,16 +26,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-        // Determine the submitted action
         $action = $_POST['action'] ?? '';
-
-        // ======================================
-        // VERIFY OR REJECT CITIZEN ACCOUNT
-        // ======================================
 
         if ($action === 'verify') {
 
-            // Save citizen verification decision
             $accounts->verify(
                 $id,
                 (int) $auth->user()['id'],
@@ -54,7 +37,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 trim($_POST['remarks'] ?? '')
             );
 
-            // Record verification activity
             (new ActivityLogs($pdo))->insert_data(
                 $auth->user()['id'],
                 'citizen_verification',
@@ -66,10 +48,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
-        // ======================================
-        // ACTIVATE / DEACTIVATE CITIZEN ACCOUNT
-        // ======================================
-
         elseif ($action === 'toggle') {
 
             $accounts->toggleUser(
@@ -80,39 +58,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
-        // Handle invalid action
         else {
             throw new InvalidArgumentException(
                 'Invalid action.'
             );
         }
 
-        // Set success notification
         $message = 'Changes saved.';
         $message_type = 'success';
 
     } catch (Throwable $e) {
 
-        // Display error notification
         $message = m1_error($e);
     }
 }
 
-// ==========================================
-// FILTER AND RETRIEVE CITIZEN ACCOUNTS
-// ==========================================
-
-// Get search and verification filter values
 $status = trim($_GET['status'] ?? '');
 $search = trim($_GET['search'] ?? '');
 
-// Retrieve citizen accounts
 $rows = $accounts->listCitizens($status, $search);
 
-// Set page title
 $page_title = 'Citizen Accounts';
 
-// Include shared header
 require '../includes/header.php';
 
 ?>
@@ -124,10 +91,6 @@ require '../includes/header.php';
     <h1>Resident accounts</h1>
     <p>Review and verify resident account requests.</p>
 </div>
-
-<!-- ======================================
-     SEARCH AND FILTER CITIZENS
-====================================== -->
 
 <section class="card">
 
@@ -172,7 +135,6 @@ require '../includes/header.php';
 
         <button class="btn res-search-btn" title="Show residents" aria-label="Show residents">
 
-            <!-- Magnifying glass -->
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <circle cx="11" cy="11" r="7"></circle>
                 <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
@@ -184,10 +146,6 @@ require '../includes/header.php';
 
 </section>
 
-<!-- ======================================
-     CITIZEN ACCOUNT LIST
-====================================== -->
-
 <?php if ($rows): ?>
 
     <div class="res-list">
@@ -195,15 +153,14 @@ require '../includes/header.php';
         <?php foreach ($rows as $citizen): ?>
 
             <?php
-            // Everything the row needs, worked out once.
             $is_active   = $citizen['account_status'] === 'Active';
+            $is_verified = $citizen['verification_status'] === 'Verified';
             $full_name   = $citizen['first_name'] . ' ' . $citizen['last_name'];
             $dialog_id   = 'reject-' . (int) $citizen['id'];
             ?>
 
             <div class="res-row">
 
-                <!-- Green when the account is active, red when it is not -->
                 <span
                     class="res-dot <?= $is_active ? '' : 'inactive' ?>"
                     title="Account: <?= m1h($citizen['account_status']) ?>"
@@ -231,33 +188,34 @@ require '../includes/header.php';
 
                 <div class="res-actions">
 
-                    <!-- Verify saves straight away; no reason is needed -->
-                    <form method="post">
+                    <?php if (!$is_verified): ?>
 
-                        <?= $auth->csrf_field() ?>
+                        <form method="post">
 
-                        <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
-                        <input type="hidden" name="action" value="verify">
-                        <input type="hidden" name="status" value="Verified">
-                        <input type="hidden" name="remarks" value="">
+                            <?= $auth->csrf_field() ?>
 
-                        <button class="btn btn-primary"
-                                data-confirm="Verify this resident?"
-                                data-confirm-note="<?= m1h($full_name) ?> will be able to submit complaints."
-                                data-confirm-yes="Yes, verify">Verify</button>
+                            <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
+                            <input type="hidden" name="action" value="verify">
+                            <input type="hidden" name="status" value="Verified">
+                            <input type="hidden" name="remarks" value="">
 
-                    </form>
+                            <button class="btn btn-primary"
+                                    data-confirm="Verify this resident?"
+                                    data-confirm-note="<?= m1h($full_name) ?> will be able to submit complaints."
+                                    data-confirm-yes="Yes, verify">Verify</button>
 
-                    <!-- Reject opens the pop-up below, where the reason is typed -->
-                    <button
-                        type="button"
-                        class="btn btn-danger"
-                        onclick="document.getElementById('<?= $dialog_id ?>').showModal()"
-                    >
-                        Reject
-                    </button>
+                        </form>
 
-                    <!-- Turning the account off or back on -->
+                        <button
+                            type="button"
+                            class="btn btn-danger"
+                            onclick="document.getElementById('<?= $dialog_id ?>').showModal()"
+                        >
+                            Reject
+                        </button>
+
+                    <?php endif; ?>
+
                     <form method="post">
 
                         <?= $auth->csrf_field() ?>
@@ -279,66 +237,66 @@ require '../includes/header.php';
 
             </div>
 
-            <!-- ==================================
-                 REJECTION REASON POP-UP
-            ================================== -->
+            <?php if (!$is_verified): ?>
 
-            <dialog id="<?= $dialog_id ?>" class="res-dialog">
+                <dialog id="<?= $dialog_id ?>" class="res-dialog">
 
-                <div class="res-dialog-body">
+                    <div class="res-dialog-body">
 
-                    <h2>Reject this account</h2>
+                        <h2>Reject this account</h2>
 
-                    <p class="muted">
-                        <?= m1h($full_name) ?> will see this reason, so please
-                        say plainly what is missing or wrong.
-                    </p>
+                        <p class="muted">
+                            <?= m1h($full_name) ?> will see this reason, so please
+                            say plainly what is missing or wrong.
+                        </p>
 
-                    <form method="post">
+                        <form method="post">
 
-                        <?= $auth->csrf_field() ?>
+                            <?= $auth->csrf_field() ?>
 
-                        <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
-                        <input type="hidden" name="action" value="verify">
-                        <input type="hidden" name="status" value="Rejected">
+                            <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
+                            <input type="hidden" name="action" value="verify">
+                            <input type="hidden" name="status" value="Rejected">
 
-                        <div class="form-group">
+                            <div class="form-group">
 
-                            <label for="remarks-<?= m1h($citizen['id']) ?>">
-                                Reason for rejecting
-                            </label>
+                                <label for="remarks-<?= m1h($citizen['id']) ?>">
+                                    Reason for rejecting
+                                </label>
 
-                            <textarea
-                                id="remarks-<?= m1h($citizen['id']) ?>"
-                                name="remarks"
-                                maxlength="255"
-                                required
-                                placeholder="Example: The purok and street address do not match our records."
-                            ></textarea>
+                                <textarea
+                                    id="remarks-<?= m1h($citizen['id']) ?>"
+                                    name="remarks"
+                                    maxlength="255"
+                                    required
+                                    placeholder="Example: The purok and street address do not match our records."
+                                ></textarea>
 
-                            <span class="form-hint">Up to 255 characters.</span>
+                                <span class="form-hint">Up to 255 characters.</span>
 
-                        </div>
+                            </div>
 
-                        <div class="button-row">
+                            <div class="button-row">
 
-                            <button class="btn btn-danger">Reject account</button>
+                                <button class="btn btn-danger">Reject account</button>
 
-                            <button
-                                type="button"
-                                class="btn"
-                                onclick="document.getElementById('<?= $dialog_id ?>').close()"
-                            >
-                                Cancel
-                            </button>
+                                <button
+                                    type="button"
+                                    class="btn"
+                                    onclick="document.getElementById('<?= $dialog_id ?>').close()"
+                                >
+                                    Cancel
+                                </button>
 
-                        </div>
+                            </div>
 
-                    </form>
+                        </form>
 
-                </div>
+                    </div>
 
-            </dialog>
+                </dialog>
+
+            <?php endif; ?>
 
         <?php endforeach; ?>
 
@@ -346,7 +304,6 @@ require '../includes/header.php';
 
 <?php else: ?>
 
-    <!-- Display message if no citizen accounts are found -->
     <section class="card">
         <p class="muted">No citizens found.</p>
     </section>
