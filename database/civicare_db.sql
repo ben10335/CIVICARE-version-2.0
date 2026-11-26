@@ -148,6 +148,8 @@ CREATE TABLE complaints (
     purok                 VARCHAR(50)  NOT NULL,
     street                VARCHAR(150) NULL,
     landmark              VARCHAR(150) NULL,
+    latitude              DECIMAL(10,7) NULL,
+    longitude             DECIMAL(10,7) NULL,
     status                ENUM('Pending','Under Investigation','Action Taken','Resolved','Rejected') NOT NULL DEFAULT 'Pending',
     priority              ENUM('Low','Medium','High','Urgent') NULL,
     department_id         INT UNSIGNED NULL,
