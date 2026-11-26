@@ -9,8 +9,6 @@
     $message = "";
     $message_type = "error";
 
-    // Plain words for every kind of action. An action that is not
-    // listed here is shown as it was saved.
     $action_words = [
         "login"                        => "Logged in",
         "logout"                       => "Logged out",
@@ -32,13 +30,16 @@
         "complaint_status_updated"     => "Updated the status of a complaint",
         "feedback_sent"                => "Sent a rating",
         "setting_updated"              => "Changed a system setting",
+        "complaint_status_changed"     => "Updated the status of a complaint",
+        "report_downloaded"            => "Downloaded a report",
+        "login_blocked"                => "Was blocked from logging in",
+        "forced_logout"                => "Was logged out by the system",
     ];
 
     $rows = [];
     $actions = [];
     $totals = [];
 
-    // The filter: "" means every kind of action.
     $show = $_GET["show"] ?? "";
 
     try{
@@ -117,8 +118,6 @@
             <p>
                 <strong>Who:</strong>
                 <?php
-                    // user_id is empty when the person was not logged in,
-                    // for example a log in with an unknown email.
                     if($row["first_name"] === null){
                         echo "Unknown visitor";
                     }else{
