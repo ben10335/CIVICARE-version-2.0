@@ -202,7 +202,13 @@
                 if(count($rows) === 0 || $rows[0]["is_active"] != 1){
                     $message = "Invalid complaint category.";
                 }else{
-                    $complaint_id = $complaints->insert_complaint($citizen_id, $category_id, $subject, $description, $purok, null, $landmark);
+                    $save_landmark = $landmark;
+
+                    if($save_landmark === ""){
+                        $save_landmark = null;
+                    }
+
+                    $complaint_id = $complaints->insert_complaint($citizen_id, $category_id, $subject, $description, $purok, null, $save_landmark);
 
                     $complaints->update_location($latitude, $longitude, $complaint_id);
 

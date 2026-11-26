@@ -5,8 +5,6 @@
     $auth = new Auth($pdo);
     $auth->require_role(Auth::STAFF_ROLES);
 
-    // Module 4 keeps its own class, so Member 3's Complaints.php is
-    // left untouched.
     require_once "../classes/ComplaintProcessing.php";
 
     $complaints = new Complaints($pdo);
@@ -20,7 +18,6 @@
 
     $priorities = ["Low", "Medium", "High", "Urgent"];
 
-    // Statuses where the complaint is finished and can no longer be assigned.
     $closed_statuses = ["Resolved", "Rejected"];
 
     $id = $_GET["id"] ?? "";
@@ -30,8 +27,6 @@
         exit();
     }
 
-    // Load the complaint first. The same message is used when it does not
-    // exist and when the user is not allowed to open it.
     try{
         $rows = $complaints->show_complaint($id);
     }catch(PDOException $e){
@@ -45,18 +40,6 @@
     }
 
     $complaint = $rows[0];
-
-    // ==========================================
-    // ONE SAVE FOR BOTH JOBS
-    //
-    // Assigning the complaint and recording what has happened are sent
-    // together, so a Department Head picks the staff member and reports
-    // the stage in one go. Each part is only carried out when that role
-    // is allowed to do it.
-    //
-    // When everything saves, the browser is sent back to the complaint
-    // list. That also stops a refresh from saving the same thing twice.
-    // ==========================================
 
     $allowed_statuses = $processing->allowed_statuses($user["role"]);
 
@@ -78,12 +61,13 @@
         $public_remarks = trim($_POST["public_remarks"] ?? "");
         $internal_notes = trim($_POST["internal_notes"] ?? "");
 
-        // ---- Everything is checked before anything is saved ----
+        $assigning_personnel = $can_assign_personnel && $personnel_id !== "";
+
         if($can_assign_department && !filter_var($department_id, FILTER_VALIDATE_INT)){
             $message = "Please choose a department.";
-        }elseif($can_assign_personnel && !filter_var($personnel_id, FILTER_VALIDATE_INT)){
+        }elseif($assigning_personnel && !filter_var($personnel_id, FILTER_VALIDATE_INT)){
             $message = "Please choose a staff member.";
-        }elseif(($can_assign_department || $can_assign_personnel) && !in_array($priority, $priorities)){
+        }elseif(($can_assign_department || $assigning_personnel) && !in_array($priority, $priorities)){
             $message = "Please choose a priority level.";
         }elseif(mb_strlen($remarks) > 255){
             $message = "The note must be 255 characters or fewer.";
@@ -95,23 +79,19 @@
             $message = "Please write what the resident should be told.";
         }elseif(mb_strlen($public_remarks) > 1000 || mb_strlen($internal_notes) > 1000){
             $message = "Your wording is too long.";
-        }elseif(!$can_assign_department && !$can_assign_personnel && $new_status === ""){
+        }elseif(!$can_assign_department && !$assigning_personnel && $new_status === ""){
             $message = "There is nothing to save. Choose a stage to record.";
         }else{
             try{
                 $saved = [];
 
-                // ---- The assignment ----
                 if($can_assign_department){
-
                     $department = $complaints->show_department($department_id);
 
                     if(count($department) === 0 || $department[0]["is_active"] != 1){
                         throw new InvalidArgumentException("Please choose an active department.");
                     }
 
-                    // The deadline is counted from today, using the
-                    // number of days set for the chosen priority level.
                     $days = $settings->get("deadline_days_" . strtolower($priority), "7");
                     $deadline_at = date("Y-m-d H:i:s", strtotime("+" . $days . " days"));
 
@@ -124,9 +104,7 @@
                     $saved[] = "assigned to " . $department[0]["name"];
                 }
 
-                if($can_assign_personnel){
-
-                    // The staff member must belong to the head's own department.
+                if($assigning_personnel){
                     $person = $complaints->show_department_person($personnel_id, $user["department_id"]);
 
                     if(count($person) === 0){
@@ -136,7 +114,6 @@
                     $days = $settings->get("deadline_days_" . strtolower($priority), "7");
                     $deadline_at = date("Y-m-d H:i:s", strtotime("+" . $days . " days"));
 
-                    // Keep the old deadline when the priority did not change.
                     if($priority === $complaint["priority"] && $complaint["deadline_at"] !== null){
                         $deadline_at = $complaint["deadline_at"];
                     }
@@ -150,9 +127,7 @@
                     $saved[] = "assigned to " . $person[0]["first_name"] . " " . $person[0]["last_name"];
                 }
 
-                // ---- What has happened ----
                 if($new_status !== ""){
-
                     $processing->update_status(
                         $id,
                         $complaint["status"],
@@ -172,7 +147,6 @@
                     }
                 }
 
-                // Back to the list, so a refresh cannot save it again.
                 header("Location: complaints.php?msg=saved");
                 exit();
 
@@ -192,7 +166,6 @@
     $history = [];
 
     try{
-        // Load the complaint again so the page shows the saved changes.
         $rows = $complaints->show_complaint($id);
         $complaint = $rows[0];
 
@@ -221,7 +194,6 @@
         $is_overdue = true;
     }
 
-    // Used for the colour of the status label, example: "under-investigation".
     $status_class = str_replace(" ", "-", strtolower($complaint["status"]));
 
     $status_text = $complaint["status"];
@@ -230,7 +202,6 @@
         $status_text = "Rejected / Invalid";
     }
 
-    // One sentence that tells the user what happens next with this complaint.
     $next_step = "";
     $next_step_type = "info";
 
@@ -245,7 +216,7 @@
         }
     }elseif($complaint["assigned_personnel_id"] === null){
         if($user["role"] === "dept_head"){
-            $next_step = "Next step: choose the staff member who will handle this complaint in the form below.";
+            $next_step = "Next step: choose a staff member below, or record the stage yourself if you are handling it.";
             $next_step_type = "warning";
         }else{
             $next_step = "Waiting for the Department Head of " . $complaint["department_name"] . " to assign a staff member.";
@@ -255,8 +226,6 @@
         $next_step_type = "success";
     }
 
-    // The complaint was loaded again above, so the three questions of
-    // "may this person do that" are answered once more.
     $can_assign_department = ($user["role"] === "lgu_admin" && !$is_closed);
     $can_assign_personnel  = ($user["role"] === "dept_head" && !$is_closed);
 
@@ -292,7 +261,6 @@
         <?php echo htmlspecialchars($next_step);?>
     </div>
 
-    <!-- The work on the left, everything there is to know on the right -->
     <div class="cv-layout">
 
         <div class="cv-main">
@@ -321,7 +289,6 @@
                         <?php echo $auth->csrf_field();?>
 
                         <?php
-                            // ---- Who it goes to ----
                             if($can_assign_department || $can_assign_personnel){
                         ?>
                             <div class="form-row cols-2">
@@ -334,8 +301,6 @@
                                         <select id="department_id" name="department_id" required>
                                             <option value="">Choose a department</option>
                                             <?php
-                                                // The current department, or the usual
-                                                // department of the complaint's category.
                                                 $chosen = $complaint["department_id"];
 
                                                 if($chosen === null){
@@ -367,8 +332,8 @@
                                 ?>
                                     <div class="form-group">
                                         <label for="personnel_id">Who will handle this complaint?</label>
-                                        <select id="personnel_id" name="personnel_id" required>
-                                            <option value="">Choose a staff member</option>
+                                        <select id="personnel_id" name="personnel_id">
+                                            <option value="">Nobody yet, I will handle it myself</option>
                                             <?php
                                                 foreach($personnel as $person){
                                             ?>
@@ -389,7 +354,11 @@
                                         <?php
                                             if(count($personnel) === 0){
                                         ?>
-                                            <span class="form-hint">Your department has no active staff accounts yet.</span>
+                                            <span class="form-hint">Your department has no active staff accounts yet. You can still record the stage below.</span>
+                                        <?php
+                                            }else{
+                                        ?>
+                                            <span class="form-hint">Leave this as it is if you are handling the complaint yourself.</span>
                                         <?php
                                             }
                                         ?>
@@ -400,7 +369,7 @@
 
                                 <div class="form-group">
                                     <label for="priority">How urgent is it?</label>
-                                    <select id="priority" name="priority" required>
+                                    <select id="priority" name="priority" <?php if($can_assign_department){ echo "required"; } ?>>
                                         <option value="">Choose a priority level</option>
                                         <?php
                                             foreach($priorities as $level){
@@ -413,14 +382,14 @@
                                             }
                                         ?>
                                     </select>
-                                    <span class="form-hint">Changing this sets a new deadline.</span>
+                                    <span class="form-hint">Changing this sets a new deadline. Needed only when you choose a staff member.</span>
                                 </div>
 
                             </div>
 
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label for="remarks">Note for the <?php echo $can_assign_department ? "department" : "staff member"; ?> <span class="optional">Optional</span></label>
+                                    <label for="remarks">Note about this assignment <span class="optional">Optional</span></label>
                                     <input type="text" id="remarks" name="remarks" maxlength="255">
                                 </div>
                             </div>
@@ -429,7 +398,6 @@
                         <?php
                             }
 
-                            // ---- What has happened ----
                             if($can_record){
                         ?>
                             <div class="form-row cols-2">
@@ -458,7 +426,7 @@
                                 </div>
 
                                 <div class="form-group">
-                                    <label for="internal_notes">Note for staff <span class="optional">Optional</span></label>
+                                    <label for="internal_notes">Private note, staff only <span class="optional">Optional</span></label>
                                     <input type="text" id="internal_notes" name="internal_notes" maxlength="1000">
                                     <span class="form-hint">The resident never sees this.</span>
                                 </div>
@@ -517,10 +485,6 @@
 
         </div>
 
-        <!-- ======================================
-             EVERYTHING THERE IS TO KNOW
-        ====================================== -->
-
         <aside class="cv-side">
 
             <section class="card">
@@ -538,7 +502,6 @@
                 <ul class="update-list">
                     <?php
                         foreach($history as $update){
-
                             $update_class = str_replace(" ", "-", strtolower($update["new_status"]));
                             $is_note = $update["old_status"] === $update["new_status"];
                     ?>
@@ -568,8 +531,6 @@
                             <?php
                                 }
 
-                                // Staff only. The resident's own page never
-                                // selects this column.
                                 if($update["internal_notes"] !== null && $update["internal_notes"] !== ""){
                             ?>
                                 <p class="muted">Staff note: <?php echo nl2br(htmlspecialchars($update["internal_notes"]));?></p>
@@ -606,7 +567,6 @@
                     <dt>Priority</dt>
                     <dd>
                         <?php
-                            // The priority is only set when the complaint is assigned.
                             if($complaint["deadline_at"] === null){
                                 echo "Not set";
                             }else{
@@ -652,11 +612,11 @@
                         <?php
                             echo htmlspecialchars($complaint["purok"]);
 
-                            if($complaint["street"] !== null){
+                            if($complaint["street"] !== null && $complaint["street"] !== ""){
                                 echo ", " . htmlspecialchars($complaint["street"]);
                             }
 
-                            if($complaint["landmark"] !== null){
+                            if($complaint["landmark"] !== null && $complaint["landmark"] !== ""){
                                 echo " (near " . htmlspecialchars($complaint["landmark"]) . ")";
                             }
                         ?>
@@ -711,8 +671,6 @@
 
             </section>
 
-            <!-- Kept folded away: it is a record, not something read
-                 every time the page is opened. -->
             <section class="card">
 
                 <details class="side-fold">
