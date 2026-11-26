@@ -53,8 +53,6 @@
         $message = "The report could not be built.";
     }
 
-    // The widest bar in each table is the one every other bar is
-    // measured against, so a small table still reads clearly.
     $top_category = 0;
 
     foreach($categories as $row){
@@ -77,9 +75,10 @@
         <p>Complaint counts and resolution rates, by category and by department.</p>
     </div>
 
-    <!-- ======================================
-         HEADLINE NUMBERS
-    ====================================== -->
+    <div class="button-row report-actions">
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "reports", "date_from" => $date_from, "date_to" => $date_to, "department_id" => $department_id]);?>">Download CSV</a>
+        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
+    </div>
 
     <div class="stat-grid">
 
@@ -114,10 +113,6 @@
         </div>
 
     </div>
-
-    <!-- ======================================
-         FILTERS
-    ====================================== -->
 
     <section class="card">
 
@@ -173,10 +168,6 @@
 
     </section>
 
-    <!-- ======================================
-         WHERE COMPLAINTS STAND
-    ====================================== -->
-
     <div class="section-heading">
         <h2>Where complaints stand</h2>
     </div>
@@ -206,10 +197,6 @@
             }
         ?>
     </section>
-
-    <!-- ======================================
-         BY CATEGORY
-    ====================================== -->
 
     <div class="section-heading">
         <h2>By category</h2>
@@ -265,10 +252,6 @@
             </tbody>
         </table>
     </div>
-
-    <!-- ======================================
-         BY DEPARTMENT
-    ====================================== -->
 
     <div class="section-heading">
         <h2>By department</h2>

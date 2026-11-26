@@ -55,9 +55,10 @@
         <p>What residents said after their complaints were handled. Every rating runs from 1 to 5.</p>
     </div>
 
-    <!-- ======================================
-         HEADLINE RATINGS
-    ====================================== -->
+    <div class="button-row report-actions">
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "satisfaction", "date_from" => $date_from, "date_to" => $date_to]);?>">Download CSV</a>
+        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
+    </div>
 
     <div class="stat-grid">
 
@@ -92,10 +93,6 @@
         </div>
 
     </div>
-
-    <!-- ======================================
-         DATE RANGE
-    ====================================== -->
 
     <section class="card">
 
@@ -135,13 +132,8 @@
 
     </section>
 
-    <!-- ======================================
-         HAPPY AND UNHAPPY
-    ====================================== -->
-
     <?php
         if($summary["responses"] > 0){
-
             $happy_share = round($summary["satisfied"] * 100 / $summary["responses"], 1);
             $unhappy_share = round($summary["unhappy"] * 100 / $summary["responses"], 1);
     ?>
@@ -180,10 +172,6 @@
     <?php
         }
     ?>
-
-    <!-- ======================================
-         BY DEPARTMENT
-    ====================================== -->
 
     <div class="section-heading">
         <h2>By department</h2>
@@ -225,10 +213,6 @@
             </tbody>
         </table>
     </div>
-
-    <!-- ======================================
-         WHAT RESIDENTS WROTE
-    ====================================== -->
 
     <div class="section-heading">
         <h2>What residents wrote</h2>

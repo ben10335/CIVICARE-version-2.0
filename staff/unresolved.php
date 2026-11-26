@@ -18,7 +18,6 @@
         $department_id = "";
     }
 
-    // Only the choices offered in the drop-down are accepted.
     if(!in_array($min_days, ["3", "7", "14", "30"], true)){
         $min_days = "";
     }
@@ -49,6 +48,11 @@
         <p class="eyebrow">Monitor service</p>
         <h1>Unresolved complaints</h1>
         <p>Everything still waiting, oldest first. Chase the top of the list.</p>
+    </div>
+
+    <div class="button-row report-actions">
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "unresolved", "department_id" => $department_id, "min_days" => $min_days, "overdue" => $overdue_only ? "1" : ""]);?>">Download CSV</a>
+        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
     </div>
 
     <div class="stat-grid">
@@ -84,10 +88,6 @@
         </div>
 
     </div>
-
-    <!-- ======================================
-         FILTERS
-    ====================================== -->
 
     <section class="card">
 
@@ -125,14 +125,12 @@
                 <div class="filter-buttons">
 
                     <button class="btn btn-primary btn-icon" title="Apply filters" aria-label="Apply filters">
-                        <!-- Funnel -->
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
                         </svg>
                     </button>
 
                     <a href="unresolved.php" class="btn btn-icon" title="Clear filters" aria-label="Clear filters">
-                        <!-- Cross -->
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M6 6l12 12M18 6L6 18"/>
                         </svg>
@@ -142,8 +140,6 @@
 
             </div>
 
-            <!-- A second row, so the tick box is not squeezed in
-                 beside the drop-downs. -->
             <label class="check-row">
                 <input type="checkbox" id="overdue" name="overdue" value="1" <?php if($overdue_only){ echo "checked"; } ?>>
                 Show only the late ones
@@ -152,10 +148,6 @@
         </form>
 
     </section>
-
-    <!-- ======================================
-         THE LIST
-    ====================================== -->
 
     <div class="section-heading">
         <h2>Oldest first</h2>

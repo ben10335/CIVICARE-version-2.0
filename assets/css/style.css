@@ -2342,9 +2342,60 @@ html[data-contrast="high"] .menu-row {
 
 @media print {
     .a11y-tab,
-    .a11y-panel {
+    .a11y-panel,
+    .side-nav,
+    .mobile-header,
+    .menu-overlay,
+    .back-link,
+    .report-actions,
+    .filter-grid,
+    .site-footer {
         display: none;
     }
+
+    html {
+        font-size: 11pt;
+    }
+
+    body {
+        background: #ffffff;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 0;
+    }
+
+    .card,
+    .form-card,
+    .table-wrap,
+    .stat-card {
+        break-inside: avoid;
+        box-shadow: none;
+    }
+
+    .stat-grid {
+        display: flex;
+        flex-wrap: wrap;
+    }
+
+    .stat-card {
+        flex: 1 1 8rem;
+    }
+
+    th {
+        background: #e6efe9;
+        color: #123326;
+    }
+
+    a {
+        text-decoration: none;
+        color: #173d30;
+    }
+}
+
+.report-actions {
+    margin-bottom: 1.333rem;
 }
 
 .res-row:nth-of-type(even),

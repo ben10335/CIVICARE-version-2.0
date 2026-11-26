@@ -10,7 +10,6 @@
     $message = "";
     $message_type = "error";
 
-    // Filters from the address bar.
     $department_id = trim($_GET["department_id"] ?? "");
     $status        = trim($_GET["status"] ?? "");
     $date_from     = trim($_GET["date_from"] ?? "");
@@ -18,7 +17,6 @@
 
     $all_statuses = ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
 
-    // Anything odd in the address bar is simply ignored.
     if($department_id !== "" && !filter_var($department_id, FILTER_VALIDATE_INT)){
         $department_id = "";
     }
@@ -35,7 +33,6 @@
         $date_to = "";
     }
 
-    // A backwards date range would always come back empty.
     if($date_from !== "" && $date_to !== "" && strtotime($date_from) > strtotime($date_to)){
         $message = "The start date is after the end date, so the dates were ignored.";
         $date_from = "";
@@ -70,9 +67,10 @@
         <p>How quickly complaints are answered and closed, complaint by complaint.</p>
     </div>
 
-    <!-- ======================================
-         SUMMARY NUMBERS
-    ====================================== -->
+    <div class="button-row report-actions">
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "monitoring", "date_from" => $date_from, "date_to" => $date_to, "department_id" => $department_id, "status" => $status]);?>">Download CSV</a>
+        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
+    </div>
 
     <div class="stat-grid">
 
@@ -115,10 +113,6 @@
         </div>
 
     </div>
-
-    <!-- ======================================
-         FILTERS
-    ====================================== -->
 
     <section class="card">
 
@@ -171,14 +165,12 @@
                 <div class="filter-buttons">
 
                     <button class="btn btn-primary btn-icon" title="Apply filters" aria-label="Apply filters">
-                        <!-- Funnel -->
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
                         </svg>
                     </button>
 
                     <a href="monitoring.php" class="btn btn-icon" title="Clear filters" aria-label="Clear filters">
-                        <!-- Cross -->
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M6 6l12 12M18 6L6 18"/>
                         </svg>
@@ -191,10 +183,6 @@
         </form>
 
     </section>
-
-    <!-- ======================================
-         PER COMPLAINT
-    ====================================== -->
 
     <div class="section-heading">
         <h2>Complaint by complaint</h2>
@@ -268,7 +256,6 @@
                                     }elseif($row["status"] === "Rejected"){
                                         echo "—";
                                     }else{
-                                        // Still running, so show how long it has waited.
                                         echo '<span class="mark waiting">' . m1h(m5_hours($row["age_hours"])) . ' so far</span>';
                                     }
                                 ?>

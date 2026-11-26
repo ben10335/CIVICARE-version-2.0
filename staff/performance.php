@@ -36,8 +36,6 @@
         $message = "The performance figures could not be loaded.";
     }
 
-    // Work out the barangay-wide totals from the same rows, so the
-    // summary can never disagree with the table below it.
     $all_total = 0;
     $all_resolved = 0;
     $all_overdue = 0;
@@ -58,6 +56,11 @@
         <p class="eyebrow">Monitor service</p>
         <h1>Department performance</h1>
         <p>How each department is doing on the complaints sent to it.</p>
+    </div>
+
+    <div class="button-row report-actions">
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "performance", "date_from" => $date_from, "date_to" => $date_to]);?>">Download CSV</a>
+        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
     </div>
 
     <div class="stat-grid">
@@ -96,10 +99,6 @@
 
     </div>
 
-    <!-- ======================================
-         DATE RANGE
-    ====================================== -->
-
     <section class="card">
 
         <form method="GET">
@@ -119,14 +118,12 @@
                 <div class="filter-buttons">
 
                     <button class="btn btn-primary btn-icon" title="Apply dates" aria-label="Apply dates">
-                        <!-- Funnel -->
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
                         </svg>
                     </button>
 
                     <a href="performance.php" class="btn btn-icon" title="Clear filters" aria-label="Clear filters">
-                        <!-- Cross -->
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M6 6l12 12M18 6L6 18"/>
                         </svg>
@@ -139,10 +136,6 @@
         </form>
 
     </section>
-
-    <!-- ======================================
-         PERFORMANCE TABLE
-    ====================================== -->
 
     <div class="section-heading">
         <h2>By department</h2>
@@ -175,7 +168,6 @@
                 <tbody>
                     <?php
                         foreach($rows as $row){
-
                             $rate = $row["resolution_rate"];
                             $on_time = $row["on_time_rate"];
                     ?>
