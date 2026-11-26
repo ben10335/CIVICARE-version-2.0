@@ -1,11 +1,6 @@
 <?php
-    // Module 2: Complaint Submission and Module 3: Department Assignment
-    // Works with the complaint_categories, complaints, complaint_evidence,
-    // complaint_status_history, and complaint_assignments tables.
     class Complaints{
         function __construct(private PDO $pdo){}
-
-        // Complaint categories
 
         public function show_categories(){
             $fetch = "SELECT complaint_categories.*, departments.name AS department_name
@@ -65,7 +60,6 @@
             ]);
         }
 
-        // $is_active is 1 (active) or 0 (inactive).
         public function set_category_status($is_active, $id){
             $update = "UPDATE complaint_categories SET is_active = :is_active WHERE id = :id";
             $prep = $this->pdo->prepare($update);
@@ -75,7 +69,6 @@
             ]);
         }
 
-        // Departments that can be chosen as the usual department of a category.
         public function show_active_departments(){
             $fetch = "SELECT * FROM departments WHERE is_active = 1 ORDER BY name";
             $prep = $this->pdo->prepare($fetch);
@@ -92,11 +85,6 @@
             return $prep->fetchAll();
         }
 
-        // Complaints
-
-        // Saves the complaint, its reference number, and its first status
-        // record. The transaction makes sure all three are saved, or none.
-        // Returns the id of the new complaint.
         public function insert_complaint($citizen_id, $category_id, $subject, $description, $purok, $street, $landmark){
             $insert = "INSERT INTO complaints(citizen_id, category_id, subject, description, purok, street, landmark)
                     VALUES(:citizen_id, :category_id, :subject, :description, :purok, :street, :landmark)";
@@ -120,10 +108,8 @@
                     ":landmark"    => $landmark,
                 ]);
 
-                // The id of the complaint that was just inserted.
                 $complaint_id = $this->pdo->lastInsertId();
 
-                // Example: CMP-2026-000015
                 $reference_no = "CMP-" . date("Y") . "-" . str_pad($complaint_id, 6, "0", STR_PAD_LEFT);
 
                 $prep = $this->pdo->prepare($update);
@@ -146,8 +132,6 @@
             }
         }
 
-        // Lists one citizen's complaints. $search may be "" (all)
-        // or part of a reference number.
         public function show_citizen_complaints($citizen_id, $search){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
                         complaints.purok, complaints.created_at, complaint_categories.name AS category_name
@@ -163,7 +147,6 @@
             return $prep->fetchAll();
         }
 
-        // One complaint, only if it belongs to the given citizen.
         public function show_citizen_complaint($id, $citizen_id){
             $fetch = "SELECT complaints.*, complaint_categories.name AS category_name, departments.name AS department_name
                     FROM complaints
@@ -178,8 +161,6 @@
             return $prep->fetchAll();
         }
 
-        // Status updates of a complaint. Internal notes are not selected,
-        // so they can never be shown to the citizen by mistake.
         public function show_history($complaint_id){
             $fetch = "SELECT new_status, public_remarks, created_at
                     FROM complaint_status_history
@@ -191,8 +172,6 @@
             ]);
             return $prep->fetchAll();
         }
-
-        // Photo evidence
 
         public function insert_evidence($complaint_id, $uploaded_by, $stored_name, $original_name, $mime_type, $file_size){
             $insert = "INSERT INTO complaint_evidence(complaint_id, uploaded_by, stored_name, original_name, mime_type, file_size)
@@ -217,8 +196,6 @@
             return $prep->fetchAll();
         }
 
-        // One photo together with the complaint's owner, department,
-        // and assigned personnel (used to check who may see it).
         public function show_evidence_file($id){
             $fetch = "SELECT complaint_evidence.*, complaints.citizen_id,
                         complaints.department_id, complaints.assigned_personnel_id
@@ -232,9 +209,6 @@
             return $prep->fetchAll();
         }
 
-        // Module 3: Department Assignment
-
-        // All complaints, for the administrators. Newest first.
         public function show_complaints(){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
@@ -251,7 +225,6 @@
             return $prep->fetchAll();
         }
 
-        // Complaints sent to one department, for the Department Head.
         public function show_department_complaints($department_id){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
@@ -271,7 +244,6 @@
             return $prep->fetchAll();
         }
 
-        // Complaints given to one staff member, for Government Personnel.
         public function show_personnel_complaints($personnel_id){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
@@ -291,9 +263,6 @@
             return $prep->fetchAll();
         }
 
-        // One complaint with everything the staff need to see.
-        // The users table is joined twice (the citizen and the assigned
-        // personnel), so each join is given its own name.
         public function show_complaint($id){
             $fetch = "SELECT complaints.*, complaint_categories.name AS category_name,
                         complaint_categories.default_department_id, departments.name AS department_name,
@@ -313,9 +282,6 @@
             return $prep->fetchAll();
         }
 
-        // Which staff account may open a complaint:
-        // administrators can open all, a Department Head only those of
-        // their department, and Personnel only those assigned to them.
         public function can_view_complaint($complaint_department_id, $complaint_personnel_id, $role, $user_id, $user_department_id){
             if($role === "system_admin" || $role === "lgu_admin"){
                 return true;
@@ -332,7 +298,6 @@
             return false;
         }
 
-        // Active personnel of one department (for the assignment list).
         public function show_department_personnel($department_id){
             $fetch = "SELECT id, first_name, last_name, position FROM users
                     WHERE role = 'personnel' AND account_status = 'Active' AND department_id = :department_id
@@ -344,7 +309,6 @@
             return $prep->fetchAll();
         }
 
-        // One active personnel account, only if it belongs to the department.
         public function show_department_person($personnel_id, $department_id){
             $fetch = "SELECT id, first_name, last_name FROM users
                     WHERE id = :id AND role = 'personnel' AND account_status = 'Active' AND department_id = :department_id";
@@ -356,14 +320,10 @@
             return $prep->fetchAll();
         }
 
-        // Assigns a complaint to a department. It changes the complaint and
-        // adds a row to the assignment history, so it uses a transaction.
-        // The assigned personnel is removed because the department changed.
         public function assign_department($department_id, $priority, $deadline_at, $remarks, $assigned_by, $id){
             $update = "UPDATE complaints SET department_id = :department_id, assigned_personnel_id = NULL,
                     priority = :priority, deadline_at = :deadline_at WHERE id = :id";
 
-            // The first action by staff is saved once, for the response time.
             $update_response = "UPDATE complaints SET first_response_at = NOW()
                     WHERE id = :id AND first_response_at IS NULL";
 
@@ -404,7 +364,6 @@
             }
         }
 
-        // Assigns a complaint to a staff member of its department.
         public function assign_personnel($personnel_id, $priority, $deadline_at, $remarks, $assigned_by, $department_id, $id){
             $update = "UPDATE complaints SET assigned_personnel_id = :personnel_id,
                     priority = :priority, deadline_at = :deadline_at WHERE id = :id";
@@ -442,7 +401,6 @@
             }
         }
 
-        // Every assignment of a complaint, newest first.
         public function show_assignments($complaint_id){
             $fetch = "SELECT complaint_assignments.*, departments.name AS department_name,
                         personnel.first_name AS personnel_first_name, personnel.last_name AS personnel_last_name,
@@ -458,5 +416,15 @@
                 ":complaint_id" => $complaint_id,
             ]);
             return $prep->fetchAll();
+        }
+
+        public function update_location($latitude, $longitude, $id){
+            $update = "UPDATE complaints SET latitude = :latitude, longitude = :longitude WHERE id = :id";
+            $prep = $this->pdo->prepare($update);
+            return $prep->execute([
+                ":latitude"  => $latitude,
+                ":longitude" => $longitude,
+                ":id"        => $id,
+            ]);
         }
     }

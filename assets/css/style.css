@@ -2951,3 +2951,139 @@ body {
         transform: none;
     }
 }
+
+.map-pick {
+    height: 26rem;
+    margin: 0.667rem 0 0.556rem;
+    border: 2px solid var(--line);
+    border-radius: 3px;
+    background: #dfe8e2;
+}
+
+.map-tools {
+    margin-bottom: 0.556rem;
+}
+
+.map-note {
+    margin: 0;
+    padding: 0.667rem 0.889rem;
+    border: 2px solid var(--line);
+    border-radius: 3px;
+    background: var(--info-light);
+    color: var(--deep);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.map-note.done {
+    border-color: var(--success);
+    background: var(--success-light);
+    color: var(--success);
+}
+
+.map-note.warn {
+    border-color: var(--warning);
+    background: var(--warning-light);
+    color: var(--warning);
+}
+
+.leaflet-container {
+    font: inherit;
+    font-size: 0.8rem;
+}
+
+.leaflet-touch .leaflet-bar a,
+.leaflet-bar a {
+    width: 2.6rem;
+    height: 2.6rem;
+    line-height: 2.5rem;
+    border-bottom: 2px solid var(--line);
+    color: var(--deep);
+    font-size: 1.7rem;
+    font-weight: 700;
+}
+
+.leaflet-bar a:hover {
+    background: var(--success-light);
+    color: var(--deep);
+}
+
+.leaflet-bar {
+    border: 2px solid var(--green);
+    border-radius: 3px;
+}
+
+.leaflet-control-attribution {
+    font-size: 0.7rem;
+}
+
+@media (max-width: 640px) {
+    .map-pick {
+        height: 20rem;
+    }
+}
+
+.drop-zone {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.444rem;
+    min-height: 8rem;
+    margin: 0.333rem 0 0.556rem;
+    padding: 1.333rem;
+    border: 3px dashed var(--green);
+    border-radius: 3px;
+    background: var(--info-light);
+    text-align: center;
+    cursor: pointer;
+}
+
+.drop-zone:hover,
+.drop-zone.dragging {
+    background: var(--success-light);
+    border-color: var(--success);
+}
+
+.drop-main {
+    color: var(--deep);
+    font-size: 1.1rem;
+    font-weight: 700;
+}
+
+.drop-sub {
+    color: var(--muted);
+    font-size: 0.85rem;
+    font-weight: 400;
+}
+
+.photo-names {
+    margin: 0 0 0.333rem;
+    padding: 0.556rem 0.778rem;
+    border: 2px solid var(--line);
+    border-radius: 3px;
+    background: var(--white);
+    color: var(--muted);
+    font-size: 0.9rem;
+    overflow-wrap: anywhere;
+}
+
+.photo-names.done {
+    border-color: var(--success);
+    background: var(--success-light);
+    color: var(--success);
+    font-weight: 700;
+}
+
+.photo-names.warn {
+    border-color: var(--warning);
+    background: var(--warning-light);
+    color: var(--warning);
+    font-weight: 700;
+}
+
+.sr-only:focus + .drop-zone,
+.drop-zone:focus-within {
+    outline: 3px solid var(--yellow);
+    outline-offset: 2px;
+}
