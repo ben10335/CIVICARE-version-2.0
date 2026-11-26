@@ -1,11 +1,4 @@
 <?php
-    // Shared top part of every page: <head>, header bar, menu, and message box.
-    //
-    // A page can set these before including this file:
-    //     $page_title    text for the browser tab
-    //     $message       text for the message box
-    //     $message_type  "success", "error", or "info"
-
     if(!isset($auth)){
         $auth = new Auth($pdo);
     }
@@ -27,7 +20,6 @@
         $message_type = "error";
     }
 
-    // Messages used by many pages (from ?msg= in the address).
     $common_messages = [
         "access_denied"  => ["You do not have permission to open that page.", "error"],
         "login_required" => ["Please log in to continue.", "info"],
@@ -42,9 +34,6 @@
         $message_type = $common_messages[$_GET["msg"]][1];
     }
 
-    // Menu links for each kind of user. Links are added as modules are built.
-    // Each link is: label, page, icon.
-    // $nav_groups are the drop-down parts of the menu: group name => its links.
     $nav_groups = [];
 
     if($current_user === null){
@@ -59,6 +48,7 @@
             ["Home", "citizen/dashboard.php", "home"],
             ["Submit a complaint", "citizen/submit_complaint.php", "file"],
             ["My complaints", "citizen/complaints.php", "file"],
+            ["Rate a complaint", "citizen/feedback.php", "file"],
             ["Announcements", "announcements.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
@@ -66,6 +56,7 @@
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
+            ["Feedback", "staff/feedback.php", "file"],
         ];
         $nav_groups = [
             "People" => [
@@ -83,13 +74,15 @@
             "Setup" => [
                 ["Departments", "staff/departments.php"],
                 ["Complaint categories", "staff/categories.php"],
+                ["System settings", "staff/settings.php"],
+                ["Activity log", "staff/activity_logs.php"],
             ],
         ];
     }else{
-        // Department heads and personnel
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
+            ["Feedback", "staff/feedback.php", "file"],
             ["Announcements", "announcements.php", "file"],
         ];
     }
@@ -103,15 +96,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($page_title . " | " . $system_name);?></title>
     <?php
-        // The number after the file name changes whenever the
-        // stylesheet is saved, so the browser fetches the new one
-        // instead of showing an old copy from its cache.
         $style_path = __DIR__ . "/../assets/css/style.css";
         $style_version = file_exists($style_path) ? filemtime($style_path) : "1";
     ?>
-    <!-- Nunito: a rounded, plain-reading face. If it cannot be
-         fetched the stylesheet falls back to the system font, so the
-         pages still read correctly with no internet. -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
@@ -121,20 +108,15 @@
 <body>
 
     <?php
-        // Text size and contrast control, on every page (Member 5).
         require_once __DIR__ . "/accessibility.php";
     ?>
 
     <?php
-        // The question box used by every create, change, and delete.
         require_once __DIR__ . "/confirm.php";
     ?>
 
-    <!-- Menu button for phones: the checkbox opens and closes the side menu without JavaScript -->
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open or close the menu">
 
-    <!-- Narrows the menu to icons only on computers. A checkbox again,
-         so the menu still needs no JavaScript. -->
     <input type="checkbox" id="nav-collapse" class="nav-collapse" aria-label="Narrow or widen the menu">
 
     <header class="mobile-header">
@@ -200,7 +182,6 @@
                 }
 
                 foreach($nav_groups as $group_name => $group_links){
-                    // The group that holds the current page starts open.
                     $group_open = false;
 
                     foreach($group_links as $link){
@@ -253,12 +234,9 @@
             if($current_user !== null){
         ?>
             <?php
-                // Two initials stand in for a photograph.
                 $initials = mb_strtoupper(mb_substr($current_user["first_name"], 0, 1)
                                         . mb_substr($current_user["last_name"], 0, 1));
 
-                // Older accounts may not carry an email, so fall back
-                // to the name of the role.
                 $under_name = $current_user["email"] ?? $auth->role_label($current_user["role"]);
             ?>
 
