@@ -9,6 +9,18 @@
     $message = "";
     $message_type = "error";
 
+    // Complaint categories are what the barangay offers residents to
+    // choose from, so they are barangay work. The System Administrator
+    // is refused the whole page, and the attempt is written to the
+    // activity log.
+    $policy = new RolePolicy($pdo);
+
+    $actor = $auth->user();
+
+    if(!$policy->can_manage_categories($actor["role"])){
+        $policy->block($actor["id"], "staff/categories.php");
+    }
+
     // The page shows one thing at a time: the list, the "add" form
     // (?add=1 in the address), or the "edit" form (?id=... in the address).
     $show_add = isset($_GET["add"]);

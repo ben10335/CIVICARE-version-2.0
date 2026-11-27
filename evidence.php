@@ -9,7 +9,18 @@
     $auth->require_login();
 
     $complaints = new Complaints($pdo);
+    $policy = new RolePolicy($pdo);
     $user = $auth->user();
+
+    // Photos belong to the complaint, so whoever may not open the
+    // complaint may not open its photos either. This is checked before
+    // the file name is even looked up.
+    if($user["role"] !== "citizen" && !$policy->can_view_evidence($user["role"])){
+        (new ActivityLogs($pdo))->insert_data($user["id"], "access_denied", "complaint_evidence", null, "Not allowed: evidence.php");
+        http_response_code(403);
+        echo "You are not allowed to view this photo.";
+        exit();
+    }
 
     $id = $_GET["id"] ?? "";
 

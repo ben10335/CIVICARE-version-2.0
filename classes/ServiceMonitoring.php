@@ -317,6 +317,143 @@
             return $statement->fetchAll();
         }
 
+        // =============================================================
+        // UNRESOLVED, COUNTED INSTEAD OF LISTED
+        //
+        // The same complaints as show_unresolved, but counted by group.
+        // Nothing here names a resident, repeats what they wrote, or
+        // says where they live, so the System Administrator can watch
+        // the backlog without reading anybody's complaint.
+        // =============================================================
+
+        public function unresolved_by_department($department_id = "", $overdue_only = false, $min_days = ""){
+
+            $sql = "SELECT
+                        COALESCE(d.name, 'Not assigned yet') AS name,
+                        COUNT(*) AS total,
+
+                        SUM(c.deadline_at IS NOT NULL AND c.deadline_at < NOW())
+                            AS overdue,
+
+                        SUM(c.first_response_at IS NULL) AS no_response_yet,
+
+                        ROUND(AVG(TIMESTAMPDIFF(HOUR, c.created_at, NOW())), 0)
+                            AS avg_waiting_hours
+
+                    FROM complaints c
+                    LEFT JOIN departments d ON d.id = c.department_id
+                    WHERE c.status IN ('Pending', 'Under Investigation', 'Action Taken')";
+
+            $values = [];
+
+            if($department_id !== ""){
+                $sql = $sql . " AND c.department_id = ?";
+                $values[] = $department_id;
+            }
+
+            if($overdue_only){
+                $sql = $sql . " AND c.deadline_at IS NOT NULL AND c.deadline_at < NOW()";
+            }
+
+            if($min_days !== ""){
+                $sql = $sql . " AND c.created_at <= DATE_SUB(NOW(), INTERVAL ? DAY)";
+                $values[] = (int) $min_days;
+            }
+
+            $sql = $sql . " GROUP BY name ORDER BY total DESC, name ASC";
+
+            $statement = $this->pdo->prepare($sql);
+            $statement->execute($values);
+
+            return $statement->fetchAll();
+        }
+
+        public function unresolved_by_category($department_id = "", $overdue_only = false, $min_days = ""){
+
+            $sql = "SELECT
+                        COALESCE(cat.name, 'No category') AS name,
+                        COUNT(*) AS total,
+
+                        SUM(c.deadline_at IS NOT NULL AND c.deadline_at < NOW())
+                            AS overdue,
+
+                        ROUND(AVG(TIMESTAMPDIFF(HOUR, c.created_at, NOW())), 0)
+                            AS avg_waiting_hours
+
+                    FROM complaints c
+                    LEFT JOIN complaint_categories cat ON cat.id = c.category_id
+                    WHERE c.status IN ('Pending', 'Under Investigation', 'Action Taken')";
+
+            $values = [];
+
+            if($department_id !== ""){
+                $sql = $sql . " AND c.department_id = ?";
+                $values[] = $department_id;
+            }
+
+            if($overdue_only){
+                $sql = $sql . " AND c.deadline_at IS NOT NULL AND c.deadline_at < NOW()";
+            }
+
+            if($min_days !== ""){
+                $sql = $sql . " AND c.created_at <= DATE_SUB(NOW(), INTERVAL ? DAY)";
+                $values[] = (int) $min_days;
+            }
+
+            $sql = $sql . " GROUP BY name ORDER BY total DESC, name ASC";
+
+            $statement = $this->pdo->prepare($sql);
+            $statement->execute($values);
+
+            return $statement->fetchAll();
+        }
+
+        // How long the open complaints have been waiting, in bands.
+        public function unresolved_by_waiting($department_id = "", $overdue_only = false, $min_days = ""){
+
+            $sql = "SELECT
+                        CASE
+                            WHEN TIMESTAMPDIFF(DAY, c.created_at, NOW()) < 3  THEN 'Under 3 days'
+                            WHEN TIMESTAMPDIFF(DAY, c.created_at, NOW()) < 7  THEN '3 to 6 days'
+                            WHEN TIMESTAMPDIFF(DAY, c.created_at, NOW()) < 14 THEN '1 to 2 weeks'
+                            WHEN TIMESTAMPDIFF(DAY, c.created_at, NOW()) < 30 THEN '2 to 4 weeks'
+                            ELSE 'Over a month'
+                        END AS name,
+
+                        MIN(TIMESTAMPDIFF(DAY, c.created_at, NOW())) AS sort_days,
+
+                        COUNT(*) AS total,
+
+                        SUM(c.deadline_at IS NOT NULL AND c.deadline_at < NOW())
+                            AS overdue
+
+                    FROM complaints c
+                    WHERE c.status IN ('Pending', 'Under Investigation', 'Action Taken')";
+
+            $values = [];
+
+            if($department_id !== ""){
+                $sql = $sql . " AND c.department_id = ?";
+                $values[] = $department_id;
+            }
+
+            if($overdue_only){
+                $sql = $sql . " AND c.deadline_at IS NOT NULL AND c.deadline_at < NOW()";
+            }
+
+            if($min_days !== ""){
+                $sql = $sql . " AND c.created_at <= DATE_SUB(NOW(), INTERVAL ? DAY)";
+                $values[] = (int) $min_days;
+            }
+
+            $sql = $sql . " GROUP BY name ORDER BY sort_days ASC";
+
+            $statement = $this->pdo->prepare($sql);
+            $statement->execute($values);
+
+            return $statement->fetchAll();
+        }
+
         // Counts for the cards on the unresolved page.
         public function unresolved_summary($department_id = ""){
 

@@ -283,7 +283,11 @@
         }
 
         public function can_view_complaint($complaint_department_id, $complaint_personnel_id, $role, $user_id, $user_department_id){
-            if($role === "system_admin" || $role === "lgu_admin"){
+            // The LGU Administrator runs the barangay side and sees every
+            // complaint. The System Administrator is left out on purpose:
+            // the account keeps the system running and does not need the
+            // residents' private reports or their photos.
+            if($role === "lgu_admin"){
                 return true;
             }
 

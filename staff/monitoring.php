@@ -10,6 +10,18 @@
     $message = "";
     $message_type = "error";
 
+    // Barangay work, counts and averages included. The System
+    // Administrator is refused the whole page, before a single figure is
+    // read from the database, and the attempt is written to the
+    // activity log. Hiding the menu link is not enough on its own.
+    $policy = new RolePolicy($pdo);
+
+    $user = $auth->user();
+
+    if(!$policy->can_view_reports($user["role"])){
+        $policy->block($user["id"], "staff/monitoring.php");
+    }
+
     $department_id = trim($_GET["department_id"] ?? "");
     $status        = trim($_GET["status"] ?? "");
     $date_from     = trim($_GET["date_from"] ?? "");

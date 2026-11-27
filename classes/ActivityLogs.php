@@ -65,6 +65,119 @@
             return $prep->fetchAll();
         }
 
+        // =============================================================
+        // FILTER GROUPS
+        //
+        // The System Administrator asks the log questions like "show me
+        // the failed sign-ins" or "show me the account changes", so the
+        // actions are grouped. Every group is a fixed list written in
+        // this class, never something taken from the address bar, and
+        // every action in it is one the system already writes.
+        // =============================================================
+
+        public function log_groups(){
+            return [
+                "logins"        => ["login"],
+                "failed_logins" => ["login_failed", "login_blocked"],
+                "logouts"       => ["logout", "session_timeout", "forced_logout"],
+                "accounts"      => ["staff_created", "citizen_registered", "account_status_changed", "password_reset"],
+                "settings"      => ["setting_updated"],
+                "security"      => ["login_failed", "login_blocked", "forced_logout", "access_denied"],
+            ];
+        }
+
+        // The newest 100 records of one group. An unknown group name
+        // returns nothing rather than everything, so a mistyped address
+        // can never widen what is shown.
+        public function show_logs_by_group($group){
+            $groups = $this->log_groups();
+
+            if(!isset($groups[$group])){
+                return [];
+            }
+
+            $marks = [];
+            $values = [];
+            $number = 0;
+
+            foreach($groups[$group] as $action){
+                $number = $number + 1;
+                $marks[] = ":action" . $number;
+                $values[":action" . $number] = $action;
+            }
+
+            $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
+                    FROM activity_logs
+                    LEFT JOIN users ON users.id = activity_logs.user_id
+                    WHERE activity_logs.action IN (" . implode(", ", $marks) . ")
+                    ORDER BY activity_logs.id DESC
+                    LIMIT 100";
+
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute($values);
+
+            return $prep->fetchAll();
+        }
+
+        // How many records each group holds, for the filter buttons. A
+        // button is only worth showing when there is something behind
+        // it, so the page checks this first.
+        public function show_group_counts(){
+            $totals = [];
+
+            foreach($this->show_actions() as $row){
+                $totals[$row["action"]] = (int) $row["total"];
+            }
+
+            $counts = [];
+
+            foreach($this->log_groups() as $group => $actions){
+                $counts[$group] = 0;
+
+                foreach($actions as $action){
+                    if(isset($totals[$action])){
+                        $counts[$group] = $counts[$group] + $totals[$action];
+                    }
+                }
+            }
+
+            return $counts;
+        }
+
+        // How many times one action happened in the last so many days.
+        // Used for the failed sign-in card on the dashboard, which has
+        // to say which period it is counting.
+        public function count_recent($action, $days){
+            $fetch = "SELECT COUNT(*) AS total
+                    FROM activity_logs
+                    WHERE action = :action
+                    AND created_at >= DATE_SUB(NOW(), INTERVAL :days DAY)";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute([
+                ":action" => $action,
+                ":days"   => (int) $days,
+            ]);
+            return $prep->fetchAll();
+        }
+
+        // The newest records of several actions at once, for the
+        // "recent security and account activity" card on the dashboard.
+        public function show_recent_security($limit = 8){
+            $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
+                    FROM activity_logs
+                    LEFT JOIN users ON users.id = activity_logs.user_id
+                    WHERE activity_logs.action IN
+                        ('login', 'login_failed', 'login_blocked', 'logout', 'session_timeout',
+                         'forced_logout', 'staff_created', 'citizen_registered',
+                         'account_status_changed', 'password_reset', 'setting_updated', 'access_denied')
+                    ORDER BY activity_logs.id DESC
+                    LIMIT :row_limit";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->bindValue(":row_limit", (int) $limit, PDO::PARAM_INT);
+            $prep->execute();
+            return $prep->fetchAll();
+        }
+
         // How many records there are in all.
         public function show_total(){
             $fetch = "SELECT COUNT(*) AS total FROM activity_logs";

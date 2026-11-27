@@ -52,7 +52,32 @@
             ["Announcements", "announcements.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
-    }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
+    }elseif($current_user["role"] === "system_admin"){
+        // The System Administrator looks after the system and its
+        // accounts. Barangay work - complaints, feedback, monitoring,
+        // reports, satisfaction, announcements, departments, and
+        // categories - is not offered here, and the pages themselves
+        // refuse this role as well, so the address bar cannot be used
+        // to get around this menu.
+        // Log out stays where it has always been, in the user box at
+        // the bottom of this menu.
+        $nav_links = [
+            ["Home", "staff/dashboard.php", "home"],
+        ];
+        $nav_groups = [
+            "People" => [
+                ["Resident Accounts", "staff/citizens.php"],
+                ["Staff Accounts", "staff/accounts.php"],
+            ],
+            "Setup" => [
+                ["System Settings", "staff/settings.php"],
+                ["Activity Log", "staff/activity_logs.php"],
+            ],
+            "Account" => [
+                ["My Account", "staff/my_account.php"],
+            ],
+        ];
+    }elseif($current_user["role"] === "lgu_admin"){
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
@@ -201,6 +226,10 @@
                                 }elseif($group_name === "Monitor service"){
                             ?>
                                 <path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>
+                            <?php
+                                }elseif($group_name === "Account"){
+                            ?>
+                                <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
                             <?php
                                 }else{
                             ?>

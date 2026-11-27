@@ -11,6 +11,16 @@
 
     $user = $auth->user();
 
+    // Complaint records carry the resident's words, their purok, and
+    // their photos. The System Administrator does not need them to keep
+    // the system running, so the page is refused here and not merely
+    // hidden from the menu.
+    $policy = new RolePolicy($pdo);
+
+    if(!$policy->can_view_complaint_records($user["role"])){
+        $policy->block($user["id"], "staff/complaints.php");
+    }
+
     if(isset($_GET["msg"]) && $_GET["msg"] === "not_found"){
         $message = "Complaint not found, or you are not allowed to open it.";
     }

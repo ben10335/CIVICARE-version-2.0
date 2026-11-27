@@ -11,6 +11,15 @@
 
     $actor = $auth->user();
 
+    // Announcements are barangay work: what the barangay tells the
+    // residents. The System Administrator is refused here, so the page
+    // cannot be reached by typing the address either.
+    $policy = new RolePolicy($pdo);
+
+    if(!$policy->can_manage_announcements($actor["role"])){
+        $policy->block($actor["id"], "staff/announcements.php");
+    }
+
     $announcements = new Announcements($pdo);
     $message = "";
     $message_type = "error";

@@ -16,6 +16,16 @@
 
     $user = $auth->user();
 
+    // One complaint shows the resident's name, contact number, exact
+    // place, description, and photos. That is the private part of the
+    // system, so the System Administrator is refused here, before the
+    // complaint is even read from the database.
+    $policy = new RolePolicy($pdo);
+
+    if(!$policy->can_view_complaint_records($user["role"])){
+        $policy->block($user["id"], "staff/view_complaint.php");
+    }
+
     $priorities = ["Low", "Medium", "High", "Urgent"];
 
     $closed_statuses = ["Resolved", "Rejected"];

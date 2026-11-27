@@ -430,6 +430,68 @@ class MemberAccounts
         return $stmt->fetchAll();
     }
 
+    // Resident accounts for the System Administrator.
+    //
+    // Only the columns needed to look after an account are read. The
+    // contact number, the birthdate, and the address stay in the
+    // database, so they cannot leak through the page, the HTML source,
+    // or a download.
+    public function listCitizenAccounts(
+        string $status = '',
+        string $search = ''
+    ): array {
+        $sql = "SELECT
+                    u.id,
+                    u.first_name,
+                    u.last_name,
+                    u.email,
+                    u.account_status,
+                    u.last_login_at,
+                    c.verification_status,
+                    c.created_at
+                FROM users u
+                JOIN citizen_profiles c
+                    ON c.user_id = u.id
+                WHERE u.role='citizen'";
+
+        $params = [];
+
+        if (
+            in_array(
+                $status,
+                ['Pending', 'Verified', 'Rejected'],
+                true
+            )
+        ) {
+            $sql .= ' AND c.verification_status=?';
+            $params[] = $status;
+        }
+
+        if ($search !== '') {
+            $sql .= ' AND (
+                u.first_name LIKE ?
+                OR u.last_name LIKE ?
+                OR u.email LIKE ?
+            )';
+
+            $query = '%' . $search . '%';
+
+            array_push(
+                $params,
+                $query,
+                $query,
+                $query
+            );
+        }
+
+        $sql .= ' ORDER BY c.created_at DESC LIMIT 200';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
     // Verify or reject a citizen account
     public function verify(
         int $id,
@@ -509,9 +571,17 @@ class MemberAccounts
     // STAFF ACCOUNT MANAGEMENT
     // ==========================================
 
-    // Get staff and administrator accounts
-    public function listStaff(): array
-    {
+    // Get staff and administrator accounts.
+    //
+    // The filters are optional, so a call with no arguments behaves
+    // exactly as it did before. The created and last-login columns were
+    // added for the account-management screen; no column was removed.
+    public function listStaff(
+        string $role = '',
+        string $department = '',
+        string $status = '',
+        string $search = ''
+    ): array {
         $sql = "SELECT
                     u.id,
                     u.first_name,
@@ -520,15 +590,136 @@ class MemberAccounts
                     u.role,
                     u.account_status,
                     u.department_id,
+                    u.created_at,
+                    u.last_login_at,
                     d.name AS department_name
                 FROM users u
                 LEFT JOIN departments d
                     ON u.department_id = d.id
-                WHERE u.role <> 'citizen'
-                ORDER BY u.created_at DESC
-                LIMIT 200";
+                WHERE u.role <> 'citizen'";
 
-        return $this->pdo->query($sql)->fetchAll();
+        $params = [];
+
+        if (
+            in_array(
+                $role,
+                ['system_admin', 'lgu_admin', 'dept_head', 'personnel'],
+                true
+            )
+        ) {
+            $sql .= ' AND u.role=?';
+            $params[] = $role;
+        }
+
+        if ($department !== '' && ctype_digit($department)) {
+            $sql .= ' AND u.department_id=?';
+            $params[] = (int) $department;
+        }
+
+        if (in_array($status, ['Active', 'Inactive'], true)) {
+            $sql .= ' AND u.account_status=?';
+            $params[] = $status;
+        }
+
+        if ($search !== '') {
+            $sql .= ' AND (
+                u.first_name LIKE ?
+                OR u.last_name LIKE ?
+                OR u.email LIKE ?
+            )';
+
+            $query = '%' . $search . '%';
+
+            array_push(
+                $params,
+                $query,
+                $query,
+                $query
+            );
+        }
+
+        $sql .= ' ORDER BY u.created_at DESC LIMIT 200';
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll();
+    }
+
+    // ==========================================
+    // PASSWORD RESET
+    // ==========================================
+
+    // Replace one account's password with a new one.
+    //
+    // Only the hash is written. The password itself is never stored,
+    // never logged, and never read back from the database.
+    //
+    // The refusals below are the safeguard against a System
+    // Administrator giving itself a way into barangay operations: an
+    // LGU Administrator account and another System Administrator
+    // account cannot be reset from here at all.
+    public function resetPassword(
+        int $id,
+        string $password,
+        string $actorRole
+    ): string {
+        if ($actorRole !== 'system_admin') {
+            throw new InvalidArgumentException(
+                'You cannot reset passwords.'
+            );
+        }
+
+        // Same length rule as account creation.
+        if (
+            strlen($password) < 10 ||
+            strlen($password) > 72
+        ) {
+            throw new InvalidArgumentException(
+                'Password must have 10 to 72 characters.'
+            );
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT role
+             FROM users
+             WHERE id=?'
+        );
+
+        $stmt->execute([$id]);
+
+        $role = $stmt->fetchColumn();
+
+        if ($role === false) {
+            throw new InvalidArgumentException(
+                'That account was not found.'
+            );
+        }
+
+        if (
+            !in_array(
+                $role,
+                ['citizen', 'dept_head', 'personnel'],
+                true
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'You cannot reset the password of this account.'
+            );
+        }
+
+        $stmt = $this->pdo->prepare(
+            'UPDATE users
+             SET password_hash=?
+             WHERE id=?'
+        );
+
+        $stmt->execute([
+            password_hash($password, PASSWORD_DEFAULT),
+            $id
+        ]);
+
+        return $role;
     }
 
     // Create LGU Administrator, Department Head,

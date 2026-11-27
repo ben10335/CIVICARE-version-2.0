@@ -9,6 +9,27 @@ $auth->require_role(['system_admin', 'lgu_admin']);
 
 $accounts = new MemberAccounts($pdo);
 
+$policy = new RolePolicy($pdo);
+
+$actor = $auth->user();
+
+// Verification is a barangay decision: somebody checks the resident
+// against the barangay records. The System Administrator only keeps the
+// accounts working, so that role sees the page with the names and email
+// addresses masked and without the Verify and Reject buttons.
+$can_verify = $policy->can_verify_citizens($actor['role']);
+
+$mask_details = !$policy->can_view_citizen_details($actor['role']);
+
+// The System Administrator may give a locked-out resident a new
+// password. The password is made by the system, shown once on this
+// page, and never stored in readable form or written to the log.
+$can_reset = $policy->can_reset_password($actor['role'], 'citizen');
+
+// Holds the one-time password after a reset, so it can be read off the
+// screen and passed to the resident.
+$new_password = '';
+
 $message = '';
 $message_type = 'error';
 
@@ -30,15 +51,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'verify') {
 
+            // Checked on the server, so a hand-made POST cannot slip a
+            // verification decision past the hidden buttons.
+            if (!$can_verify) {
+                $policy->block($actor['id'], 'resident verification');
+            }
+
             $accounts->verify(
                 $id,
-                (int) $auth->user()['id'],
+                (int) $actor['id'],
                 $_POST['status'] ?? '',
                 trim($_POST['remarks'] ?? '')
             );
 
             (new ActivityLogs($pdo))->insert_data(
-                $auth->user()['id'],
+                $actor['id'],
                 'citizen_verification',
                 'users',
                 $id,
@@ -48,12 +75,52 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
+        elseif ($action === 'reset') {
+
+            if (!$can_reset) {
+                $policy->block($actor['id'], 'resident password reset');
+            }
+
+            $new_password = $policy->make_temp_password();
+
+            $accounts->resetPassword(
+                $id,
+                $new_password,
+                $actor['role']
+            );
+
+            // The record says whose password was reset and by whom. It
+            // never holds the password or the hash.
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'password_reset',
+                'users',
+                $id,
+                'Reset the password of resident account ' . $id
+            );
+
+            $message = 'A new password was made. Copy it now: it is shown only this once.';
+            $message_type = 'success';
+
+        }
+
         elseif ($action === 'toggle') {
 
             $accounts->toggleUser(
                 $id,
-                (int) $auth->user()['id'],
-                $auth->user()['role']
+                (int) $actor['id'],
+                $actor['role']
+            );
+
+            // Turning an account on or off is account administration, so
+            // it is written to the activity log with the account number
+            // only, never with a name or a password.
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'account_status_changed',
+                'users',
+                $id,
+                'Resident account turned on or off'
             );
 
         }
@@ -64,8 +131,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
         }
 
-        $message = 'Changes saved.';
-        $message_type = 'success';
+        if ($message === '') {
+            $message = 'Changes saved.';
+            $message_type = 'success';
+        }
 
     } catch (Throwable $e) {
 
@@ -76,21 +145,48 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 $status = trim($_GET['status'] ?? '');
 $search = trim($_GET['search'] ?? '');
 
-$rows = $accounts->listCitizens($status, $search);
+// The System Administrator reads a shorter row: no contact number, no
+// address, no birthdate. Those columns are never fetched.
+if ($mask_details) {
+    $rows = $accounts->listCitizenAccounts($status, $search);
+} else {
+    $rows = $accounts->listCitizens($status, $search);
+}
 
-$page_title = 'Citizen Accounts';
+$page_title = $can_verify ? 'Citizen Accounts' : 'Resident Accounts';
 
 require '../includes/header.php';
 
 ?>
 
-<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
+<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to <?= $can_verify ? 'Home' : 'Dashboard' ?></a>
 
 <div class="page-intro">
-    <p class="eyebrow">Manage records</p>
+    <p class="eyebrow"><?= $can_verify ? 'Manage records' : 'Account management' ?></p>
     <h1>Resident accounts</h1>
-    <p>Review and verify resident account requests.</p>
+    <p>
+        <?php if ($can_verify): ?>
+            Review and verify resident account requests.
+        <?php else: ?>
+            Turn resident accounts on or off. Names and email addresses are
+            hidden, and verifying a resident is done by the LGU Administrator.
+        <?php endif; ?>
+    </p>
 </div>
+
+<?php if ($new_password !== ''): ?>
+
+    <section class="card">
+        <h2>The new password</h2>
+        <p>
+            Give this to the resident yourself, and tell them to change it
+            after they log in. It is shown only on this screen and is not
+            kept anywhere in readable form.
+        </p>
+        <p><strong style="font-size:1.4em;letter-spacing:.08em"><?= m1h($new_password) ?></strong></p>
+    </section>
+
+<?php endif; ?>
 
 <section class="card">
 
@@ -157,6 +253,12 @@ require '../includes/header.php';
             $is_verified = $citizen['verification_status'] === 'Verified';
             $full_name   = $citizen['first_name'] . ' ' . $citizen['last_name'];
             $dialog_id   = 'reject-' . (int) $citizen['id'];
+
+            // What is printed on the page. For the System Administrator
+            // the masking happens here, on the server, so the real name
+            // is not in the HTML source either.
+            $shown_name  = $mask_details ? $policy->mask_name($full_name) : $full_name;
+            $shown_email = $mask_details ? $policy->mask_email($citizen['email']) : $citizen['email'];
             ?>
 
             <div class="res-row">
@@ -171,7 +273,7 @@ require '../includes/header.php';
                     <div class="res-line">
 
                         <span class="res-name">
-                            <?= m1h($full_name) ?>
+                            <?= m1h($shown_name) ?>
                         </span>
 
                         <span class="status <?= m1h(strtolower($citizen['verification_status'])) ?>">
@@ -181,14 +283,29 @@ require '../includes/header.php';
                     </div>
 
                     <p class="res-email">
-                        <?= m1h($citizen['email']) ?>
+                        <?= m1h($shown_email) ?>
                     </p>
+
+                    <?php if ($mask_details): ?>
+
+                        <p class="res-email muted">
+                            Account no. <?= m1h($citizen['id']) ?>
+                            &middot;
+                            Created <?= m1h(date('M j, Y', strtotime($citizen['created_at']))) ?>
+                            &middot;
+                            Last login:
+                            <?= $citizen['last_login_at'] === null
+                                ? 'Never'
+                                : m1h(date('M j, Y', strtotime($citizen['last_login_at']))) ?>
+                        </p>
+
+                    <?php endif; ?>
 
                 </div>
 
                 <div class="res-actions">
 
-                    <?php if (!$is_verified): ?>
+                    <?php if ($can_verify && !$is_verified): ?>
 
                         <form method="post">
 
@@ -216,6 +333,24 @@ require '../includes/header.php';
 
                     <?php endif; ?>
 
+                    <?php if ($can_reset): ?>
+
+                        <form method="post">
+
+                            <?= $auth->csrf_field() ?>
+
+                            <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
+                            <input type="hidden" name="action" value="reset">
+
+                            <button class="btn"
+                                    data-confirm="Make a new password for this account?"
+                                    data-confirm-note="The old password stops working at once. The new one is shown to you only this once, so write it down before you leave the page."
+                                    data-confirm-yes="Yes, make one">Reset password</button>
+
+                        </form>
+
+                    <?php endif; ?>
+
                     <form method="post">
 
                         <?= $auth->csrf_field() ?>
@@ -225,7 +360,7 @@ require '../includes/header.php';
 
                         <button class="btn res-toggle"
                                 data-confirm="<?= $is_active ? 'Deactivate this account?' : 'Reactivate this account?' ?>"
-                                data-confirm-note="<?= m1h($full_name) ?><?= $is_active
+                                data-confirm-note="<?= m1h($shown_name) ?><?= $is_active
                                     ? ' will not be able to log in until the account is turned back on.'
                                     : ' will be able to log in again.' ?>">
                             <?= $is_active ? 'Deactivate' : 'Reactivate' ?>
@@ -237,7 +372,7 @@ require '../includes/header.php';
 
             </div>
 
-            <?php if (!$is_verified): ?>
+            <?php if ($can_verify && !$is_verified): ?>
 
                 <dialog id="<?= $dialog_id ?>" class="res-dialog">
 

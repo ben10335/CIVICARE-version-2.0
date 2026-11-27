@@ -16,6 +16,13 @@ $accounts = new MemberAccounts($pdo);
 // Get currently logged-in administrator
 $actor = $auth->user();
 
+$policy = new RolePolicy($pdo);
+
+// Holds the one-time password after a reset, so it can be read off the
+// screen and handed to the staff member.
+$new_password = '';
+$new_password_for = '';
+
 // Default notification values
 $message = '';
 $message_type = 'error';
@@ -81,10 +88,60 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $actor['role']
             );
 
+            // Written to the activity log so account creation can be
+            // traced later. The role and the email are enough for that;
+            // the password is never written anywhere but the hash.
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'staff_created',
+                'users',
+                null,
+                'Created a ' . $auth->role_label($values['role']) . ' account for ' . $values['email']
+            );
+
             $message = 'Staff account created.';
 
             // Saved, so go back to the list.
             $show_add = false;
+
+        }
+
+        // ======================================
+        // RESET A STAFF PASSWORD
+        //
+        // Only the System Administrator may do this, and only for a
+        // Department Head or Government Personnel. An LGU Administrator
+        // password cannot be reset here: that would be a way into the
+        // complaints and the residents' records through the front door,
+        // which is what the role separation is meant to prevent.
+        // ======================================
+
+        elseif ($action === 'reset') {
+
+            $reset_id = (int) ($_POST['id'] ?? 0);
+
+            $new_password = $policy->make_temp_password();
+
+            $reset_role = $accounts->resetPassword(
+                $reset_id,
+                $new_password,
+                $actor['role']
+            );
+
+            $new_password_for = $auth->role_label($reset_role);
+
+            // The record says whose password was reset and by whom. It
+            // never holds the password or the hash.
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'password_reset',
+                'users',
+                $reset_id,
+                'Reset the password of staff account ' . $reset_id
+            );
+
+            $message = 'A new password was made. Copy it now: it is shown only this once.';
+            $message_type = 'success';
 
         }
 
@@ -94,10 +151,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         elseif ($action === 'toggle') {
 
+            $toggle_id = (int) ($_POST['id'] ?? 0);
+
             $accounts->toggleUser(
-                (int) ($_POST['id'] ?? 0),
+                $toggle_id,
                 (int) $actor['id'],
                 $actor['role']
+            );
+
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'account_status_changed',
+                'users',
+                $toggle_id,
+                'Staff account turned on or off'
             );
 
             $message = 'Account status updated.';
@@ -112,7 +179,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // Set success notification
-        $message_type = 'success';
+        if ($message_type !== 'success') {
+            $message_type = 'success';
+        }
 
     } catch (Throwable $e) {
 
@@ -131,55 +200,50 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // RETRIEVE STAFF AND DEPARTMENTS
 // ==========================================
 
-// Get existing staff accounts
-$staff = $accounts->listStaff();
-
-// Get active departments
+// Get active departments, used both for the new-account form and for
+// the department filter. This is a list of names and ids only; it does
+// not open department management.
 $departments = $accounts->departments(true);
 
 // ==========================================
 // SEARCH AND FILTER
-// listStaff() takes no arguments, so the narrowing is done here
-// rather than in the query. The list of staff is short, so this
-// costs nothing.
+// The narrowing is done in the query now, so role and department can
+// be filtered as well as status and the search words.
 // ==========================================
 
 $status = trim($_GET['status'] ?? '');
 $search = trim($_GET['search'] ?? '');
+$role_filter = trim($_GET['role_filter'] ?? '');
+$department_filter = trim($_GET['department_filter'] ?? '');
 
 if (!in_array($status, ['Active', 'Inactive'], true)) {
     $status = '';
+}
+
+if (
+    !in_array(
+        $role_filter,
+        ['system_admin', 'lgu_admin', 'dept_head', 'personnel'],
+        true
+    )
+) {
+    $role_filter = '';
+}
+
+if (!ctype_digit($department_filter)) {
+    $department_filter = '';
 }
 
 if (mb_strlen($search) > 100) {
     $search = mb_substr($search, 0, 100);
 }
 
-$shown_staff = [];
-
-foreach ($staff as $staff_member) {
-
-    // Skip anyone whose account status is not the one asked for
-    if ($status !== '' && $staff_member['account_status'] !== $status) {
-        continue;
-    }
-
-    // Skip anyone whose name or email does not hold the search words
-    if ($search !== '') {
-
-        $haystack = mb_strtolower(
-            $staff_member['first_name'] . ' ' .
-            $staff_member['last_name'] . ' ' .
-            $staff_member['email']
-        );
-
-        if (mb_strpos($haystack, mb_strtolower($search)) === false) {
-            continue;
-        }
-    }
-
-    $shown_staff[] = $staff_member;
-}
+$shown_staff = $accounts->listStaff(
+    $role_filter,
+    $department_filter,
+    $status,
+    $search
+);
 
 // Set page title
 $page_title = 'Staff Accounts';
@@ -351,11 +415,11 @@ require '../includes/header.php';
      EXISTING STAFF
 ====================================== -->
 
-<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
+<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to <?= $actor['role'] === 'system_admin' ? 'Dashboard' : 'Home' ?></a>
 
 <div class="page-intro with-action">
     <div>
-        <p class="eyebrow">Manage records</p>
+        <p class="eyebrow"><?= $actor['role'] === 'system_admin' ? 'Account management' : 'Manage records' ?></p>
         <h1>Staff accounts</h1>
         <p>Manage accounts for barangay administrators, department heads, and personnel.</p>
     </div>
@@ -378,6 +442,54 @@ require '../includes/header.php';
                 maxlength="100"
                 placeholder="Name or email"
             >
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="role_filter">Role</label>
+
+            <select id="role_filter" name="role_filter">
+
+                <option value="">All roles</option>
+
+                <?php foreach (
+                    ['system_admin', 'lgu_admin', 'dept_head', 'personnel'] as $one_role
+                ): ?>
+
+                    <option
+                        value="<?= m1h($one_role) ?>"
+                        <?= $role_filter === $one_role ? 'selected' : '' ?>
+                    >
+                        <?= m1h($auth->role_label($one_role)) ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
+
+        </div>
+
+        <div class="form-group">
+
+            <label for="department_filter">Department</label>
+
+            <select id="department_filter" name="department_filter">
+
+                <option value="">All departments</option>
+
+                <?php foreach ($departments as $one_department): ?>
+
+                    <option
+                        value="<?= m1h($one_department['id']) ?>"
+                        <?= $department_filter === (string) $one_department['id'] ? 'selected' : '' ?>
+                    >
+                        <?= m1h($one_department['name']) ?>
+                    </option>
+
+                <?php endforeach; ?>
+
+            </select>
 
         </div>
 
@@ -415,6 +527,20 @@ require '../includes/header.php';
 
 </section>
 
+<?php if ($new_password !== ''): ?>
+
+    <section class="card">
+        <h2>The new password</h2>
+        <p>
+            For the <?= m1h($new_password_for) ?> account you just reset. Give it to
+            them yourself and tell them to change it after they log in. It is
+            shown only on this screen and is not kept anywhere in readable form.
+        </p>
+        <p><strong style="font-size:1.4em;letter-spacing:.08em"><?= m1h($new_password) ?></strong></p>
+    </section>
+
+<?php endif; ?>
+
 <!-- ======================================
      STAFF LIST
 ====================================== -->
@@ -440,6 +566,13 @@ require '../includes/header.php';
                     $actor['role'] !== 'system_admin' &&
                     $staff_member['role'] === 'lgu_admin'
                 );
+
+            // Only a Department Head or Personnel password may be reset
+            // from here, and only by the System Administrator.
+            $can_reset = $policy->can_reset_password(
+                $actor['role'],
+                $staff_member['role']
+            );
             ?>
 
             <div class="res-row">
@@ -472,9 +605,36 @@ require '../includes/header.php';
                         <?= m1h($staff_member['email']) ?>
                     </p>
 
+                    <p class="res-email muted">
+                        Created <?= m1h(date('M j, Y', strtotime($staff_member['created_at']))) ?>
+                        &middot;
+                        Last login:
+                        <?= $staff_member['last_login_at'] === null
+                            ? 'Never'
+                            : m1h(date('M j, Y', strtotime($staff_member['last_login_at']))) ?>
+                    </p>
+
                 </div>
 
                 <div class="res-actions">
+
+                    <?php if ($can_reset): ?>
+
+                        <form method="post">
+
+                            <?= $auth->csrf_field() ?>
+
+                            <input type="hidden" name="id" value="<?= m1h($staff_member['id']) ?>">
+                            <input type="hidden" name="action" value="reset">
+
+                            <button class="btn"
+                                    data-confirm="Make a new password for this account?"
+                                    data-confirm-note="The old password stops working at once. The new one is shown to you only this once, so write it down before you leave the page."
+                                    data-confirm-yes="Yes, make one">Reset password</button>
+
+                        </form>
+
+                    <?php endif; ?>
 
                     <?php if ($can_toggle): ?>
 

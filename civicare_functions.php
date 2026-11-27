@@ -20,6 +20,7 @@
     require_once __DIR__ . "/classes/SystemSettings.php";
     require_once __DIR__ . "/classes/Users.php";
     require_once __DIR__ . "/classes/Auth.php";
+    require_once __DIR__ . "/classes/RolePolicy.php";
     require_once __DIR__ . "/classes/Complaints.php";
     require_once __DIR__ . "/classes/Feedback.php";
     require_once __DIR__ . "/classes/MemberAccounts.php";

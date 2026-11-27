@@ -7,6 +7,18 @@
     $auth = new Auth($pdo);
     $auth->require_role(["system_admin", "lgu_admin"]);
 
+    // Every one of these downloads is barangay information, summaries
+    // included, so the System Administrator is refused before a single
+    // row is read. This runs before the report name is even checked, so
+    // no download, no header, and no partial file is ever produced.
+    $policy = new RolePolicy($pdo);
+
+    $user = $auth->user();
+
+    if(!$policy->can_view_reports($user["role"])){
+        $policy->block_request($user["id"], "staff/export.php");
+    }
+
     $reports = new Reports($pdo);
     $monitoring = new ServiceMonitoring($pdo);
 
@@ -86,7 +98,7 @@
             $lines[] = ["Status", "Complaints"];
 
             foreach($by_status as $status_name => $status_count){
-                $lines[] = [$status_name, $status_count];
+                $lines[] = [$policy->csv_safe($status_name), $status_count];
             }
 
             $lines[] = [];
@@ -96,7 +108,7 @@
 
             foreach($categories as $row){
                 $lines[] = [
-                    $row["name"], $row["total"], $row["resolved"], $row["open_complaints"],
+                    $policy->csv_safe($row["name"]), $row["total"], $row["resolved"], $row["open_complaints"],
                     $row["rejected"], $row["resolution_rate"], $row["avg_resolution_hours"]
                 ];
             }
@@ -108,7 +120,7 @@
 
             foreach($by_department as $row){
                 $lines[] = [
-                    $row["name"], $row["total"], $row["resolved"], $row["open_complaints"],
+                    $policy->csv_safe($row["name"]), $row["total"], $row["resolved"], $row["open_complaints"],
                     $row["rejected"], $row["resolution_rate"], $row["avg_resolution_hours"]
                 ];
             }
@@ -134,12 +146,12 @@
 
             foreach($rows as $row){
                 $lines[] = [
-                    $row["reference_no"],
+                    $policy->csv_safe($row["reference_no"]),
                     date("Y-m-d", strtotime($row["created_at"])),
-                    $row["subject"],
-                    $row["category_name"],
-                    $row["department_name"],
-                    $row["personnel_name"],
+                    $policy->csv_safe($row["subject"]),
+                    $policy->csv_safe($row["category_name"]),
+                    $policy->csv_safe($row["department_name"]),
+                    $policy->csv_safe($row["personnel_name"]),
                     $row["status"],
                     $row["response_hours"],
                     $row["resolution_hours"],
@@ -159,7 +171,7 @@
 
             foreach($rows as $row){
                 $lines[] = [
-                    $row["name"], $row["total"], $row["resolved"], $row["open_complaints"],
+                    $policy->csv_safe($row["name"]), $row["total"], $row["resolved"], $row["open_complaints"],
                     $row["overdue"], $row["resolution_rate"], $row["avg_response_hours"],
                     $row["avg_resolution_hours"], $row["on_time_rate"]
                 ];
@@ -188,7 +200,7 @@
 
             foreach($by_department as $row){
                 $lines[] = [
-                    $row["name"], $row["responses"], $row["overall"],
+                    $policy->csv_safe($row["name"]), $row["responses"], $row["overall"],
                     $row["timeliness"], $row["courtesy"], $row["quality"]
                 ];
             }
@@ -201,10 +213,10 @@
             foreach($comments as $row){
                 $lines[] = [
                     date("Y-m-d", strtotime($row["created_at"])),
-                    $row["reference_no"],
-                    $row["department_name"],
+                    $policy->csv_safe($row["reference_no"]),
+                    $policy->csv_safe($row["department_name"]),
                     $row["rating_overall"],
-                    $row["comment"]
+                    $policy->csv_safe($row["comment"])
                 ];
             }
 
@@ -228,12 +240,12 @@
 
             foreach($rows as $row){
                 $lines[] = [
-                    $row["reference_no"],
+                    $policy->csv_safe($row["reference_no"]),
                     date("Y-m-d", strtotime($row["created_at"])),
-                    $row["subject"],
-                    $row["category_name"],
-                    $row["department_name"],
-                    $row["personnel_name"],
+                    $policy->csv_safe($row["subject"]),
+                    $policy->csv_safe($row["category_name"]),
+                    $policy->csv_safe($row["department_name"]),
+                    $policy->csv_safe($row["personnel_name"]),
                     $row["status"],
                     $row["age_hours"],
                     $row["deadline_at"],
@@ -246,6 +258,9 @@
         header("Location: " . $report . ".php");
         exit();
     }
+
+    $settings = new SystemSettings($pdo);
+    $lgu_name = $settings->get("lgu_name", "");
 
     $logs = new ActivityLogs($pdo);
     $logs->insert_data($auth->user()["id"], "report_downloaded", "reports", null, $title . " downloaded as CSV");
@@ -262,7 +277,7 @@
     fwrite($out, "\xEF\xBB\xBF");
 
     fputcsv($out, [$title]);
-    fputcsv($out, ["Barangay Lopez Jaena"]);
+    fputcsv($out, [$policy->csv_safe($lgu_name)]);
     fputcsv($out, ["Date range", $range]);
     fputcsv($out, ["Downloaded on", date("Y-m-d H:i")]);
     fputcsv($out, []);

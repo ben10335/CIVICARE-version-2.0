@@ -11,6 +11,16 @@
 
     $user = $auth->user();
 
+    // A rating is tied to one resident and one complaint, and the
+    // message is written in the resident's own words. Resident feedback
+    // is barangay work, so the System Administrator is refused the
+    // whole page.
+    $policy = new RolePolicy($pdo);
+
+    if(!$policy->can_view_individual_feedback($user["role"])){
+        $policy->block($user["id"], "staff/feedback.php");
+    }
+
     // The words shown beside every rating number.
     $rating_words = [
         1 => "1 - Very poor",

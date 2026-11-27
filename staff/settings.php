@@ -12,6 +12,16 @@
 
     $user = $auth->user();
 
+    // The System Administrator keeps the system running, so it sees and
+    // changes the technical settings only. The days a department is
+    // given to finish a complaint, and the name, address and contact of
+    // the barangay, are operational decisions: they are not shown to
+    // that role at all, not even as read-only rows. The LGU
+    // Administrator keeps every setting it already had.
+    $policy = new RolePolicy($pdo);
+
+    $visible_keys = $policy->visible_settings($user["role"]);
+
     // Plain words for every setting, the help text under its box, and
     // whether the answer is a number. A key that is not listed here
     // cannot be changed on this page.
@@ -54,6 +64,32 @@
     // Settings that cannot be left empty.
     $required_keys = ["system_name", "lgu_name"];
 
+    // The biggest photo the server itself will accept. A setting larger
+    // than this would be a promise the server cannot keep.
+    $server_limit_mb = 50;
+
+    $upload_limit = ini_get("upload_max_filesize");
+
+    if($upload_limit !== false && $upload_limit !== ""){
+        $server_limit_mb = (int) $upload_limit;
+
+        if(strtoupper(substr($upload_limit, -1)) === "K"){
+            $server_limit_mb = 1;
+        }
+
+        if(strtoupper(substr($upload_limit, -1)) === "G"){
+            $server_limit_mb = (int) $upload_limit * 1024;
+        }
+
+        if($server_limit_mb < 1){
+            $server_limit_mb = 1;
+        }
+
+        if($server_limit_mb > 50){
+            $server_limit_mb = 50;
+        }
+    }
+
     // Save one setting
     if(isset($_POST["save_setting"])){
         $auth->check_csrf();
@@ -63,6 +99,10 @@
 
         if(!isset($setting_labels[$setting_key])){
             $message = "That setting cannot be changed here.";
+        }elseif(!$policy->can_change_setting($user["role"], $setting_key)){
+            // Refused on the server. The form is not even shown for this
+            // key, so a request that gets here was made by hand.
+            $policy->block($user["id"], "system setting " . $setting_key);
         }elseif(in_array($setting_key, $required_keys) && $setting_value === ""){
             $message = "Please type a value for " . $setting_labels[$setting_key] . ".";
         }elseif(isset($number_limits[$setting_key]) && !filter_var($setting_value, FILTER_VALIDATE_INT)){
@@ -73,6 +113,8 @@
             $message = "Please type a number that is " . $number_limits[$setting_key][1] . " or less.";
         }elseif(mb_strlen($setting_value) > 255){
             $message = "The value must be 255 characters or fewer.";
+        }elseif($setting_key === "max_evidence_size_mb" && $setting_value > $server_limit_mb){
+            $message = "This server only accepts files up to " . $server_limit_mb . " MB, so please type " . $server_limit_mb . " or less.";
         }else{
             try{
                 $settings->update_data($setting_key, $setting_value, $user["id"]);
@@ -108,8 +150,21 @@
         $key = "";
     }
 
+    // No form is built for a setting this role may not change.
+    if($key !== "" && !$policy->can_change_setting($user["role"], $key)){
+        $key = "";
+        $message = "That setting is not one of yours to change.";
+        $message_type = "info";
+    }
+
     if($key !== ""){
         $current = $settings->get($key, "");
+    }
+
+    // An empty list means "no narrowing", which is how the LGU
+    // Administrator keeps all ten settings.
+    if(count($visible_keys) === 0){
+        $visible_keys = array_keys($setting_labels);
     }
 
     $page_title = "System Settings";
@@ -158,14 +213,23 @@
 ?>
     <div class="page-intro">
         <h1>System Settings</h1>
-        <p>This page is where you change the name of the barangay, the number of days to finish a complaint, and the limits for photos.</p>
+        <p>
+            <?php
+                if($policy->is_system_admin($user["role"])){
+                    echo "The technical settings of the system: what it is called, and the limits for the photos residents attach.";
+                }else{
+                    echo "This page is where you change the name of the barangay, the number of days to finish a complaint, and the limits for photos.";
+                }
+            ?>
+        </p>
     </div>
 
     <?php
         foreach($rows as $row){
-            // Settings that are not in the list above are not shown,
-            // so a new setting cannot be changed by mistake.
-            if(isset($setting_labels[$row["setting_key"]])){
+            // Settings that are not in the list above are not shown, so
+            // a new setting cannot be changed by mistake, and settings
+            // outside this role's list are not shown either.
+            if(isset($setting_labels[$row["setting_key"]]) && in_array($row["setting_key"], $visible_keys)){
     ?>
         <section class="card">
             <h2><?php echo htmlspecialchars($setting_labels[$row["setting_key"]]);?></h2>

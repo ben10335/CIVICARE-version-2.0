@@ -13,6 +13,19 @@ $auth->require_role(['system_admin', 'lgu_admin']);
 // Initialize department management
 $accounts = new MemberAccounts($pdo);
 
+// Department management is barangay work. The System Administrator is
+// refused the whole page, and the attempt is written to the activity
+// log. It still gets the department NAMES it needs when it assigns a
+// staff account to a department: that comes from the staff accounts
+// page, which is a list of options and not this management screen.
+$policy = new RolePolicy($pdo);
+
+$actor = $auth->user();
+
+if (!$policy->can_manage_departments($actor['role'])) {
+    $policy->block($actor['id'], 'staff/departments.php');
+}
+
 // Default notification values
 $message = '';
 $message_type = 'error';
