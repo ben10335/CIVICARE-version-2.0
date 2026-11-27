@@ -178,7 +178,6 @@
 
     <div class="page-intro">
         <h1>Change this setting</h1>
-        <p>Your task: type the new value and press Save.</p>
     </div>
 
     <section class="card form-card">
@@ -213,15 +212,6 @@
 ?>
     <div class="page-intro">
         <h1>System Settings</h1>
-        <p>
-            <?php
-                if($policy->is_system_admin($user["role"])){
-                    echo "The technical settings of the system: what it is called, and the limits for the photos residents attach.";
-                }else{
-                    echo "This page is where you change the name of the barangay, the number of days to finish a complaint, and the limits for photos.";
-                }
-            ?>
-        </p>
     </div>
 
     <?php

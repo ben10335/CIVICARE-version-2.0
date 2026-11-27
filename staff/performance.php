@@ -78,7 +78,6 @@
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Department performance</h1>
-        <p>How each department is doing on the complaints sent to it.</p>
     </div>
 
     <div class="button-row report-actions">

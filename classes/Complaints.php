@@ -3,17 +3,23 @@
         function __construct(private PDO $pdo){}
 
         public function show_categories(){
+            // "Others" is the catch-all, so it sits at the bottom of the
+            // list instead of in the middle where the alphabet puts it.
+            // The comparison gives 0 for every other name and 1 for this
+            // one, so it sorts last; the rest stay in alphabetical order.
             $fetch = "SELECT complaint_categories.*, departments.name AS department_name
                     FROM complaint_categories
                     LEFT JOIN departments ON departments.id = complaint_categories.default_department_id
-                    ORDER BY complaint_categories.name";
+                    ORDER BY (complaint_categories.name = 'Others'), complaint_categories.name";
             $prep = $this->pdo->prepare($fetch);
             $prep->execute();
             return $prep->fetchAll();
         }
 
         public function show_active_categories(){
-            $fetch = "SELECT * FROM complaint_categories WHERE is_active = 1 ORDER BY name";
+            // "Others" last, the rest alphabetical. See show_categories.
+            $fetch = "SELECT * FROM complaint_categories WHERE is_active = 1
+                    ORDER BY (name = 'Others'), name";
             $prep = $this->pdo->prepare($fetch);
             $prep->execute();
             return $prep->fetchAll();

@@ -75,7 +75,6 @@
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Resident satisfaction</h1>
-        <p>What residents said after their complaints were handled. Every rating runs from 1 to 5.</p>
     </div>
 
     <div class="button-row report-actions">

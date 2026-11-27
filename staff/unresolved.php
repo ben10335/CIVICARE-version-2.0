@@ -91,7 +91,6 @@
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Unresolved complaints</h1>
-        <p>Everything still waiting, oldest first. Chase the top of the list.</p>
     </div>
 
     <div class="button-row report-actions">

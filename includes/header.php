@@ -27,6 +27,7 @@
         "logged_out"     => ["You have been logged out.", "success"],
         "verification_required" => ["Your citizen account must be verified before submitting complaints.", "info"],
         "registered"     => ["Registration successful. Log in to view your Pending verification status.", "success"],
+        "no_self_signup" => ["Accounts are made at the barangay office. Please visit the office with a valid ID and they will make one for you.", "info"],
     ];
 
     if($message === "" && isset($_GET["msg"]) && is_string($_GET["msg"]) && isset($common_messages[$_GET["msg"]])){
@@ -41,7 +42,6 @@
             ["Home", "index.php", "home"],
             ["Announcements", "announcements.php", "file"],
             ["Log in", "login.php", "user"],
-            ["Create an account", "register.php", "people"],
         ];
     }elseif($current_user["role"] === "citizen"){
         $nav_links = [

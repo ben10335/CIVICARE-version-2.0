@@ -22,6 +22,21 @@ if ($auth->user()) {
     exit;
 }
 
+// Residents no longer sign themselves up. The barangay office makes the
+// account, so this page is closed. Removing the link is not enough on
+// its own: without this the address could still be typed in.
+//
+// The file is kept rather than deleted because MemberAccounts::register()
+// is the same method the System Administrator's "Create a resident
+// account" form calls, and because deleting a page from the repository
+// would break anyone's bookmark with a blank 404 instead of a sentence
+// that tells them what to do.
+header(
+    'Location: ' . BASE_URL . 'login.php?msg=no_self_signup'
+);
+
+exit;
+
 // Default notification values
 $message = '';
 $message_type = 'error';
@@ -175,7 +190,7 @@ require 'includes/header.php';
 
                 <div class="form-group">
 
-                    <label for="password">Password</label>
+                    <label for="password">Password <span class="req">*</span></label>
 
                     <input
                         id="password"
@@ -193,7 +208,7 @@ require 'includes/header.php';
 
                 <div class="form-group">
 
-                    <label for="confirm_password">Confirm password</label>
+                    <label for="confirm_password">Confirm password <span class="req">*</span></label>
 
                     <input
                         id="confirm_password"

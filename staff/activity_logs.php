@@ -145,12 +145,10 @@
         ?>
             <p class="eyebrow">Setup</p>
             <h1>Activity log</h1>
-            <p>Sign-ins, account changes, setting changes, and refused pages, newest first. The newest 100 records are shown. Use the buttons to narrow the list.</p>
         <?php
             }else{
         ?>
             <h1>Activity Log</h1>
-            <p>This page shows what the users did in the system. The newest 100 records are shown.</p>
         <?php
             }
         ?>

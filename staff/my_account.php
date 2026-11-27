@@ -89,7 +89,6 @@
         <div class="page-intro">
             <p class="eyebrow">Account</p>
             <h1>Change my password</h1>
-            <p>Your task: type your password now, then the new one twice.</p>
         </div>
 
         <section class="card form-card">
@@ -97,18 +96,18 @@
                 <?php echo $auth->csrf_field();?>
 
                 <div class="form-group">
-                    <label for="current_password">1. Your password now</label>
+                    <label for="current_password">1. Your password now <span class="req">*</span></label>
                     <input type="password" id="current_password" name="current_password" required autocomplete="current-password">
                 </div>
 
                 <div class="form-group">
-                    <label for="new_password">2. Your new password</label>
+                    <label for="new_password">2. Your new password <span class="req">*</span></label>
                     <input type="password" id="new_password" name="new_password" required autocomplete="new-password">
                     <span class="form-hint">10 to 72 characters.</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="confirm_password">3. Type the new password again</label>
+                    <label for="confirm_password">3. Type the new password again <span class="req">*</span></label>
                     <input type="password" id="confirm_password" name="confirm_password" required autocomplete="new-password">
                 </div>
 
@@ -122,7 +121,6 @@
         <div class="page-intro">
             <p class="eyebrow">Account</p>
             <h1>My account</h1>
-            <p>Your own details, and where you change your password.</p>
         </div>
 
         <?php

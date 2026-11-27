@@ -126,7 +126,6 @@ require '../includes/header.php';
 <div class="page-intro">
     <p class="eyebrow">Manage records</p>
     <h1>Departments</h1>
-    <p>Departments that receive and handle complaints.</p>
 </div>
 
 <!-- ======================================
@@ -149,7 +148,7 @@ require '../includes/header.php';
         <div class="filter-grid">
 
             <div class="form-group">
-                <label for="new_name">Department name</label>
+                <label for="new_name">Department name <span class="req">*</span></label>
                 <input id="new_name" name="name" maxlength="100" required>
             </div>
 

@@ -32,9 +32,30 @@ $show_name = $policy->can_view_account_name($actor['role']);
 // page, and never stored in readable form or written to the log.
 $can_reset = $policy->can_reset_password($actor['role'], 'citizen');
 
-// Holds the one-time password after a reset, so it can be read off the
-// screen and passed to the resident.
+// Residents no longer sign themselves up: the barangay office makes the
+// account for them. That is account administration, so the form lives
+// here with the System Administrator. The account is still created
+// Pending, and the LGU Administrator still decides whether to verify it,
+// so making an account does not quietly verify anybody.
+$can_create = $policy->is_system_admin($actor['role']);
+
+// Holds the one-time password after a reset or a new account, so it can
+// be read off the screen and passed to the resident.
 $new_password = '';
+$new_password_for = '';
+
+// What was typed into the new-account form, so nothing is lost when the
+// form comes back with an error.
+$values = [
+    'first_name'     => '',
+    'middle_name'    => '',
+    'last_name'      => '',
+    'email'          => '',
+    'contact_number' => '',
+    'birthdate'      => '',
+    'house_street'   => '',
+    'purok'          => '',
+];
 
 $message = '';
 $message_type = 'error';
@@ -45,17 +66,63 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
 
-        $id = (int) ($_POST['id'] ?? 0);
-
-        if ($id <= 0) {
-            throw new InvalidArgumentException(
-                'Invalid citizen ID.'
-            );
-        }
-
         $action = $_POST['action'] ?? '';
 
-        if ($action === 'verify') {
+        // Creating an account has no id to check yet; everything else
+        // acts on an account that already exists.
+        if ($action !== 'create') {
+
+            $id = (int) ($_POST['id'] ?? 0);
+
+            if ($id <= 0) {
+                throw new InvalidArgumentException(
+                    'Invalid citizen ID.'
+                );
+            }
+        }
+
+        if ($action === 'create') {
+
+            if (!$can_create) {
+                $policy->block($actor['id'], 'creating a resident account');
+            }
+
+            foreach (array_keys($values) as $field) {
+                $values[$field] = trim($_POST[$field] ?? '');
+            }
+
+            // The password is made by the system and shown once, the
+            // same way a reset works. Nobody types a password for
+            // somebody else, and none is ever stored in readable form.
+            $new_password = $policy->make_temp_password();
+
+            $values['password'] = $new_password;
+
+            $accounts->register($values);
+
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'citizen_registered',
+                'users',
+                null,
+                'Created a resident account for ' . $values['email']
+            );
+
+            $new_password_for = $values['first_name'] . ' ' . $values['last_name'];
+
+            $message = 'The account was created and is waiting for the LGU Administrator to verify it. Copy the password now: it is shown only this once.';
+            $message_type = 'success';
+
+            // Start the form empty again.
+            foreach (array_keys($values) as $field) {
+                if ($field !== 'password') {
+                    $values[$field] = '';
+                }
+            }
+
+        }
+
+        elseif ($action === 'verify') {
 
             // Checked on the server, so a hand-made POST cannot slip a
             // verification decision past the hidden buttons.
@@ -144,8 +211,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } catch (Throwable $e) {
 
+        // A password is only shown when the save actually went through.
+        // Without this a failed create or reset would still print one,
+        // and somebody would write down a password that works for
+        // nothing.
+        $new_password = '';
+        $new_password_for = '';
+
         $message = m1_error($e);
     }
+}
+
+// One thing per screen: the list, or the new-account form (?add=1).
+$show_add = isset($_GET['add']) && $can_create;
+
+if ($message_type === 'error' && ($_POST['action'] ?? '') === 'create') {
+    $show_add = true;
 }
 
 $status = trim($_GET['status'] ?? '');
@@ -167,24 +248,23 @@ require '../includes/header.php';
 
 <a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to <?= $can_verify ? 'Home' : 'Dashboard' ?></a>
 
-<div class="page-intro">
-    <p class="eyebrow"><?= $can_verify ? 'Manage records' : 'Account management' ?></p>
-    <h1>Resident accounts</h1>
-    <p>
-        <?php if ($can_verify): ?>
-            Review and verify resident account requests.
-        <?php else: ?>
-            Turn resident accounts on or off, and reset a password when a
-            resident is locked out. Verifying a resident is done by the
-            LGU Administrator.
-        <?php endif; ?>
-    </p>
+<div class="page-intro<?= $can_create ? ' with-action' : '' ?>">
+
+    <div>
+        <p class="eyebrow"><?= $can_verify ? 'Manage records' : 'Account management' ?></p>
+        <h1>Resident accounts</h1>
+    </div>
+
+    <?php if ($can_create && !$show_add): ?>
+        <a href="citizens.php?add=1" class="btn btn-primary">Create a resident account</a>
+    <?php endif; ?>
+
 </div>
 
 <?php if ($new_password !== ''): ?>
 
     <section class="card">
-        <h2>The new password</h2>
+        <h2>The password<?= $new_password_for !== '' ? ' for ' . m1h($new_password_for) : '' ?></h2>
         <p>
             Give this to the resident yourself, and tell them to change it
             after they log in. It is shown only on this screen and is not
@@ -194,6 +274,109 @@ require '../includes/header.php';
     </section>
 
 <?php endif; ?>
+
+<?php if ($show_add): ?>
+
+<!-- ======================================
+     NEW RESIDENT ACCOUNT
+     The same MemberAccounts::register() the public sign-up page used
+     to call, so the rules and the checks are unchanged.
+====================================== -->
+
+<section class="card form-card wide-form">
+
+    <form method="post" class="row-form">
+
+        <?= $auth->csrf_field() ?>
+
+        <input type="hidden" name="action" value="create">
+
+        <!-- The three parts of the name sit on one line. They drop to
+             one per line on a narrow screen; .form-row already does
+             that. -->
+        <div class="form-row cols-3">
+
+            <div class="form-group">
+                <label for="first_name">1. First name <span class="req">*</span></label>
+                <input id="first_name" name="first_name" maxlength="50" required
+                       value="<?= m1h($values['first_name']) ?>">
+            </div>
+
+            <div class="form-group">
+                <label for="middle_name">2. Middle name</label>
+                <input id="middle_name" name="middle_name" maxlength="50"
+                       value="<?= m1h($values['middle_name']) ?>">
+            </div>
+
+            <div class="form-group">
+                <label for="last_name">3. Last name <span class="req">*</span></label>
+                <input id="last_name" name="last_name" maxlength="50" required
+                       value="<?= m1h($values['last_name']) ?>">
+            </div>
+
+        </div>
+
+        <!-- How to reach them -->
+        <div class="form-row cols-2">
+
+            <div class="form-group">
+                <label for="email">4. Email address <span class="req">*</span></label>
+                <input type="email" id="email" name="email" maxlength="100" required
+                       value="<?= m1h($values['email']) ?>">
+            </div>
+
+            <div class="form-group">
+                <label for="contact_number">5. Mobile number</label>
+                <input id="contact_number" name="contact_number" maxlength="20"
+                       value="<?= m1h($values['contact_number']) ?>">
+            </div>
+
+        </div>
+
+        <!-- Where they live -->
+        <div class="form-row cols-2">
+
+            <div class="form-group">
+                <label for="house_street">6. House number and street <span class="req">*</span></label>
+                <input id="house_street" name="house_street" maxlength="150" required
+                       value="<?= m1h($values['house_street']) ?>">
+            </div>
+
+            <div class="form-group">
+                <label for="purok">7. Purok <span class="req">*</span></label>
+                <input id="purok" name="purok" maxlength="50" required
+                       value="<?= m1h($values['purok']) ?>">
+            </div>
+
+        </div>
+
+        <!-- On its own line: a date box beside a text box looks wrong,
+             and this is the one field that is easiest to mistype. -->
+        <div class="form-group">
+            <label for="birthdate">8. Birthdate <span class="req">*</span></label>
+            <input type="date" id="birthdate" name="birthdate" required
+                   value="<?= m1h($values['birthdate']) ?>">
+        </div>
+
+        <div class="button-row">
+
+            <button class="btn btn-primary"
+                    data-confirm="Create this account?"
+                    data-confirm-note="A password will be shown to you once. Write it down before you leave the page."
+                    data-confirm-yes="Yes, create it">Create account</button>
+
+            <a href="citizens.php" class="btn"
+               data-confirm="Leave this form?"
+               data-confirm-note="Anything you have typed will be lost."
+               data-confirm-yes="Yes, leave">Cancel</a>
+
+        </div>
+
+    </form>
+
+</section>
+
+<?php else: ?>
 
 <section class="card">
 
@@ -451,5 +634,7 @@ require '../includes/header.php';
     </section>
 
 <?php endif; ?>
+
+<?php endif; /* the new-account form, or the list */ ?>
 
 <?php require '../includes/footer.php'; ?>

@@ -146,15 +146,6 @@
         <div class="welcome-block">
             <p class="eyebrow"><?php echo htmlspecialchars($auth->role_label($row["role"]));?></p>
             <h1>Welcome, <?php echo htmlspecialchars($row["first_name"]);?></h1>
-            <p>
-                <?php
-                    if($is_system_admin){
-                        echo "Accounts, settings, and system security";
-                    }else{
-                        echo "Barangay operations overview";
-                    }
-                ?>
-            </p>
         </div>
 
         <?php

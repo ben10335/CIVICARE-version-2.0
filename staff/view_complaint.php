@@ -307,7 +307,7 @@
                                     if($can_assign_department){
                                 ?>
                                     <div class="form-group">
-                                        <label for="department_id">Which department should handle this?</label>
+                                        <label for="department_id">Which department should handle this? <span class="req">*</span></label>
                                         <select id="department_id" name="department_id" required>
                                             <option value="">Choose a department</option>
                                             <?php
@@ -378,7 +378,7 @@
                                 ?>
 
                                 <div class="form-group">
-                                    <label for="priority">How urgent is it?</label>
+                                    <label for="priority">How urgent is it? <span class="req">*</span></label>
                                     <select id="priority" name="priority" <?php if($can_assign_department){ echo "required"; } ?>>
                                         <option value="">Choose a priority level</option>
                                         <?php

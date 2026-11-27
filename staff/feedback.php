@@ -65,7 +65,6 @@
 
     <div class="page-intro">
         <h1>Citizen Feedback</h1>
-        <p>This page shows how the residents rated the complaints after they were resolved.</p>
     </div>
 
     <section class="card">

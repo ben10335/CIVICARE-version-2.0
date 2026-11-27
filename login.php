@@ -48,7 +48,6 @@
         <section class="form-card">
             <p class="eyebrow">Welcome back</p>
             <h1>Log in to <?php echo htmlspecialchars($system_name);?></h1>
-            <p class="muted">Log in to submit and track complaints, or to manage barangay services.</p>
 
             <form method="POST">
                 <?php echo $auth->csrf_field();?>
@@ -59,14 +58,14 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Password</label>
+                    <label for="password">Password <span class="req">*</span></label>
                     <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
                 </div>
 
                 <button name="login" class="btn btn-primary btn-block">Log in</button>
             </form>
 
-            <p class="center-link"><a href="<?php echo BASE_URL;?>register.php">Create an account</a></p>
+            <p class="center-link muted">No account yet? Accounts are made at the barangay office. Bring a valid ID.</p>
         </section>
     </div>
 

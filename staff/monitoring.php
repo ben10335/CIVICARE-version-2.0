@@ -99,7 +99,6 @@
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Service monitoring</h1>
-        <p>How quickly complaints are answered and closed, complaint by complaint.</p>
     </div>
 
     <div class="button-row report-actions">

@@ -265,7 +265,6 @@ require '../includes/header.php';
 <div class="page-intro">
     <p class="eyebrow">Manage records</p>
     <h1>Create a staff account</h1>
-    <p>Add an administrator, a department head, or a member of personnel.</p>
 </div>
 
 <section class="card wide-form">
@@ -287,7 +286,7 @@ require '../includes/header.php';
 
             <div class="form-group">
 
-                <label for="role">Role</label>
+                <label for="role">Role <span class="req">*</span></label>
 
                 <select id="role" name="role" required>
 
@@ -308,7 +307,7 @@ require '../includes/header.php';
         <div class="form-row cols-3">
 
             <div class="form-group">
-                <label for="first_name">First name</label>
+                <label for="first_name">First name <span class="req">*</span></label>
                 <input id="first_name" name="first_name" required>
             </div>
 
@@ -318,7 +317,7 @@ require '../includes/header.php';
             </div>
 
             <div class="form-group">
-                <label for="last_name">Last name</label>
+                <label for="last_name">Last name <span class="req">*</span></label>
                 <input id="last_name" name="last_name" required>
             </div>
 
@@ -328,7 +327,7 @@ require '../includes/header.php';
         <div class="form-row cols-2">
 
             <div class="form-group">
-                <label for="email">Email</label>
+                <label for="email">Email <span class="req">*</span></label>
                 <input id="email" name="email" type="email" required>
             </div>
 
@@ -375,7 +374,7 @@ require '../includes/header.php';
         <div class="form-row">
 
             <div class="form-group">
-                <label for="password">Initial password</label>
+                <label for="password">Initial password <span class="req">*</span></label>
                 <input id="password" name="password" type="password" minlength="10" required>
                 <span class="form-hint">At least 10 characters.</span>
             </div>
@@ -385,7 +384,7 @@ require '../includes/header.php';
         <div class="form-row">
 
             <div class="form-group">
-                <label for="confirm_password">Confirm password</label>
+                <label for="confirm_password">Confirm password <span class="req">*</span></label>
                 <input id="confirm_password" name="confirm_password" type="password" minlength="10" required>
             </div>
 
@@ -421,7 +420,6 @@ require '../includes/header.php';
     <div>
         <p class="eyebrow"><?= $actor['role'] === 'system_admin' ? 'Account management' : 'Manage records' ?></p>
         <h1>Staff accounts</h1>
-        <p>Manage accounts for barangay administrators, department heads, and personnel.</p>
     </div>
     <a href="accounts.php?add=1" class="btn btn-primary">Create a staff account</a>
 </div>

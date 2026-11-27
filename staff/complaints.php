@@ -143,7 +143,6 @@
     <div class="page-intro">
         <p class="eyebrow">Complaint records</p>
         <h1>Complaints</h1>
-        <p><?php echo htmlspecialchars($intro);?></p>
     </div>
 
     <!-- Filter buttons. The chosen one is yellow. -->

@@ -223,7 +223,6 @@
         <div class="page-intro">
             <p class="eyebrow">Manage records</p>
             <h1>Add a category</h1>
-            <p>Residents will see this choice when they submit a complaint.</p>
         </div>
 
         <section class="card wide-form">
@@ -285,7 +284,6 @@
         <div class="page-intro">
             <p class="eyebrow">Manage records</p>
             <h1>Edit category</h1>
-            <p>Change the name, description, or usual department of this category.</p>
         </div>
 
         <section class="card wide-form">
@@ -349,7 +347,6 @@
                 <p class="eyebrow">Manage records</p>
                 <h1>Complaint categories</h1>
                 <p>
-                    Categories residents can choose when reporting a concern.
                     <?php echo htmlspecialchars($shown_count);?> shown, <?php echo htmlspecialchars($hidden_count);?> hidden.
                 </p>
             </div>

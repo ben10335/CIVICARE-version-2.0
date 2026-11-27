@@ -246,7 +246,6 @@
         <div class="page-intro">
             <p class="eyebrow">Manage records</p>
             <h1>Post an announcement</h1>
-            <p>Residents see it once the status is Published and the publish time has passed.</p>
         </div>
 
         <section class="card wide-form">
@@ -260,7 +259,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="announcement_type">2. Type of announcement</label>
+                    <label for="announcement_type">2. Type of announcement <span class="req">*</span></label>
                     <select id="announcement_type" name="announcement_type" required>
                         <option value="">Choose a type</option>
                         <?php
@@ -276,13 +275,13 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="content">3. Content</label>
+                    <label for="content">3. Content <span class="req">*</span></label>
                     <textarea id="content" name="content" rows="10" required><?php echo m1h($content);?></textarea>
                     <span class="form-hint">Write it plainly. Line breaks are kept.</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="status">4. Status</label>
+                    <label for="status">4. Status <span class="req">*</span></label>
                     <select id="status" name="status" required>
                         <?php
                             foreach($statuses as $one_status){
@@ -330,7 +329,6 @@
         <div class="page-intro">
             <p class="eyebrow">Manage records</p>
             <h1>Edit announcement</h1>
-            <p>Change the wording, the type, or when residents can see it.</p>
         </div>
 
         <section class="card wide-form">
@@ -344,7 +342,7 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="announcement_type">2. Type of announcement</label>
+                    <label for="announcement_type">2. Type of announcement <span class="req">*</span></label>
                     <select id="announcement_type" name="announcement_type" required>
                         <?php
                             foreach($types as $type){
@@ -359,12 +357,12 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="content">3. Content</label>
+                    <label for="content">3. Content <span class="req">*</span></label>
                     <textarea id="content" name="content" rows="10" required><?php echo m1h($row["content"]);?></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label for="status">4. Status</label>
+                    <label for="status">4. Status <span class="req">*</span></label>
                     <select id="status" name="status" required>
                         <?php
                             foreach($statuses as $one_status){
@@ -403,7 +401,6 @@
             <p class="eyebrow">Manage records</p>
             <h1>Announcements</h1>
             <p>
-                Advisories, announcements, and community updates for residents.
                 <?php echo m1h($counts["Published"]);?> published,
                 <?php echo m1h($counts["Draft"]);?> draft,
                 <?php echo m1h($counts["Archived"]);?> archived.

@@ -42,7 +42,6 @@
     <div class="page-intro">
         <p class="eyebrow">Barangay updates</p>
         <h1>Announcements</h1>
-        <p>Service advisories, public announcements, and community updates.</p>
     </div>
 
     <!-- ======================================

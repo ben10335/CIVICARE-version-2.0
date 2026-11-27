@@ -23,12 +23,11 @@
                 <?php
                     if($user === null){
                 ?>
-                    <a href="<?php echo BASE_URL;?>login.php" class="btn btn-primary">Log in</a>
-                    <a href="<?php echo BASE_URL;?>register.php" class="btn btn-light">Create an account</a>
+                    <a href="<?php echo BASE_URL;?>login.php" class="btn btn-primary btn-hero">Log in</a>
                 <?php
                     }else{
                 ?>
-                    <a href="<?php echo BASE_URL . $auth->dashboard_url();?>" class="btn btn-primary">Go to my home page</a>
+                    <a href="<?php echo BASE_URL . $auth->dashboard_url();?>" class="btn btn-primary btn-hero">Go to my home page</a>
                 <?php
                     }
                 ?>
@@ -42,11 +41,12 @@
     </section>
 
     <section class="steps">
+        <p class="eyebrow">Simple and clear</p>
         <h2>How it works</h2>
         <ol class="step-list">
             <li class="card">
-                <strong>Register and get verified</strong>
-                <span class="muted">Create an account. The barangay office checks your details against its records.</span>
+                <strong>Ask the barangay office for an account</strong>
+                <span class="muted">Go to the barangay office with a valid ID. They make your account and give you your first password.</span>
             </li>
             <li class="card">
                 <strong>Submit your complaint</strong>
