@@ -58,8 +58,11 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="password">Password <span class="req">*</span></label>
-                    <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                    <label for="password">Password</label>
+                    <div class="req-field">
+                        <input type="password" id="password" name="password" placeholder="Enter your password" autocomplete="current-password" required>
+                        <span class="req">*</span>
+                    </div>
                 </div>
 
                 <button name="login" class="btn btn-primary btn-block">Log in</button>

@@ -119,7 +119,6 @@
             $settings_now = new SystemSettings($pdo);
 
             $technical = [
-                "system_name"          => $settings_now->get("system_name", "Civicare"),
                 "max_evidence_files"   => $settings_now->get("max_evidence_files", "Not set"),
                 "max_evidence_size_mb" => $settings_now->get("max_evidence_size_mb", "Not set"),
             ];
@@ -236,6 +235,12 @@
                 </table>
             </div>
 
+            <!-- Three short panels side by side. They fall into one
+                 column on a narrow screen. -->
+            <div class="panel-row">
+
+            <div class="panel">
+
             <div class="section-heading">
                 <p class="eyebrow">Accounts</p>
                 <h2>Where the resident accounts stand</h2>
@@ -243,11 +248,13 @@
 
             <section class="card">
 
-                <p>
-                    <strong>Verified:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Verified"));?><br>
-                    <strong>Waiting for a decision:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Pending"));?><br>
-                    <strong>Rejected:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Rejected"));?>
-                </p>
+                <!-- The three counts side by side. They wrap one under
+                     the other on a narrow screen. -->
+                <div class="fact-row">
+                    <p><strong>Verified:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Verified"));?></p>
+                    <p><strong>Waiting for a decision:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Pending"));?></p>
+                    <p><strong>Rejected:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Rejected"));?></p>
+                </div>
 
                 <p class="muted">
                     These numbers are here so you can see that accounts are moving.
@@ -257,53 +264,25 @@
 
             </section>
 
+            </div>
+
+            <div class="panel">
+
             <div class="section-heading">
                 <p class="eyebrow">Security</p>
-                <h2>Recent account and security activity</h2>
+                <h2>Account and security activity</h2>
             </div>
 
             <section class="card">
-
-                <?php
-                    if(count($security_rows) === 0){
-                ?>
-                    <p class="muted">Nothing has been recorded yet.</p>
-                <?php
-                    }
-
-                    foreach($security_rows as $log_row){
-                        $what = $log_row["action"];
-
-                        if(isset($action_words[$log_row["action"]])){
-                            $what = $action_words[$log_row["action"]];
-                        }
-
-                        // The log names the account that acted, and the
-                        // System Administrator looks after the accounts,
-                        // so the name is shown as it is.
-                        $who = "Unknown visitor";
-
-                        if($log_row["first_name"] !== null){
-                            $who = $log_row["first_name"] . " " . $log_row["last_name"];
-
-                            if(!$policy->can_view_account_name($user["role"])){
-                                $who = $policy->mask_name($who);
-                            }
-
-                            $who = $who . " (" . $auth->role_label($log_row["role"]) . ")";
-                        }
-                ?>
-                    <p>
-                        <strong><?php echo htmlspecialchars($what);?></strong><br>
-                        <?php echo htmlspecialchars($who);?><br>
-                        <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($log_row["created_at"])));?>
-                    </p>
-                <?php
-                    }
-                ?>
-
-                <a class="btn btn-primary btn-block" href="<?php echo BASE_URL;?>staff/activity_logs.php">Open the activity log</a>
+                <!-- The records themselves live on the activity log,
+                     where they can be filtered. Printing the newest few
+                     here was a second, worse copy of that page. -->
+                <a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/activity_logs.php">Open the activity log</a>
             </section>
+
+            </div>
+
+            <div class="panel">
 
             <div class="section-heading">
                 <p class="eyebrow">Setup</p>
@@ -312,9 +291,6 @@
 
             <section class="card">
                 <dl class="details">
-                    <dt>Name of the system</dt>
-                    <dd><?php echo htmlspecialchars($technical["system_name"] ?? "Not set");?></dd>
-
                     <dt>Photos a resident may attach</dt>
                     <dd><?php echo htmlspecialchars($technical["max_evidence_files"] ?? "Not set");?></dd>
 
@@ -322,8 +298,12 @@
                     <dd><?php echo htmlspecialchars($technical["max_evidence_size_mb"] ?? "Not set");?> MB</dd>
                 </dl>
 
-                <a class="btn btn-light btn-block" href="<?php echo BASE_URL;?>staff/settings.php">Change these settings</a>
+                <a class="btn" href="<?php echo BASE_URL;?>staff/settings.php">Change these settings</a>
             </section>
+
+            </div>
+
+            </div>
 
             <div class="section-heading">
                 <p class="eyebrow">Quick access</p>
@@ -539,7 +519,7 @@
             <?php
                 if($is_system_admin){
             ?>
-                <a class="btn btn-light btn-block" href="<?php echo BASE_URL;?>staff/my_account.php">Open My Account</a>
+                <a class="btn" href="<?php echo BASE_URL;?>staff/my_account.php">Open My Account</a>
             <?php
                 }
             ?>

@@ -96,19 +96,28 @@
                 <?php echo $auth->csrf_field();?>
 
                 <div class="form-group">
-                    <label for="current_password">1. Your password now <span class="req">*</span></label>
-                    <input type="password" id="current_password" name="current_password" required autocomplete="current-password">
+                    <label for="current_password">1. Your password now</label>
+                    <div class="req-field">
+                        <input type="password" id="current_password" name="current_password" required autocomplete="current-password">
+                        <span class="req">*</span>
+                    </div>
                 </div>
 
                 <div class="form-group">
-                    <label for="new_password">2. Your new password <span class="req">*</span></label>
-                    <input type="password" id="new_password" name="new_password" required autocomplete="new-password">
+                    <label for="new_password">2. Your new password</label>
+                    <div class="req-field">
+                        <input type="password" id="new_password" name="new_password" required autocomplete="new-password">
+                        <span class="req">*</span>
+                    </div>
                     <span class="form-hint">10 to 72 characters.</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="confirm_password">3. Type the new password again <span class="req">*</span></label>
-                    <input type="password" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                    <label for="confirm_password">3. Type the new password again</label>
+                    <div class="req-field">
+                        <input type="password" id="confirm_password" name="confirm_password" required autocomplete="new-password">
+                        <span class="req">*</span>
+                    </div>
                 </div>
 
                 <button name="change_password" class="btn btn-primary btn-block">Save</button>

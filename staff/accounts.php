@@ -286,9 +286,12 @@ require '../includes/header.php';
 
             <div class="form-group">
 
-                <label for="role">Role <span class="req">*</span></label>
+                <label for="role">Role</label>
 
-                <select id="role" name="role" required>
+                <div class="req-field has-icon">
+                    <select id="role" name="role" required>
+                    <span class="req">*</span>
+                </div>
 
                     <?php if ($actor['role'] === 'system_admin'): ?>
                         <option value="lgu_admin">LGU Administrator</option>
@@ -307,8 +310,11 @@ require '../includes/header.php';
         <div class="form-row cols-3">
 
             <div class="form-group">
-                <label for="first_name">First name <span class="req">*</span></label>
-                <input id="first_name" name="first_name" required>
+                <label for="first_name">First name</label>
+                <div class="req-field">
+                    <input id="first_name" name="first_name" required>
+                    <span class="req">*</span>
+                </div>
             </div>
 
             <div class="form-group">
@@ -317,8 +323,11 @@ require '../includes/header.php';
             </div>
 
             <div class="form-group">
-                <label for="last_name">Last name <span class="req">*</span></label>
-                <input id="last_name" name="last_name" required>
+                <label for="last_name">Last name</label>
+                <div class="req-field">
+                    <input id="last_name" name="last_name" required>
+                    <span class="req">*</span>
+                </div>
             </div>
 
         </div>
@@ -327,8 +336,11 @@ require '../includes/header.php';
         <div class="form-row cols-2">
 
             <div class="form-group">
-                <label for="email">Email <span class="req">*</span></label>
-                <input id="email" name="email" type="email" required>
+                <label for="email">Email</label>
+                <div class="req-field">
+                    <input id="email" name="email" type="email" required>
+                    <span class="req">*</span>
+                </div>
             </div>
 
             <div class="form-group">
@@ -374,8 +386,11 @@ require '../includes/header.php';
         <div class="form-row">
 
             <div class="form-group">
-                <label for="password">Initial password <span class="req">*</span></label>
-                <input id="password" name="password" type="password" minlength="10" required>
+                <label for="password">Initial password</label>
+                <div class="req-field">
+                    <input id="password" name="password" type="password" minlength="10" required>
+                    <span class="req">*</span>
+                </div>
                 <span class="form-hint">At least 10 characters.</span>
             </div>
 
@@ -384,8 +399,11 @@ require '../includes/header.php';
         <div class="form-row">
 
             <div class="form-group">
-                <label for="confirm_password">Confirm password <span class="req">*</span></label>
-                <input id="confirm_password" name="confirm_password" type="password" minlength="10" required>
+                <label for="confirm_password">Confirm password</label>
+                <div class="req-field">
+                    <input id="confirm_password" name="confirm_password" type="password" minlength="10" required>
+                    <span class="req">*</span>
+                </div>
             </div>
 
         </div>
@@ -427,7 +445,7 @@ require '../includes/header.php';
 <!-- Search and filter, all on one line -->
 <section class="card">
 
-    <form method="get" class="res-search">
+    <form method="get" class="res-search filters-4">
 
         <div class="form-group">
 

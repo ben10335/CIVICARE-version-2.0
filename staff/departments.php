@@ -148,8 +148,11 @@ require '../includes/header.php';
         <div class="filter-grid">
 
             <div class="form-group">
-                <label for="new_name">Department name <span class="req">*</span></label>
-                <input id="new_name" name="name" maxlength="100" required>
+                <label for="new_name">Department name</label>
+                <div class="req-field">
+                    <input id="new_name" name="name" maxlength="100" required>
+                    <span class="req">*</span>
+                </div>
             </div>
 
             <div class="form-group wide">

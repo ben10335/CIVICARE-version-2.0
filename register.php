@@ -190,17 +190,20 @@ require 'includes/header.php';
 
                 <div class="form-group">
 
-                    <label for="password">Password <span class="req">*</span></label>
+                    <label for="password">Password</label>
 
-                    <input
-                        id="password"
-                        name="password"
-                        type="password"
-                        minlength="10"
-                        maxlength="72"
-                        autocomplete="new-password"
-                        required
-                    >
+                    <div class="req-field">
+                        <input
+                            id="password"
+                            name="password"
+                            type="password"
+                            minlength="10"
+                            maxlength="72"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <span class="req">*</span>
+                    </div>
 
                     <span class="form-hint">At least 10 characters</span>
 
@@ -208,16 +211,19 @@ require 'includes/header.php';
 
                 <div class="form-group">
 
-                    <label for="confirm_password">Confirm password <span class="req">*</span></label>
+                    <label for="confirm_password">Confirm password</label>
 
-                    <input
-                        id="confirm_password"
-                        name="confirm_password"
-                        type="password"
-                        minlength="10"
-                        autocomplete="new-password"
-                        required
-                    >
+                    <div class="req-field">
+                        <input
+                            id="confirm_password"
+                            name="confirm_password"
+                            type="password"
+                            minlength="10"
+                            autocomplete="new-password"
+                            required
+                        >
+                        <span class="req">*</span>
+                    </div>
 
                 </div>
 

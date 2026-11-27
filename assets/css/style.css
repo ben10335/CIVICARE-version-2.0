@@ -525,6 +525,36 @@ summary:focus-visible {
     margin: 0;
 }
 
+/* Three short sections side by side, each with its own heading and
+   card. One rule is drawn across the whole row instead of three short
+   ones, and the cards are made the same height so the row reads as a
+   row. Below 1100px they fall into one column. */
+.panel-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 1.111rem;
+    margin: 2.444rem 0 1.111rem;
+    padding-top: 1.111rem;
+    border-top: 2px solid var(--line);
+}
+
+.panel-row > .panel {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.panel-row .section-heading {
+    margin: 0 0 0.667rem;
+    padding-top: 0;
+    border-top: 0;
+}
+
+.panel-row .card {
+    flex: 1;
+    margin-bottom: 0;
+}
+
 .card,
 .form-card {
     background: var(--white);
@@ -685,10 +715,32 @@ summary:focus-visible {
     border-color: #f1ca00;
 }
 
+/* The one button on the landing page. Residents no longer sign
+   themselves up, so logging in is the only thing to do there and it
+   should look like it. */
+.btn-hero {
+    min-height: 3.889rem;
+    padding: 0.944rem 2.667rem;
+    font-size: 1.111rem;
+    box-shadow: 0 3px 0 #c9a800;
+}
+
+.btn-hero:hover {
+    box-shadow: 0 3px 0 #b89b00;
+}
+
+/* A quieter button: white, but still outlined. The border used to be
+   white too, so on a white card these read as plain text and people
+   did not know they could be pressed. */
 .btn-light {
     background: var(--white);
-    border-color: var(--white);
+    border-color: #aebfb4;
     color: var(--green);
+}
+
+.btn-light:hover {
+    background: #e6efe9;
+    border-color: var(--green);
 }
 
 .btn-danger {
@@ -1152,6 +1204,19 @@ tr:last-child td {
     grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
+/* A few short facts side by side inside a card, instead of stacked
+   one under the other. They fall into a column when there is no room. */
+.fact-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.556rem 2.222rem;
+    margin-bottom: 0.889rem;
+}
+
+.fact-row > p {
+    margin: 0;
+}
+
 .form-divider {
     height: 0;
     margin: 0.333rem 0 1.444rem;
@@ -1170,6 +1235,44 @@ tr:last-child td {
 
 .wide-form form > .button-row {
     margin-top: 0.333rem;
+}
+
+/* The star that marks a box you have to fill in. It sits inside the
+   box, at the right edge, instead of beside the label. The box itself
+   also carries the HTML required attribute, so a screen reader still
+   announces it even though the star is only a visual mark. */
+.req-field {
+    position: relative;
+}
+
+.req-field > input,
+.req-field > select,
+.req-field > textarea {
+    padding-right: 2rem;
+}
+
+/* A date box and a drop-down already have a native icon on the right,
+   so the star moves further in and does not sit on top of it. */
+.req-field.has-icon > input,
+.req-field.has-icon > select {
+    padding-right: 3.333rem;
+}
+
+.req {
+    color: #d60000;
+    font-weight: 700;
+}
+
+.req-field > .req {
+    position: absolute;
+    top: 0.722rem;
+    right: 0.833rem;
+    line-height: 1.6;
+    pointer-events: none;
+}
+
+.req-field.has-icon > .req {
+    right: 2.389rem;
 }
 
 .optional {
@@ -1450,6 +1553,18 @@ tr:last-child td {
     grid-template-columns: minmax(0, 1fr) 12.778rem 3.222rem;
     align-items: end;
     gap: 0.667rem;
+}
+
+/* Staff accounts has five boxes in this bar, not three. Without a rule
+   of its own the fourth and fifth fall into the narrow column meant for
+   the search button, which is why the department box was a sliver. */
+.res-search.filters-4 {
+    grid-template-columns:
+        minmax(0, 1.5fr)
+        minmax(9.444rem, 1fr)
+        minmax(11.111rem, 1.1fr)
+        minmax(8.333rem, 1fr)
+        3.222rem;
 }
 
 .res-search .form-group {
@@ -2340,57 +2455,323 @@ html[data-contrast="high"] .menu-row {
     }
 }
 
+/* -----------------------------------------------------------------
+   The printed report, and "Save as PDF", which is the same thing.
+
+   The screen version is a web page: a sidebar, filter boxes, buttons,
+   and a table that scrolls sideways inside .table-wrap. None of that
+   belongs on paper, and the sideways scroll was why columns were being
+   cut off: a printer cannot scroll, so every column past the right
+   edge of the box simply vanished.
+
+   The rules below hide the parts of the page that are controls rather
+   than content, let the table lay itself out across the full width of
+   the paper, bring out the letterhead and footer that
+   includes/print_header.php writes, and keep headings, rows and cards
+   from being split across pages.
+   ----------------------------------------------------------------- */
+
+/* Not shown on screen; the print rules below bring these out. */
+.print-only {
+    display: none;
+}
+
 @media print {
+
+    /* ---- the parts of the page that are controls, not content ---- */
     .a11y-tab,
     .a11y-panel,
     .side-nav,
     .mobile-header,
     .menu-overlay,
+    .nav-toggle,
+    .nav-collapse,
     .back-link,
     .report-actions,
     .filter-grid,
-    .site-footer {
-        display: none;
+    .res-search,
+    .site-footer,
+    .confirm-overlay,
+    .no-print {
+        display: none !important;
     }
 
     html {
-        font-size: 11pt;
+        font-size: 10pt;
     }
 
     body {
         background: #ffffff;
+        color: #15241e;
     }
 
     .main-content {
         margin-left: 0;
         padding: 0;
+        max-width: none;
+        padding-bottom: 0;
     }
 
+    /* ---- the letterhead ---- */
+    .print-only {
+        display: block;
+    }
+
+    .print-head {
+        border-bottom: 1.5pt solid #173d30;
+        padding-bottom: 6pt;
+        margin-bottom: 10pt;
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .print-org {
+        margin: 0;
+        font-size: 10pt;
+        font-weight: 700;
+        letter-spacing: .04em;
+        text-transform: uppercase;
+        color: #173d30;
+    }
+
+    .print-org-line {
+        margin: 1pt 0 0;
+        font-size: 8pt;
+        color: #4a5a53;
+    }
+
+    .print-title {
+        margin: 8pt 0 0;
+        font-size: 17pt;
+        line-height: 1.15;
+        color: #123326;
+    }
+
+    .print-subtitle {
+        margin: 2pt 0 0;
+        font-size: 9pt;
+        color: #4a5a53;
+    }
+
+    .print-meta {
+        margin: 8pt 0 0;
+        display: grid;
+        grid-template-columns: auto 1fr;
+        column-gap: 6pt;
+        row-gap: 1pt;
+        font-size: 8pt;
+    }
+
+    .print-meta dt {
+        font-weight: 700;
+        color: #4a5a53;
+    }
+
+    .print-meta dd {
+        margin: 0;
+        color: #15241e;
+    }
+
+    /* The closing line of the report, printed once at the end. A box
+       fixed to the foot of every page was tried first and it printed on
+       top of the last row of the table, because a fixed element takes
+       no room in the page flow. Page numbers come from the browser's
+       own footer, which CSS cannot draw. */
+    .print-foot {
+        margin-top: 10pt;
+        padding-top: 4pt;
+        border-top: .5pt solid #b9ccc2;
+        font-size: 7.5pt;
+        color: #4a5a53;
+        break-inside: avoid;
+    }
+
+    /* ---- headings ---- */
+    .section-heading {
+        margin: 12pt 0 4pt;
+        break-after: avoid;
+        page-break-after: avoid;
+        break-inside: avoid;
+    }
+
+    .section-heading .eyebrow {
+        display: none;
+    }
+
+    .section-heading h2,
+    .card > h2 {
+        font-size: 11.5pt;
+        margin: 0 0 3pt;
+        padding-bottom: 2pt;
+        border-bottom: .75pt solid #173d30;
+        color: #123326;
+    }
+
+    /* ---- cards and summary figures ---- */
     .card,
     .form-card,
     .table-wrap,
     .stat-card {
         break-inside: avoid;
+        page-break-inside: avoid;
         box-shadow: none;
     }
 
+    .card {
+        border: .5pt solid #b9ccc2;
+        padding: 6pt 8pt;
+        margin: 0 0 8pt;
+    }
+
+    /* Portrait paper fits three figures across, landscape fits five;
+       the landscape rule is written by includes/header.php. Five cards
+       then sit as 3 + 2 instead of 4 + 1 with a hole beside it. */
     .stat-grid {
-        display: flex;
-        flex-wrap: wrap;
+        display: grid !important;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 5pt;
+        margin: 0 0 8pt;
     }
 
     .stat-card {
-        flex: 1 1 8rem;
+        border: .5pt solid #b9ccc2;
+        padding: 5pt 6pt;
+        margin: 0;
+        min-height: 0;
+        text-align: left;
     }
 
+    /* The screen size of these numbers is what pushed "Under an hour"
+       onto two lines and let the word run outside its box. */
+    .stat-label {
+        font-size: 7.5pt !important;
+        letter-spacing: .02em;
+        margin: 0 0 2pt;
+    }
+
+    .stat-value {
+        font-size: 14pt !important;
+        line-height: 1.1 !important;
+        margin: 0;
+        word-break: break-word;
+    }
+
+    .stat-note {
+        font-size: 7pt !important;
+        line-height: 1.25;
+        margin: 2pt 0 0;
+    }
+
+    /* ---- tables ----
+       .table-wrap scrolls sideways on screen. On paper it must not, or
+       every column past the right edge is lost. */
+    .table-wrap {
+        overflow: visible !important;
+        max-width: none !important;
+        border: 0;
+        border-radius: 0;
+        margin: 0 0 8pt;
+        break-inside: auto;
+        page-break-inside: auto;
+    }
+
+    table {
+        width: 100% !important;
+        min-width: 0 !important;
+        table-layout: auto;
+        border-collapse: collapse;
+        font-size: 8pt;
+    }
+
+    /* The header row is drawn again at the top of every page the table
+       runs onto. */
+    thead {
+        display: table-header-group;
+    }
+
+    tfoot {
+        display: table-footer-group;
+    }
+
+    tr {
+        break-inside: avoid;
+        page-break-inside: avoid;
+    }
+
+    th,
+    td {
+        border: .5pt solid #b9ccc2;
+        padding: 3.5pt 4pt;
+        vertical-align: top;
+        text-align: left;
+    }
+
+    /* Long text wraps between words. It is not broken in the middle of
+       a word: that is what turned "CMP-2026-000004" into three lines
+       and split "RESOLUTION" across two. */
+    td {
+        white-space: normal !important;
+        overflow-wrap: break-word;
+        hyphens: none;
+    }
+
+    /* A header is never split, so each column is at least as wide as
+       its own name. */
     th {
-        background: #e6efe9;
+        background: #e6efe9 !important;
         color: #123326;
+        font-size: 7.5pt;
+        letter-spacing: .02em;
+        white-space: nowrap;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
     }
 
+    /* Reference numbers, names and other short facts stay on one line
+       so the column is given the width it needs. */
+    td > strong {
+        white-space: nowrap;
+    }
+
+    td small,
+    td .muted {
+        font-size: 7pt;
+    }
+
+    /* Status chips read as plain words on paper. */
+    .status,
+    .mark {
+        background: none !important;
+        border: 0 !important;
+        padding: 0 !important;
+        color: #15241e !important;
+        font-size: 7.5pt;
+        font-weight: 700;
+    }
+
+    /* ---- everything else ---- */
     a {
         text-decoration: none;
         color: #173d30;
+    }
+
+    .details {
+        font-size: 8.5pt;
+    }
+
+    .muted {
+        color: #4a5a53;
+    }
+
+    p {
+        orphans: 3;
+        widows: 3;
+    }
+
+    /* A wide report is printed on landscape paper, so five figures fit
+       across instead of four. */
+    .print-landscape .stat-grid {
+        grid-template-columns: repeat(5, 1fr);
     }
 }
 
@@ -2729,7 +3110,12 @@ html[data-contrast="high"] .menu-row {
         width: 7.778rem;
     }
 
-    .res-search {
+    .panel-row {
+        grid-template-columns: 1fr;
+    }
+
+    .res-search,
+    .res-search.filters-4 {
         grid-template-columns: 1fr;
     }
 

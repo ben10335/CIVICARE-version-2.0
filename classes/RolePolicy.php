@@ -24,10 +24,11 @@
     // work.
     class RolePolicy{
 
-        // The only settings the System Administrator may see and change.
-        // The rest of system_settings is barangay operation and belongs
-        // to the LGU Administrator.
-        const SYSTEM_ADMIN_SETTINGS = ["system_name", "max_evidence_files", "max_evidence_size_mb"];
+        // The only settings the System Administrator may see and change:
+        // the two limits on the photos residents attach, which are a
+        // technical matter. Everything else in system_settings, the name
+        // of the system included, belongs to the LGU Administrator.
+        const SYSTEM_ADMIN_SETTINGS = ["max_evidence_files", "max_evidence_size_mb"];
 
         // How far back the dashboard counts failed sign-ins.
         const FAILED_LOGIN_DAYS = 7;
@@ -157,8 +158,8 @@
             return in_array($target_role, ["citizen", "dept_head", "personnel"]);
         }
 
-        // The System Administrator may change the technical settings
-        // only. The LGU Administrator keeps every setting it already had.
+        // The System Administrator may change the two photo limits only.
+        // The LGU Administrator keeps every setting it already had.
         public function can_change_setting($role, $setting_key){
             if($role === "lgu_admin"){
                 return true;

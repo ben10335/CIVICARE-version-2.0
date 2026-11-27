@@ -259,8 +259,11 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="announcement_type">2. Type of announcement <span class="req">*</span></label>
-                    <select id="announcement_type" name="announcement_type" required>
+                    <label for="announcement_type">2. Type of announcement</label>
+                    <div class="req-field has-icon">
+                        <select id="announcement_type" name="announcement_type" required>
+                        <span class="req">*</span>
+                    </div>
                         <option value="">Choose a type</option>
                         <?php
                             foreach($types as $type){
@@ -275,14 +278,20 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="content">3. Content <span class="req">*</span></label>
-                    <textarea id="content" name="content" rows="10" required><?php echo m1h($content);?></textarea>
+                    <label for="content">3. Content</label>
+                    <div class="req-field">
+                        <textarea id="content" name="content" rows="10" required>
+                        <span class="req">*</span>
+                    </div><?php echo m1h($content);?></textarea>
                     <span class="form-hint">Write it plainly. Line breaks are kept.</span>
                 </div>
 
                 <div class="form-group">
-                    <label for="status">4. Status <span class="req">*</span></label>
-                    <select id="status" name="status" required>
+                    <label for="status">4. Status</label>
+                    <div class="req-field has-icon">
+                        <select id="status" name="status" required>
+                        <span class="req">*</span>
+                    </div>
                         <?php
                             foreach($statuses as $one_status){
                         ?>
@@ -342,8 +351,11 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="announcement_type">2. Type of announcement <span class="req">*</span></label>
-                    <select id="announcement_type" name="announcement_type" required>
+                    <label for="announcement_type">2. Type of announcement</label>
+                    <div class="req-field has-icon">
+                        <select id="announcement_type" name="announcement_type" required>
+                        <span class="req">*</span>
+                    </div>
                         <?php
                             foreach($types as $type){
                         ?>
@@ -357,13 +369,19 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="content">3. Content <span class="req">*</span></label>
-                    <textarea id="content" name="content" rows="10" required><?php echo m1h($row["content"]);?></textarea>
+                    <label for="content">3. Content</label>
+                    <div class="req-field">
+                        <textarea id="content" name="content" rows="10" required>
+                        <span class="req">*</span>
+                    </div><?php echo m1h($row["content"]);?></textarea>
                 </div>
 
                 <div class="form-group">
-                    <label for="status">4. Status <span class="req">*</span></label>
-                    <select id="status" name="status" required>
+                    <label for="status">4. Status</label>
+                    <div class="req-field has-icon">
+                        <select id="status" name="status" required>
+                        <span class="req">*</span>
+                    </div>
                         <?php
                             foreach($statuses as $one_status){
                         ?>

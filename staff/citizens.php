@@ -39,10 +39,10 @@ $can_reset = $policy->can_reset_password($actor['role'], 'citizen');
 // so making an account does not quietly verify anybody.
 $can_create = $policy->is_system_admin($actor['role']);
 
-// Holds the one-time password after a reset or a new account, so it can
-// be read off the screen and passed to the resident.
-$new_password = '';
-$new_password_for = '';
+// Which account is having its password changed, when the reset form is
+// open. Nothing is generated: the resident types their own password,
+// the same as on the new-account form.
+$reset_id = 0;
 
 // What was typed into the new-account form, so nothing is lost when the
 // form comes back with an error.
@@ -91,12 +91,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $values[$field] = trim($_POST[$field] ?? '');
             }
 
-            // The password is made by the system and shown once, the
-            // same way a reset works. Nobody types a password for
-            // somebody else, and none is ever stored in readable form.
-            $new_password = $policy->make_temp_password();
+            // The first password is typed here, the same as on the staff
+            // account form. Only the hash is saved; the password itself
+            // is never stored or written to the log.
+            $values['password'] = $_POST['password'] ?? '';
 
-            $values['password'] = $new_password;
+            if (
+                $values['password'] !==
+                ($_POST['confirm_password'] ?? '')
+            ) {
+                throw new InvalidArgumentException(
+                    'Passwords do not match.'
+                );
+            }
 
             $accounts->register($values);
 
@@ -108,16 +115,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Created a resident account for ' . $values['email']
             );
 
-            $new_password_for = $values['first_name'] . ' ' . $values['last_name'];
-
-            $message = 'The account was created and is waiting for the LGU Administrator to verify it. Copy the password now: it is shown only this once.';
+            $message = 'The account was created. It is waiting for the LGU Administrator to verify it.';
             $message_type = 'success';
 
-            // Start the form empty again.
+            // Start the form empty again. The password is not among
+            // the fields the form fills back in, so there is nothing to
+            // clear there.
             foreach (array_keys($values) as $field) {
-                if ($field !== 'password') {
-                    $values[$field] = '';
-                }
+                $values[$field] = '';
             }
 
         }
@@ -154,11 +159,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $policy->block($actor['id'], 'resident password reset');
             }
 
-            $new_password = $policy->make_temp_password();
+            $password = $_POST['password'] ?? '';
+
+            if (
+                $password !==
+                ($_POST['confirm_password'] ?? '')
+            ) {
+                $reset_id = $id;
+
+                throw new InvalidArgumentException(
+                    'Passwords do not match.'
+                );
+            }
 
             $accounts->resetPassword(
                 $id,
-                $new_password,
+                $password,
                 $actor['role']
             );
 
@@ -172,7 +188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Reset the password of resident account ' . $id
             );
 
-            $message = 'A new password was made. Copy it now: it is shown only this once.';
+            $message = 'The password was changed. The resident can use it the next time they log in.';
             $message_type = 'success';
 
         }
@@ -211,22 +227,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     } catch (Throwable $e) {
 
-        // A password is only shown when the save actually went through.
-        // Without this a failed create or reset would still print one,
-        // and somebody would write down a password that works for
-        // nothing.
-        $new_password = '';
-        $new_password_for = '';
+        // Keep the reset form open so the password can be typed again.
+        if (($_POST['action'] ?? '') === 'reset') {
+            $reset_id = (int) ($_POST['id'] ?? 0);
+        }
 
         $message = m1_error($e);
     }
 }
 
-// One thing per screen: the list, or the new-account form (?add=1).
+// One thing per screen: the list, the new-account form (?add=1), or the
+// password form for one account (?reset=<id>).
 $show_add = isset($_GET['add']) && $can_create;
 
 if ($message_type === 'error' && ($_POST['action'] ?? '') === 'create') {
     $show_add = true;
+}
+
+if ($reset_id === 0 && $can_reset && isset($_GET['reset'])) {
+    $reset_id = (int) $_GET['reset'];
+}
+
+if (!$can_reset || $message_type === 'success') {
+    $reset_id = 0;
+}
+
+if ($reset_id > 0) {
+    $show_add = false;
 }
 
 $status = trim($_GET['status'] ?? '');
@@ -261,21 +288,69 @@ require '../includes/header.php';
 
 </div>
 
-<?php if ($new_password !== ''): ?>
+<?php if ($reset_id > 0): ?>
 
-    <section class="card">
-        <h2>The password<?= $new_password_for !== '' ? ' for ' . m1h($new_password_for) : '' ?></h2>
-        <p>
-            Give this to the resident yourself, and tell them to change it
-            after they log in. It is shown only on this screen and is not
-            kept anywhere in readable form.
-        </p>
-        <p><strong style="font-size:1.4em;letter-spacing:.08em"><?= m1h($new_password) ?></strong></p>
-    </section>
+<!-- ======================================
+     CHANGE ONE RESIDENT'S PASSWORD
+     The resident types it in front of you. Nothing is generated and
+     nothing is shown back on the screen afterwards.
+====================================== -->
 
-<?php endif; ?>
+<?php
+$reset_name = '';
 
-<?php if ($show_add): ?>
+foreach ($rows as $one) {
+    if ((int) $one['id'] === $reset_id) {
+        $reset_name = $show_name
+            ? $one['first_name'] . ' ' . $one['last_name']
+            : $policy->mask_name($one['first_name'] . ' ' . $one['last_name']);
+    }
+}
+?>
+
+<section class="card form-card">
+
+    <h2>New password<?= $reset_name !== '' ? ' for ' . m1h($reset_name) : '' ?></h2>
+
+    <form method="post">
+
+        <?= $auth->csrf_field() ?>
+
+        <input type="hidden" name="action" value="reset">
+        <input type="hidden" name="id" value="<?= m1h($reset_id) ?>">
+
+        <div class="form-group">
+            <label for="reset_password">1. New password</label>
+            <div class="req-field">
+                <input id="reset_password" name="password" type="password" minlength="10" required autocomplete="new-password">
+                <span class="req">*</span>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="reset_confirm">2. Confirm password</label>
+            <div class="req-field">
+                <input id="reset_confirm" name="confirm_password" type="password" minlength="10" required autocomplete="new-password">
+                <span class="req">*</span>
+            </div>
+        </div>
+
+        <div class="button-row">
+
+            <button class="btn btn-primary"
+                    data-confirm="Change this password?"
+                    data-confirm-note="The old password stops working at once."
+                    data-confirm-yes="Yes, change it">Save password</button>
+
+            <a href="citizens.php" class="btn">Cancel</a>
+
+        </div>
+
+    </form>
+
+</section>
+
+<?php elseif ($show_add): ?>
 
 <!-- ======================================
      NEW RESIDENT ACCOUNT
@@ -297,9 +372,12 @@ require '../includes/header.php';
         <div class="form-row cols-3">
 
             <div class="form-group">
-                <label for="first_name">1. First name <span class="req">*</span></label>
-                <input id="first_name" name="first_name" maxlength="50" required
-                       value="<?= m1h($values['first_name']) ?>">
+                <label for="first_name">1. First name</label>
+                <div class="req-field">
+                    <input id="first_name" name="first_name" maxlength="50" required
+                           value="<?= m1h($values['first_name']) ?>">
+                    <span class="req">*</span>
+                </div>
             </div>
 
             <div class="form-group">
@@ -309,9 +387,12 @@ require '../includes/header.php';
             </div>
 
             <div class="form-group">
-                <label for="last_name">3. Last name <span class="req">*</span></label>
-                <input id="last_name" name="last_name" maxlength="50" required
-                       value="<?= m1h($values['last_name']) ?>">
+                <label for="last_name">3. Last name</label>
+                <div class="req-field">
+                    <input id="last_name" name="last_name" maxlength="50" required
+                           value="<?= m1h($values['last_name']) ?>">
+                    <span class="req">*</span>
+                </div>
             </div>
 
         </div>
@@ -320,9 +401,12 @@ require '../includes/header.php';
         <div class="form-row cols-2">
 
             <div class="form-group">
-                <label for="email">4. Email address <span class="req">*</span></label>
-                <input type="email" id="email" name="email" maxlength="100" required
-                       value="<?= m1h($values['email']) ?>">
+                <label for="email">4. Email address</label>
+                <div class="req-field">
+                    <input type="email" id="email" name="email" maxlength="100" required
+                           value="<?= m1h($values['email']) ?>">
+                    <span class="req">*</span>
+                </div>
             </div>
 
             <div class="form-group">
@@ -337,15 +421,21 @@ require '../includes/header.php';
         <div class="form-row cols-2">
 
             <div class="form-group">
-                <label for="house_street">6. House number and street <span class="req">*</span></label>
-                <input id="house_street" name="house_street" maxlength="150" required
-                       value="<?= m1h($values['house_street']) ?>">
+                <label for="house_street">6. House number and street</label>
+                <div class="req-field">
+                    <input id="house_street" name="house_street" maxlength="150" required
+                           value="<?= m1h($values['house_street']) ?>">
+                    <span class="req">*</span>
+                </div>
             </div>
 
             <div class="form-group">
-                <label for="purok">7. Purok <span class="req">*</span></label>
-                <input id="purok" name="purok" maxlength="50" required
-                       value="<?= m1h($values['purok']) ?>">
+                <label for="purok">7. Purok</label>
+                <div class="req-field">
+                    <input id="purok" name="purok" maxlength="50" required
+                           value="<?= m1h($values['purok']) ?>">
+                    <span class="req">*</span>
+                </div>
             </div>
 
         </div>
@@ -353,9 +443,35 @@ require '../includes/header.php';
         <!-- On its own line: a date box beside a text box looks wrong,
              and this is the one field that is easiest to mistype. -->
         <div class="form-group">
-            <label for="birthdate">8. Birthdate <span class="req">*</span></label>
-            <input type="date" id="birthdate" name="birthdate" required
-                   value="<?= m1h($values['birthdate']) ?>">
+            <label for="birthdate">8. Birthdate</label>
+            <div class="req-field has-icon">
+                <input type="date" id="birthdate" name="birthdate" required
+                       value="<?= m1h($values['birthdate']) ?>">
+                <span class="req">*</span>
+            </div>
+        </div>
+
+        <!-- The password they will be given, the same two boxes as the
+             staff account form. It is never filled back in after an
+             error: the person types it again. -->
+        <div class="form-row cols-2">
+
+            <div class="form-group">
+                <label for="password">9. Initial password</label>
+                <div class="req-field">
+                    <input id="password" name="password" type="password" minlength="10" required>
+                    <span class="req">*</span>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="confirm_password">10. Confirm password</label>
+                <div class="req-field">
+                    <input id="confirm_password" name="confirm_password" type="password" minlength="10" required>
+                    <span class="req">*</span>
+                </div>
+            </div>
+
         </div>
 
         <div class="button-row">
@@ -525,19 +641,7 @@ require '../includes/header.php';
 
                     <?php if ($can_reset): ?>
 
-                        <form method="post">
-
-                            <?= $auth->csrf_field() ?>
-
-                            <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
-                            <input type="hidden" name="action" value="reset">
-
-                            <button class="btn"
-                                    data-confirm="Make a new password for this account?"
-                                    data-confirm-note="The old password stops working at once. The new one is shown to you only this once, so write it down before you leave the page."
-                                    data-confirm-yes="Yes, make one">Reset password</button>
-
-                        </form>
+                        <a class="btn" href="citizens.php?reset=<?= m1h($citizen['id']) ?>">Reset password</a>
 
                     <?php endif; ?>
 
