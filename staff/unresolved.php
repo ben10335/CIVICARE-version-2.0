@@ -51,12 +51,44 @@
     }
 
     $page_title = "Unresolved Complaints";
+
+    $print_title = "Unresolved Complaints Report";
+    $print_subtitle = "Everything still waiting on the barangay, oldest first.";
+    $print_orientation = "landscape";
+
+    $print_department_name = "";
+
+    foreach($departments as $one_department){
+        if($department_id !== "" && $department_id == $one_department["id"]){
+            $print_department_name = $one_department["name"];
+        }
+    }
+
+    $print_waited = "";
+
+    if($min_days !== ""){
+        $print_waited = $min_days . " days or more";
+    }
+
+    $print_late_only = "";
+
+    if($overdue_only){
+        $print_late_only = "Late complaints only";
+    }
+
+    $print_filters = [
+        "Department"       => $print_department_name,
+        "Waiting at least" => $print_waited,
+        "Narrowed to"      => $print_late_only,
+    ];
+
     require_once "../includes/header.php";
+    require_once "../includes/print_header.php";
 ?>
 
     <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
-    <div class="page-intro">
+    <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Unresolved complaints</h1>
         <p>Everything still waiting, oldest first. Chase the top of the list.</p>
@@ -101,7 +133,7 @@
 
     </div>
 
-    <section class="card">
+    <section class="card no-print">
 
         <form method="GET">
 
@@ -184,7 +216,7 @@
                         <th>Status</th>
                         <th>Waiting</th>
                         <th>Deadline</th>
-                        <th></th>
+                        <th class="no-print"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -249,7 +281,7 @@
                                 ?>
                             </td>
 
-                            <td>
+                            <td class="no-print">
                                 <a class="btn btn-small" href="view_complaint.php?id=<?php echo m1h($row["id"]);?>">Open</a>
                             </td>
                         </tr>

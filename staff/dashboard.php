@@ -287,16 +287,15 @@
                             $what = $action_words[$log_row["action"]];
                         }
 
-                        // A staff name is shown, because technical
-                        // accountability needs it. A resident's name is
-                        // masked: watching the system does not require
-                        // knowing which resident it was.
+                        // The log names the account that acted, and the
+                        // System Administrator looks after the accounts,
+                        // so the name is shown as it is.
                         $who = "Unknown visitor";
 
                         if($log_row["first_name"] !== null){
                             $who = $log_row["first_name"] . " " . $log_row["last_name"];
 
-                            if($log_row["role"] === "citizen"){
+                            if(!$policy->can_view_account_name($user["role"])){
                                 $who = $policy->mask_name($who);
                             }
 

@@ -129,6 +129,39 @@
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
 
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
+
+    <?php
+        // Paper size for the printed copy. A report page sets
+        // $print_orientation before it includes this file; a page that
+        // sets nothing gets ordinary portrait paper. The rule has to
+        // live in the head, which is why it is written here rather
+        // than in includes/print_header.php.
+        $print_page_orientation = "portrait";
+
+        if(isset($print_orientation) && $print_orientation === "landscape"){
+            $print_page_orientation = "landscape";
+        }
+    ?>
+    <style>
+        @page {
+            size: A4 <?php echo $print_page_orientation;?>;
+            margin: 14mm 12mm 18mm 12mm;
+        }
+
+        <?php
+            // Landscape paper is wider, so one more summary figure fits
+            // across the row.
+            if($print_page_orientation === "landscape"){
+        ?>
+        @media print {
+            .stat-grid {
+                grid-template-columns: repeat(5, 1fr);
+            }
+        }
+        <?php
+            }
+        ?>
+    </style>
 </head>
 <body>
 

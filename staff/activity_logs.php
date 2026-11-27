@@ -9,15 +9,19 @@
     $message = "";
     $message_type = "error";
 
-    // The log is a record of who did what, and it has to stay readable
-    // for that. A staff name is shown, because technical accountability
-    // needs it. A resident's name is masked for the System
-    // Administrator, which does not need to know which resident acted.
+    // The log is a record of who did what, so it names the account that
+    // acted. Whoever looks after the accounts sees that name in full;
+    // the rest of the resident's record is still closed to them.
     $policy = new RolePolicy($pdo);
 
     $user = $auth->user();
 
-    $mask_residents = !$policy->can_view_citizen_details($user["role"]);
+    $mask_residents = !$policy->can_view_account_name($user["role"]);
+
+    // The email on a failed sign-in is the account that was tried, which
+    // is the point of the record. It is shown in full to whoever manages
+    // the accounts; only the resident's name is masked.
+    $show_email = $policy->can_view_account_email($user["role"]);
 
     $action_words = [
         "login"                        => "Logged in",
@@ -287,11 +291,11 @@
                 if($row["details"] !== null){
                     $details = $row["details"];
 
-                    // A failed login stores the email that was typed. For
-                    // the System Administrator that email is masked, so
-                    // the log still shows the attempt without handing over
-                    // somebody's address.
-                    if($mask_residents && $row["action"] === "login_failed"){
+                    // A failed login stores the email that was typed.
+                    // That email is the whole point of the record, so it
+                    // is only masked for a role that does not look after
+                    // the accounts.
+                    if(!$show_email && $row["action"] === "login_failed"){
                         $parts = explode(" ", $details);
                         $last = array_pop($parts);
 

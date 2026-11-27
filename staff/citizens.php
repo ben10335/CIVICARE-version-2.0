@@ -21,6 +21,12 @@ $can_verify = $policy->can_verify_citizens($actor['role']);
 
 $mask_details = !$policy->can_view_citizen_details($actor['role']);
 
+// The name and the email are shown in full to whoever manages the
+// accounts. $mask_details still decides which columns are read from
+// the database, so the contact number is not fetched at all.
+$show_email = $policy->can_view_account_email($actor['role']);
+$show_name = $policy->can_view_account_name($actor['role']);
+
 // The System Administrator may give a locked-out resident a new
 // password. The password is made by the system, shown once on this
 // page, and never stored in readable form or written to the log.
@@ -168,8 +174,9 @@ require '../includes/header.php';
         <?php if ($can_verify): ?>
             Review and verify resident account requests.
         <?php else: ?>
-            Turn resident accounts on or off. Names and email addresses are
-            hidden, and verifying a resident is done by the LGU Administrator.
+            Turn resident accounts on or off, and reset a password when a
+            resident is locked out. Verifying a resident is done by the
+            LGU Administrator.
         <?php endif; ?>
     </p>
 </div>
@@ -257,8 +264,8 @@ require '../includes/header.php';
             // What is printed on the page. For the System Administrator
             // the masking happens here, on the server, so the real name
             // is not in the HTML source either.
-            $shown_name  = $mask_details ? $policy->mask_name($full_name) : $full_name;
-            $shown_email = $mask_details ? $policy->mask_email($citizen['email']) : $citizen['email'];
+            $shown_name  = $show_name ? $full_name : $policy->mask_name($full_name);
+            $shown_email = $show_email ? $citizen['email'] : $policy->mask_email($citizen['email']);
             ?>
 
             <div class="res-row">

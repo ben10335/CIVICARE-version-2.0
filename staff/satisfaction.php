@@ -56,12 +56,23 @@
     }
 
     $page_title = "Resident Satisfaction";
+
+    $print_title = "Resident Satisfaction Report";
+    $print_subtitle = "What residents said after their complaints were handled. Every rating runs from 1 to 5.";
+    $print_orientation = "portrait";
+
+    $print_filters = [
+        "Feedback from" => $date_from,
+        "Feedback to"   => $date_to,
+    ];
+
     require_once "../includes/header.php";
+    require_once "../includes/print_header.php";
 ?>
 
     <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
-    <div class="page-intro">
+    <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Resident satisfaction</h1>
         <p>What residents said after their complaints were handled. Every rating runs from 1 to 5.</p>
@@ -106,7 +117,7 @@
 
     </div>
 
-    <section class="card">
+    <section class="card no-print">
 
         <form method="GET">
 

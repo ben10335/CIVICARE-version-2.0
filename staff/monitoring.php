@@ -68,12 +68,35 @@
     }
 
     $page_title = "Service Monitoring";
+
+    // What the printed copy says it is. The filters are passed in so
+    // the paper states which records it covers.
+    $print_title = "Service Monitoring Report";
+    $print_subtitle = "How quickly complaints were answered and closed, complaint by complaint.";
+    $print_orientation = "landscape";
+
+    $print_department_name = "";
+
+    foreach($departments as $one_department){
+        if($department_id !== "" && $department_id == $one_department["id"]){
+            $print_department_name = $one_department["name"];
+        }
+    }
+
+    $print_filters = [
+        "Department"    => $print_department_name,
+        "Status"        => $status,
+        "Reported from" => $date_from,
+        "Reported to"   => $date_to,
+    ];
+
     require_once "../includes/header.php";
+    require_once "../includes/print_header.php";
 ?>
 
     <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
-    <div class="page-intro">
+    <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Service monitoring</h1>
         <p>How quickly complaints are answered and closed, complaint by complaint.</p>
@@ -126,7 +149,7 @@
 
     </div>
 
-    <section class="card">
+    <section class="card no-print">
 
         <form method="GET">
 

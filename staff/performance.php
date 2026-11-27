@@ -59,12 +59,23 @@
     }
 
     $page_title = "Department Performance";
+
+    $print_title = "Department Performance Report";
+    $print_subtitle = "How each department is doing on the complaints sent to it.";
+    $print_orientation = "landscape";
+
+    $print_filters = [
+        "Reported from" => $date_from,
+        "Reported to"   => $date_to,
+    ];
+
     require_once "../includes/header.php";
+    require_once "../includes/print_header.php";
 ?>
 
     <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
-    <div class="page-intro">
+    <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
         <h1>Department performance</h1>
         <p>How each department is doing on the complaints sent to it.</p>
@@ -111,7 +122,7 @@
 
     </div>
 
-    <section class="card">
+    <section class="card no-print">
 
         <form method="GET">
 

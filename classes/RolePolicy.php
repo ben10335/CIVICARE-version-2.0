@@ -100,9 +100,33 @@
             return $role === "lgu_admin";
         }
 
-        // Seeing a resident's real name, email, and contact number.
+        // Seeing a resident's real name and contact number.
         public function can_view_citizen_details($role){
             return $role === "lgu_admin";
+        }
+
+        // Seeing the email address on an account.
+        //
+        // The email is not a private detail here: it is what the person
+        // logs in with, what a failed sign-in is recorded against, and
+        // the only thing that tells two accounts apart. Whoever looks
+        // after the accounts has to see it or cannot do the job. The
+        // name, the contact number, the address and the birthdate are
+        // a different matter and stay masked.
+        public function can_view_account_email($role){
+            return $this->can_manage_accounts($role);
+        }
+
+        // Seeing the name on an account.
+        //
+        // Same reasoning as the email. Somebody who turns accounts on
+        // and off, and resets passwords, has to know whose account it
+        // is; "k*** b***" makes the job guesswork. What stays closed to
+        // the System Administrator is the rest of the resident's
+        // record: the contact number, the birthdate, the address, the
+        // verification papers, their complaints and their photos.
+        public function can_view_account_name($role){
+            return $this->can_manage_accounts($role);
         }
 
         // ---------------------------------------------------------------

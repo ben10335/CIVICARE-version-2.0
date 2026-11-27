@@ -42,7 +42,6 @@
     </section>
 
     <section class="steps">
-        <p class="eyebrow">Simple and clear</p>
         <h2>How it works</h2>
         <ol class="step-list">
             <li class="card">

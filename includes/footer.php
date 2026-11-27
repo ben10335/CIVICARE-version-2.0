@@ -22,6 +22,29 @@
                 <br>&copy; <?php echo date("Y");?> Public Complaint and Service Monitoring System
             </div>
         </footer>
+
+        <?php
+            // The closing line of a printed report. It is written once,
+            // at the end of the document, because a box fixed to the
+            // foot of every page prints on top of the last row of the
+            // table: a fixed element takes no room in the page flow.
+            // Page numbers come from the browser's own footer instead.
+            if(isset($print_title)){
+        ?>
+            <div class="print-only print-foot">
+                End of report
+                &middot; <?php echo htmlspecialchars($print_title);?>
+                &middot; <?php echo htmlspecialchars($system_name);?>
+                <?php
+                    if($lgu_name !== ""){
+                        echo " &middot; " . htmlspecialchars($lgu_name);
+                    }
+                ?>
+                &middot; Printed <?php echo htmlspecialchars(date("Y-m-d H:i"));?>
+            </div>
+        <?php
+            }
+        ?>
     </main>
 </body>
 </html>
