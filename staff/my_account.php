@@ -128,7 +128,6 @@
         }else{
     ?>
         <div class="page-intro">
-            <p class="eyebrow">Account</p>
             <h1>My account</h1>
         </div>
 
