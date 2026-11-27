@@ -160,7 +160,6 @@
         ?>
 
             <div class="section-heading">
-                <p class="eyebrow">At a glance</p>
                 <h2>Accounts</h2>
             </div>
 
@@ -205,7 +204,6 @@
             </div>
 
             <div class="section-heading">
-                <p class="eyebrow">Accounts</p>
                 <h2>Who the accounts belong to</h2>
             </div>
 
@@ -306,7 +304,6 @@
             </div>
 
             <div class="section-heading">
-                <p class="eyebrow">Quick access</p>
                 <h2>What would you like to do?</h2>
             </div>
 
@@ -496,7 +493,6 @@
 
         <!-- Set apart from the buttons above it -->
         <div class="section-heading">
-            <p class="eyebrow">Your details</p>
             <h2>My account</h2>
         </div>
 

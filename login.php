@@ -68,7 +68,7 @@
                 <button name="login" class="btn btn-primary btn-block">Log in</button>
             </form>
 
-            <p class="center-link muted">No account yet? Accounts are made at the barangay office. Bring a valid ID.</p>
+            <p class="center-link muted">No account yet? Accounts are made at the barangay office.</p>
         </section>
     </div>
 

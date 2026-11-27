@@ -179,10 +179,6 @@
             }
         ?>
 
-        <section class="card">
-            <h2>Logging out</h2>
-            <p>Use the log out button at the bottom of the menu on the left.</p>
-        </section>
     <?php
         }
     ?>
