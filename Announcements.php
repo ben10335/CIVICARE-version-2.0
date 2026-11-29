@@ -3,9 +3,6 @@
     require_once "civicare_functions.php";
     require_once "classes/Announcements.php";
 
-    // No role check here. Announcements are public, so even a visitor
-    // who is not logged in can read them. $auth is still created
-    // because the shared header uses it for the menu.
     $auth = new Auth($pdo);
 
     $announcements = new Announcements($pdo);
@@ -14,7 +11,6 @@
 
     $types = $announcements->types();
 
-    // Filters from the address bar.
     $type = $_GET["type"] ?? "";
     $search = trim($_GET["q"] ?? "");
 
@@ -26,6 +22,12 @@
         $search = mb_substr($search, 0, 100);
     }
 
+    $short_labels = [
+        "Service Advisory" => "Advisory",
+        "Public Announcement" => "Announcement",
+        "Community Update" => "Update"
+    ];
+
     $rows = [];
 
     try{
@@ -35,122 +37,113 @@
         $message = "The announcements could not be loaded.";
     }
 
+    $lgu_label = "";
+
     $page_title = "Announcements";
     require_once "includes/header.php";
+
+    $lgu_label = $lgu_name;
 ?>
 
-    <div class="page-intro">
-        <p class="eyebrow">Barangay updates</p>
-        <h1>Announcements</h1>
-    </div>
+    <div class="feed">
 
-    <!-- ======================================
-         SEARCH AND FILTER
-    ====================================== -->
+        <div class="feed-top">
+            <h1>Announcements</h1>
+            <p class="muted">Advisories and updates from the barangay.</p>
+        </div>
 
-    <section class="card">
+        <form method="GET" action="<?php echo BASE_URL;?>announcements.php" class="feed-search">
 
-        <form method="GET" action="announcements.php" class="ann-search">
+            <input type="hidden" name="type" value="<?php echo m1h($type);?>">
 
-            <div class="form-group">
-                <!-- The wording sits inside the box, so the label is
-                     hidden from sight but still read aloud. -->
-                <label for="q" class="sr-only">Search announcements</label>
-                <input type="text" id="q" name="q" value="<?php echo m1h($search);?>" maxlength="100" placeholder="Search">
-            </div>
+            <label for="q" class="sr-only">Search announcements</label>
+            <input type="text" id="q" name="q" value="<?php echo m1h($search);?>" maxlength="100" placeholder="Search announcements">
 
-            <div class="form-group">
-                <label for="type" class="sr-only">Type of announcement</label>
-                <select id="type" name="type">
-                    <option value="">Types</option>
-                    <?php
-                        foreach($types as $one_type){
-                    ?>
-                        <option value="<?php echo m1h($one_type);?>" <?php if($type === $one_type){ echo "selected"; } ?>>
-                            <?php echo m1h($one_type);?>
-                        </option>
-                    <?php
-                        }
-                    ?>
-                </select>
-            </div>
-
-            <button class="btn ann-search-btn" title="Search announcements" aria-label="Search announcements">
-
-                <!-- Magnifying glass -->
+            <button class="btn feed-search-btn" title="Search announcements" aria-label="Search announcements">
                 <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="11" cy="11" r="7"></circle>
                     <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
                 </svg>
-
             </button>
 
         </form>
 
-    </section>
+        <nav class="feed-tabs" aria-label="Type of announcement">
 
-    <!-- ======================================
-         THE LIST
-    ====================================== -->
+            <a class="feed-tab <?php if($type === ""){ echo "on"; } ?>"
+               href="<?php echo BASE_URL;?>announcements.php?q=<?php echo urlencode($search);?>">All</a>
 
-    <?php
-        if(count($rows) === 0){
-    ?>
-        <section class="card">
-            <p class="muted">
-                <?php
-                    if($type !== "" || $search !== ""){
-                        echo "No announcement matches your search.";
-                    }else{
-                        echo "There are no announcements yet. Please check again later.";
+            <?php
+                foreach($types as $one_type){
+
+                    $label = $one_type;
+
+                    if(isset($short_labels[$one_type])){
+                        $label = $short_labels[$one_type];
                     }
-                ?>
-            </p>
-        </section>
-    <?php
-        }
+            ?>
+                <a class="feed-tab <?php if($type === $one_type){ echo "on"; } ?>"
+                   href="<?php echo BASE_URL;?>announcements.php?type=<?php echo urlencode($one_type);?>&amp;q=<?php echo urlencode($search);?>">
+                    <?php echo m1h($label);?>
+                </a>
+            <?php
+                }
+            ?>
 
-        foreach($rows as $row){
+        </nav>
 
-            // "Service Advisory" becomes "service-advisory", which is
-            // the class that gives the card its colour.
-            $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
-    ?>
-        <article class="card ann-card <?php echo m1h($type_class);?>">
+        <?php
+            if(count($rows) === 0){
+        ?>
+            <div class="feed-empty">
+                <p class="muted">
+                    <?php
+                        if($type !== "" || $search !== ""){
+                            echo "No announcement matches your search.";
+                        }else{
+                            echo "Nothing has been posted yet.";
+                        }
+                    ?>
+                </p>
+            </div>
+        <?php
+            }
 
-            <div class="ann-head">
+            foreach($rows as $row){
 
-                <div>
-                    <h2 class="ann-title">
-                        <a href="announcement_view.php?id=<?php echo m1h($row["id"]);?>">
-                            <?php echo m1h($row["title"]);?>
-                        </a>
-                    </h2>
+                $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
+                $plain = strip_tags($row["content"]);
+        ?>
+            <article class="post <?php echo m1h($type_class);?>">
 
-                    <p class="ann-meta">
-                        <?php echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));?>
-                        &middot;
-                        <?php echo m1h($row["posted_by"]);?>
-                    </p>
+                <div class="post-head">
+                    <img class="post-avatar" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
+
+                    <div class="post-who">
+                        <span class="post-author"><?php echo m1h($lgu_label);?></span>
+                        <span class="post-time">
+                            <?php echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));?>
+                            &middot;
+                            <?php echo m1h($row["posted_by"]);?>
+                        </span>
+                    </div>
+
+                    <span class="post-type"><?php echo m1h($row["announcement_type"]);?></span>
                 </div>
 
-                <span class="ann-type"><?php echo m1h($row["announcement_type"]);?></span>
+                <h2 class="post-title">
+                    <?php echo m1h($row["title"]);?>
+                </h2>
 
-            </div>
+                <p class="post-text"><?php echo m1h(mb_strimwidth($plain, 0, 260, "..."));?></p>
 
-            <p class="ann-text">
-                <?php
-                    // A short preview only. The full text is on the next page.
-                    $plain = strip_tags($row["content"]);
-                    echo m1h(mb_strimwidth($plain, 0, 200, "..."));
-                ?>
+                <a class="post-more" href="<?php echo BASE_URL;?>announcement_view.php?id=<?php echo m1h($row["id"]);?>">Read the full post</a>
 
-                <a class="ann-more" href="announcement_view.php?id=<?php echo m1h($row["id"]);?>">Read more &rarr;</a>
-            </p>
+            </article>
+        <?php
+            }
+        ?>
 
-        </article>
-    <?php
-        }
-    ?>
+    </div>
 
 <?php require_once "includes/footer.php"; ?>

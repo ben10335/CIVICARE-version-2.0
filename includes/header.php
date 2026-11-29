@@ -27,7 +27,7 @@
         "logged_out"     => ["You have been logged out.", "success"],
         "verification_required" => ["Your citizen account must be verified before submitting complaints.", "info"],
         "registered"     => ["Registration successful. Log in to view your Pending verification status.", "success"],
-        "no_self_signup" => ["Accounts are made at the barangay office. Please visit the office with a valid ID and they will make one for you.", "info"],
+        "no_self_signup" => ["Accounts are made at the barangay office. Bring a valid ID and proof of address, and the staff will register you.", "info"],
     ];
 
     if($message === "" && isset($_GET["msg"]) && is_string($_GET["msg"]) && isset($common_messages[$_GET["msg"]])){
@@ -41,7 +41,6 @@
         $nav_links = [
             ["Home", "index.php", "home"],
             ["Announcements", "announcements.php", "file"],
-            ["Log in", "login.php", "user"],
         ];
     }elseif($current_user["role"] === "citizen"){
         $nav_links = [
@@ -52,32 +51,7 @@
             ["Announcements", "announcements.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
-    }elseif($current_user["role"] === "system_admin"){
-        // The System Administrator looks after the system and its
-        // accounts. Barangay work - complaints, feedback, monitoring,
-        // reports, satisfaction, announcements, departments, and
-        // categories - is not offered here, and the pages themselves
-        // refuse this role as well, so the address bar cannot be used
-        // to get around this menu.
-        // Log out stays where it has always been, in the user box at
-        // the bottom of this menu.
-        $nav_links = [
-            ["Home", "staff/dashboard.php", "home"],
-        ];
-        $nav_groups = [
-            "People" => [
-                ["Resident Accounts", "staff/citizens.php"],
-                ["Staff Accounts", "staff/accounts.php"],
-            ],
-            "Setup" => [
-                ["System Settings", "staff/settings.php"],
-                ["Activity Log", "staff/activity_logs.php"],
-            ],
-            "Account" => [
-                ["My Account", "staff/my_account.php"],
-            ],
-        ];
-    }elseif($current_user["role"] === "lgu_admin"){
+    }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
@@ -126,42 +100,9 @@
     ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
 
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
-
-    <?php
-        // Paper size for the printed copy. A report page sets
-        // $print_orientation before it includes this file; a page that
-        // sets nothing gets ordinary portrait paper. The rule has to
-        // live in the head, which is why it is written here rather
-        // than in includes/print_header.php.
-        $print_page_orientation = "portrait";
-
-        if(isset($print_orientation) && $print_orientation === "landscape"){
-            $print_page_orientation = "landscape";
-        }
-    ?>
-    <style>
-        @page {
-            size: A4 <?php echo $print_page_orientation;?>;
-            margin: 14mm 12mm 18mm 12mm;
-        }
-
-        <?php
-            // Landscape paper is wider, so one more summary figure fits
-            // across the row.
-            if($print_page_orientation === "landscape"){
-        ?>
-        @media print {
-            .stat-grid {
-                grid-template-columns: repeat(5, 1fr);
-            }
-        }
-        <?php
-            }
-        ?>
-    </style>
 </head>
 <body>
 
@@ -171,6 +112,40 @@
 
     <?php
         require_once __DIR__ . "/confirm.php";
+    ?>
+
+    <?php
+        if($current_user === null){
+    ?>
+
+        <header class="top-nav">
+
+            <a class="top-brand" href="<?php echo BASE_URL;?>index.php">
+                <img src="<?php echo $seal_url;?>" alt="Barangay seal">
+                <span class="brand-text">
+                    <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
+                    <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
+                </span>
+            </a>
+
+            <nav class="top-links" aria-label="Main menu">
+                <?php
+                    foreach($nav_links as $link){
+                        $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1]);
+
+                ?>
+                    <a class="top-link<?php if($is_active){ echo " active"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" <?php if($is_active){ echo 'aria-current="page"'; } ?>>
+                        <?php echo htmlspecialchars($link[0]);?>
+                    </a>
+                <?php
+                    }
+                ?>
+            </nav>
+
+        </header>
+
+    <?php
+        }else{
     ?>
 
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open or close the menu">
@@ -260,10 +235,6 @@
                             ?>
                                 <path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/>
                             <?php
-                                }elseif($group_name === "Account"){
-                            ?>
-                                <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
-                            <?php
                                 }else{
                             ?>
                                 <circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>
@@ -334,10 +305,15 @@
         ?>
     </aside>
 
+    <?php
+        }
+    ?>
 
-    <main class="main-content">
+
+
+    <main class="main-content<?php if($current_user === null){ echo " public"; } ?><?php if(isset($is_home)){ echo " home"; } ?>">
         <?php
-            if($message !== ""){
+            if($message !== "" && !isset($hide_message)){
         ?>
             <div class="alert alert-<?php echo htmlspecialchars($message_type);?>" role="alert">
                 <?php echo htmlspecialchars($message);?>
