@@ -7754,3 +7754,2544 @@ input[type="date"]::-webkit-inner-spin-button {
 .nav-user-link .nav-user-name {
     text-decoration: none;
 }
+.composer {
+    margin-bottom: 0.889rem;
+    padding: 0.944rem 1rem 0.667rem;
+    border: 0.0556rem solid var(--line);
+    border-radius: 0.1667rem;
+    background: var(--white);
+}
+
+.composer-top {
+    display: flex;
+    align-items: center;
+    gap: 0.667rem;
+}
+
+.composer-avatar {
+    display: grid;
+    place-items: center;
+    width: 2.667rem;
+    height: 2.667rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--yellow);
+    color: var(--deep);
+    font-family: var(--font-head);
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.composer-box {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    min-height: 2.667rem;
+    padding: 0.5rem 1.111rem;
+    border-radius: 999px;
+    background: #eef2ec;
+    color: var(--muted);
+    font-size: 1rem;
+    font-weight: 400;
+    text-decoration: none;
+}
+
+.composer-box:hover {
+    background: #e3ebe0;
+    color: var(--deep);
+}
+
+.composer-actions {
+    display: flex;
+    gap: 0.333rem;
+    margin-top: 0.667rem;
+    padding-top: 0.556rem;
+    border-top: 0.0556rem solid var(--line);
+}
+
+.composer-link {
+    flex: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.444rem;
+    min-height: 2.444rem;
+    padding: 0.333rem 0.556rem;
+    border-radius: 0.1667rem;
+    color: var(--muted);
+    font-size: 0.88rem;
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+}
+
+.composer-link:hover {
+    background: #eef2ec;
+    color: var(--deep);
+}
+
+.composer-link .icon {
+    width: 1.111rem;
+    height: 1.111rem;
+}
+
+.tally {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.556rem;
+    margin-bottom: 1.111rem;
+}
+
+.tally-item {
+    display: grid;
+    gap: 0.111rem;
+    padding: 0.778rem 0.889rem;
+    border: 0.0556rem solid var(--line);
+    border-radius: 0.1667rem;
+    background: var(--white);
+    color: var(--deep);
+    text-align: center;
+    text-decoration: none;
+}
+
+.tally-item:hover {
+    background: #eef2ec;
+}
+
+.tally-num {
+    font-family: var(--font-head);
+    font-size: 1.6rem;
+    font-weight: 700;
+    line-height: 1.1;
+}
+
+.tally-word {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 400;
+    line-height: 1.3;
+}
+
+.feed-head {
+    margin: 1.333rem 0 0.667rem;
+    font-size: 1.05rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+}
+
+.post-avatar.as-text {
+    display: grid;
+    place-items: center;
+    background: var(--yellow);
+    border-color: var(--yellow);
+    color: var(--deep);
+    font-family: var(--font-head);
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.post .details {
+    margin-bottom: 0.667rem;
+}
+
+@media (pointer: coarse) and (max-width: 640px) {
+    .composer-link span {
+        display: none;
+    }
+
+    .tally {
+        grid-template-columns: 1fr;
+    }
+
+    .tally-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        text-align: left;
+    }
+}
+
+
+/* ---------- 37. The resident shell, laid out like a feed app --------
+   The side rail keeps the desktop. On a phone the rail is the slide-in
+   menu it always was, and a bar of five tabs sits at the foot of the
+   screen where a thumb can reach it. A sideways swipe moves between
+   those same five pages, which is the gesture people already know from
+   every feed app they use. */
+
+.tabbar {
+    display: none;
+}
+
+.feed {
+    max-width: 36rem;
+}
+
+.composer {
+    padding: var(--s3) var(--s4);
+    border-radius: var(--round-lg);
+}
+
+.composer-box {
+    min-height: 2.5rem;
+    background: var(--page);
+    color: var(--ink-3);
+    font-size: 0.9375rem;
+}
+
+.composer-avatar,
+.post-avatar.as-text {
+    background: var(--navy);
+    color: #ffffff;
+    font-family: var(--font-main);
+    font-weight: 600;
+}
+
+.composer-actions {
+    margin-top: var(--s2);
+    padding-top: var(--s2);
+    border-top: 0.0625rem solid var(--hair);
+}
+
+.composer-link {
+    gap: var(--s2);
+    min-height: 2.375rem;
+    border-radius: var(--round);
+    color: var(--ink-2);
+    font-size: 0.875rem;
+    font-weight: 560;
+}
+
+.composer-link .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 1.9;
+}
+
+.composer-link:nth-child(1) .icon { color: #1f5c3d; }
+.composer-link:nth-child(2) .icon { color: #1a4a73; }
+.composer-link:nth-child(3) .icon { color: #8a6a12; }
+
+.tally {
+    gap: var(--s2);
+    margin-bottom: var(--s4);
+}
+
+.tally-item {
+    padding: var(--s3);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+}
+
+.tally-num {
+    font-family: var(--font-main);
+    font-size: 1.375rem;
+    font-weight: 650;
+}
+
+.tally-word {
+    color: var(--ink-3);
+    font-size: 0.75rem;
+}
+
+.feed-head {
+    margin: var(--s5) 0 var(--s3);
+    color: #4b5a51;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+}
+
+.feed .post {
+    padding: var(--s4);
+    margin-bottom: var(--s3);
+    border-radius: var(--round-lg);
+}
+
+.feed .post-title {
+    font-size: 1.0625rem;
+}
+
+.feed .post-text {
+    margin-bottom: var(--s3);
+    font-size: 0.9375rem;
+}
+
+@media (max-width: 899px) {
+
+    .main-content.resident {
+        padding-bottom: 5.5rem;
+    }
+
+    .tabbar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 45;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: var(--surface);
+        border-top: 0.0625rem solid var(--hair);
+        box-shadow: 0 -2px 12px rgba(19, 32, 46, 0.08);
+    }
+
+    .tab {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.125rem;
+        min-height: 3.5rem;
+        padding: var(--s2) 0 calc(var(--s2) + env(safe-area-inset-bottom));
+        color: var(--ink-3);
+        font-size: 0.6875rem;
+        font-weight: 560;
+        text-decoration: none;
+    }
+
+    .tab .icon {
+        width: 1.375rem;
+        height: 1.375rem;
+        stroke-width: 1.8;
+    }
+
+    .tab.on {
+        color: var(--navy);
+        font-weight: 700;
+    }
+
+    .tab:active {
+        background: var(--navy-soft);
+    }
+
+    .a11y-tab,
+    .to-top {
+        bottom: 4.75rem;
+    }
+
+    .a11y-panel {
+        bottom: 8.25rem;
+    }
+
+    .tally {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tally-item {
+        display: grid;
+        text-align: center;
+    }
+}
+
+@media (max-width: 420px) {
+    .tab span {
+        font-size: 0.625rem;
+    }
+}
+
+.fb {
+    display: grid;
+    grid-template-columns: minmax(0, 36rem) minmax(0, 19rem);
+    justify-content: center;
+    align-items: start;
+    gap: var(--s5);
+}
+
+.fb > .feed {
+    max-width: none;
+    margin: 0;
+}
+
+.rail {
+    position: sticky;
+    top: var(--s4);
+    display: grid;
+    gap: var(--s3);
+    min-width: 0;
+}
+
+.rail-head {
+    margin: 0 0 var(--s3);
+    color: #4b5a51;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.rail .post,
+.rail-card {
+    padding: var(--s4);
+    margin: 0;
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+}
+
+.rail .post-title {
+    font-size: 0.9375rem;
+    line-height: 1.4;
+}
+
+.rail .post-text {
+    margin-bottom: var(--s2);
+    font-size: 0.875rem;
+}
+
+.rail .post-head {
+    margin-bottom: var(--s3);
+}
+
+.rail .post-avatar {
+    width: 2rem;
+    height: 2rem;
+}
+
+.rail .post-author {
+    font-size: 0.875rem;
+}
+
+.rail .post-time,
+.rail .post-type {
+    font-size: 0.6875rem;
+}
+
+.rail-list {
+    margin: 0 0 var(--s3);
+    padding: 0;
+    list-style: none;
+}
+
+.rail-list li {
+    padding: var(--s2) 0;
+    border-top: 0.0625rem solid var(--hair);
+    color: var(--ink-2);
+    font-size: 0.875rem;
+}
+
+.rail-list li:first-child {
+    border-top: 0;
+}
+
+.main-content > .fb {
+    width: 100%;
+    max-width: 68rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+@media (max-width: 1180px) {
+    .fb {
+        grid-template-columns: minmax(0, 36rem);
+    }
+
+    .rail {
+        position: static;
+        display: none;
+    }
+}
+
+
+/* ---------- 38. The resident's bar across the top -------------------
+   The shape every feed app uses, because it works: the mark and a
+   search box on the left, the places you go in the middle, and you on
+   the right. The side rail keeps the full names underneath it. */
+
+:root {
+    --font-main: Inter, "Segoe UI Variable Text", "Segoe UI", system-ui,
+                 -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-head: var(--font-main);
+    --bar: 3.5rem;
+}
+
+body,
+h1, h2, h3,
+.btn,
+input,
+select,
+textarea,
+label,
+table,
+.status,
+.menu-row,
+.stat-value,
+.cmp-title,
+.cmp-meta,
+.page-intro h1,
+.welcome-block h1,
+.success-card h1,
+.masthead-name,
+.action-title,
+.res-name,
+.cat-name,
+.ann-title {
+    font-family: var(--font-main);
+}
+
+.appbar {
+    position: sticky;
+    top: 0;
+    z-index: 46;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: var(--s4);
+    height: var(--bar);
+    padding: 0 var(--s4);
+    background: var(--surface);
+    border-bottom: 0.0625rem solid var(--hair);
+}
+
+.appbar-left {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+}
+
+.appbar-seal img {
+    display: block;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    object-fit: contain;
+    background: var(--surface);
+}
+
+.appbar-search {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    max-width: 17rem;
+    margin: 0;
+}
+
+.appbar-search .icon {
+    position: absolute;
+    top: 50%;
+    left: 0.75rem;
+    transform: translateY(-50%);
+    width: 1.0625rem;
+    height: 1.0625rem;
+    color: var(--ink-3);
+    pointer-events: none;
+}
+
+.appbar-search input {
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem 0.375rem 2.375rem;
+    border: 0;
+    border-radius: 50rem;
+    background: var(--page);
+    font-size: 0.9375rem;
+}
+
+.appbar-search input:focus {
+    box-shadow: 0 0 0 0.125rem var(--navy);
+}
+
+.appbar-tabs {
+    display: flex;
+    align-items: stretch;
+    gap: var(--s1);
+    height: 100%;
+}
+
+.appbar-tab {
+    display: grid;
+    place-items: center;
+    width: 5rem;
+    border-bottom: 0.1875rem solid transparent;
+    color: var(--ink-3);
+    text-decoration: none;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+.appbar-tab .icon {
+    width: 1.5rem;
+    height: 1.5rem;
+    stroke-width: 1.8;
+}
+
+.appbar-tab:hover {
+    background: var(--page);
+    color: var(--ink);
+}
+
+.appbar-tab.on {
+    border-bottom-color: var(--navy);
+    color: var(--navy);
+}
+
+.appbar-right {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s2);
+    min-width: 0;
+}
+
+.appbar-right form {
+    margin: 0;
+}
+
+.appbar-me {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+    border-radius: 50rem;
+    background: var(--page);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 560;
+    text-decoration: none;
+}
+
+.appbar-me:hover {
+    background: var(--navy-soft);
+}
+
+.appbar-avatar {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 650;
+}
+
+.appbar-name {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.appbar-out {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--page);
+    color: var(--ink-2);
+    cursor: pointer;
+}
+
+.appbar-out:hover {
+    background: var(--bad-wash);
+    color: var(--bad);
+}
+
+/* The rail starts under the bar, and loses the brand block the bar
+   now carries. */
+.appbar ~ .side-nav {
+    top: var(--bar);
+    background: var(--surface);
+    border-right: 0.0625rem solid var(--hair);
+}
+
+.appbar ~ .side-nav .brand-row,
+.appbar ~ .side-nav .collapse-btn {
+    display: none;
+}
+
+.appbar ~ .side-nav .menu-links {
+    padding: var(--s3) var(--s2);
+}
+
+.appbar ~ .side-nav .menu-row {
+    min-height: 2.875rem;
+    gap: var(--s3);
+    border-radius: var(--round-lg);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 560;
+}
+
+.appbar ~ .side-nav .menu-row .icon {
+    width: 1.375rem;
+    height: 1.375rem;
+    color: var(--navy);
+}
+
+.appbar ~ .side-nav .menu-row:hover {
+    background: var(--page);
+    color: var(--ink);
+}
+
+.appbar ~ .side-nav a.menu-row.active {
+    background: var(--navy-soft);
+    color: var(--navy-ink);
+    font-weight: 650;
+}
+
+.appbar ~ .side-nav .menu-bottom {
+    border-top: 0.0625rem solid var(--hair);
+}
+
+.appbar ~ .side-nav .nav-user-link {
+    color: var(--ink);
+}
+
+.appbar ~ .side-nav .nav-user-name {
+    color: var(--ink);
+}
+
+.appbar ~ .side-nav .nav-user-text small {
+    color: var(--ink-3);
+}
+
+.appbar ~ .side-nav .nav-avatar {
+    background: var(--navy);
+    color: #ffffff;
+}
+
+.appbar ~ .side-nav .nav-logout {
+    color: var(--ink-3);
+}
+
+.appbar ~ .side-nav .nav-logout:hover {
+    background: var(--bad-wash);
+    color: var(--bad);
+}
+
+.appbar ~ .main-content.resident {
+    padding-top: var(--s4);
+}
+
+@media (max-width: 899px) {
+    .appbar {
+        display: none;
+    }
+
+    .appbar ~ .side-nav {
+        top: 0;
+        background: var(--navy);
+    }
+
+    .appbar ~ .side-nav .brand-row {
+        display: flex;
+    }
+
+    .appbar ~ .side-nav .menu-row,
+    .appbar ~ .side-nav .nav-user-name,
+    .appbar ~ .side-nav .nav-user-link {
+        color: #c2d2c2;
+    }
+
+    .appbar ~ .side-nav .menu-row .icon {
+        color: inherit;
+    }
+
+    .appbar ~ .side-nav a.menu-row.active {
+        background: var(--gold);
+        color: #22301a;
+    }
+}
+
+.appbar-avatar.is-photo,
+.nav-avatar.is-photo,
+.composer-avatar.is-photo {
+    padding: 0;
+    object-fit: cover;
+    background: var(--page);
+}
+
+.profile-avatar.is-photo {
+    object-fit: cover;
+    background: var(--page);
+}
+
+.file-input {
+    padding: var(--s3);
+}
+
+
+/* ---------- 39. The resident's own profile --------------------------
+   Built for someone who has used one app before: a cover, a big round
+   picture with a camera on it, your name, then one tall column of
+   questions in plain words. Nothing to hunt for, nothing small. */
+
+.pro {
+    width: 100%;
+    max-width: 40rem;
+    margin: 0 auto;
+}
+
+.pro-head {
+    position: relative;
+    margin-bottom: var(--s5);
+    padding: 0 var(--s5) var(--s5);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    text-align: center;
+    overflow: hidden;
+}
+
+.pro-cover {
+    height: 7.5rem;
+    margin: 0 calc(var(--s5) * -1) 0;
+    background: linear-gradient(140deg, #2b5f39 0%, #1c4126 100%);
+}
+
+.pro-face {
+    position: relative;
+    display: inline-block;
+    margin: -3.75rem 0 var(--s3);
+}
+
+.pro-photo {
+    display: grid;
+    place-items: center;
+    width: 7.5rem;
+    height: 7.5rem;
+    border-radius: 50%;
+    border: 0.25rem solid var(--surface);
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 2.25rem;
+    font-weight: 650;
+    object-fit: cover;
+}
+
+.pro-camera {
+    position: absolute;
+    right: 0;
+    bottom: 0.25rem;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    margin: 0;
+    border: 0.1875rem solid var(--surface);
+    border-radius: 50%;
+    background: var(--navy);
+    color: #ffffff;
+    cursor: pointer;
+}
+
+.pro-camera:hover {
+    background: var(--navy-ink);
+}
+
+.pro-camera .icon {
+    width: 1.375rem;
+    height: 1.375rem;
+    stroke-width: 1.8;
+}
+
+.pro-who h1 {
+    margin: 0 0 0.125rem;
+    font-size: 1.5rem;
+}
+
+.pro-who p {
+    margin: 0 0 var(--s3);
+    color: var(--ink-3);
+}
+
+.pro-hint {
+    margin: var(--s3) 0 0;
+    color: var(--ink-3);
+    font-size: 0.9375rem;
+}
+
+.pro-drop {
+    margin: var(--s2) 0 0;
+}
+
+.pro-drop-btn {
+    padding: var(--s2);
+    border: 0;
+    background: none;
+    color: var(--bad);
+    font: inherit;
+    font-size: 0.9375rem;
+    font-weight: 560;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.pro-form {
+    padding: var(--s5);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+}
+
+.pro-form h2 {
+    margin: 0 0 var(--s4);
+    padding-bottom: var(--s3);
+    border-bottom: 0.0625rem solid var(--hair);
+}
+
+.pro-field {
+    margin-bottom: var(--s5);
+}
+
+.pro-field label {
+    display: block;
+    margin-bottom: var(--s2);
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.pro-field input {
+    min-height: 3.25rem;
+    font-size: 1.0625rem;
+}
+
+.pro-opt {
+    display: inline-block;
+    margin-left: var(--s2);
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    font-weight: 400;
+}
+
+.pro-fixed {
+    margin: 0;
+    padding: var(--s3) 0;
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 560;
+}
+
+.pro-note {
+    display: block;
+    color: var(--ink-3);
+    font-size: 0.9375rem;
+}
+
+.pro-save {
+    width: 100%;
+    min-height: 3.5rem;
+    font-size: 1.0625rem;
+}
+
+@media (max-width: 640px) {
+    .pro-head {
+        padding: 0 var(--s4) var(--s4);
+    }
+
+    .pro-cover {
+        height: 6rem;
+        margin: 0 calc(var(--s4) * -1) 0;
+    }
+
+    .pro-photo {
+        width: 6.5rem;
+        height: 6.5rem;
+        font-size: 1.875rem;
+    }
+
+    .pro-face {
+        margin-top: -3.25rem;
+    }
+
+    .pro-form {
+        padding: var(--s4);
+    }
+}
+
+.pro-head {
+    padding: 0 0 var(--s4);
+    text-align: left;
+}
+
+.pro-cover {
+    margin: 0;
+}
+
+.pro-bar {
+    display: flex;
+    align-items: flex-end;
+    gap: var(--s4);
+    padding: 0 var(--s5);
+}
+
+.pro-face {
+    margin: -3rem 0 0;
+    flex: none;
+}
+
+.pro-who {
+    flex: 1;
+    min-width: 0;
+    padding-bottom: var(--s2);
+}
+
+.pro-chip {
+    flex: none;
+    margin-bottom: var(--s3);
+}
+
+.pro-drop {
+    margin: var(--s3) var(--s5) 0;
+}
+
+.pro-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s4) var(--s5);
+    margin-bottom: var(--s5);
+}
+
+.pro-field {
+    margin-bottom: 0;
+}
+
+.pro-field.wide {
+    grid-column: 1 / -1;
+}
+
+.pro-save {
+    width: auto;
+    min-width: 12rem;
+}
+
+@media (max-width: 640px) {
+    .pro-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--s2);
+        padding: 0 var(--s4);
+    }
+
+    .pro-chip {
+        margin-bottom: 0;
+    }
+
+    .pro-drop {
+        margin-left: var(--s4);
+        margin-right: var(--s4);
+    }
+
+    .pro-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pro-save {
+        width: 100%;
+    }
+}
+
+
+/* ---------- 40. The profile, edge to edge --------------------------
+   The cover runs the full width of the work area the way it does on
+   any profile page, so the page starts with the picture rather than
+   with a card floating in the middle of a grey field. The details
+   underneath come back to a readable column. */
+
+.pro {
+    max-width: none;
+}
+
+.pro-head {
+    margin: calc(var(--s6) * -1) calc(clamp(var(--s4), 3vw, var(--s7)) * -1) var(--s5);
+    padding: 0 0 var(--s4);
+    border: 0;
+    border-bottom: 0.0625rem solid var(--hair);
+    border-radius: 0;
+    background: var(--surface);
+}
+
+.pro-cover {
+    height: 20rem;
+    max-height: 45vh;
+    background: linear-gradient(140deg, #2b5f39 0%, #16331d 100%);
+}
+
+.pro-bar {
+    width: 100%;
+    max-width: 60rem;
+    margin: 0 auto;
+    padding: 0 clamp(var(--s4), 3vw, var(--s6));
+}
+
+.pro-face {
+    margin-top: -4.5rem;
+}
+
+.pro-photo {
+    width: 10.5rem;
+    height: 10.5rem;
+    border-width: 0.3125rem;
+    font-size: 3rem;
+}
+
+.pro-camera {
+    right: 0.375rem;
+    bottom: 0.625rem;
+    width: 3rem;
+    height: 3rem;
+}
+
+.pro-who h1 {
+    font-size: 2rem;
+    letter-spacing: -0.025em;
+}
+
+.pro-who p {
+    margin-bottom: 0;
+    font-size: 1rem;
+}
+
+.pro-drop {
+    max-width: 60rem;
+    margin: var(--s3) auto 0;
+    padding: 0 clamp(var(--s4), 3vw, var(--s6));
+}
+
+.pro-form {
+    width: 100%;
+    max-width: 60rem;
+    margin: 0 auto;
+}
+
+@media (max-width: 899px) {
+    .pro-head {
+        margin-top: calc(var(--s5) * -1);
+    }
+
+    .pro-cover {
+        height: 12rem;
+    }
+
+    .pro-photo {
+        width: 8rem;
+        height: 8rem;
+        font-size: 2.25rem;
+    }
+
+    .pro-face {
+        margin-top: -3.5rem;
+    }
+
+    .pro-who h1 {
+        font-size: 1.625rem;
+    }
+}
+
+@media (max-width: 640px) {
+    .pro-head {
+        margin-top: calc(var(--s4) * -1);
+    }
+
+    .pro-cover {
+        height: 9rem;
+    }
+}
+
+
+/* ---------- 41. The details, on one screen -------------------------
+   Eight short answers do not need eight lines. They are laid out three
+   to a row on a wide screen, two on a laptop, one under a thumb, and
+   the gaps between them are tightened so the form and the Save button
+   are both visible without scrolling. The boxes themselves stay large,
+   because the people filling them in are not. */
+
+.pro-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s3) var(--s4);
+    margin-bottom: var(--s4);
+}
+
+.pro-field label {
+    margin-bottom: var(--s1);
+    font-size: 1rem;
+}
+
+.pro-field input {
+    min-height: 3rem;
+    font-size: 1rem;
+}
+
+.pro-fixed {
+    padding: var(--s2) 0;
+    font-size: 1rem;
+}
+
+.pro-form {
+    padding: var(--s4) var(--s5) var(--s5);
+}
+
+.pro-form h2 {
+    margin-bottom: var(--s3);
+    padding-bottom: var(--s2);
+}
+
+@media (max-width: 1100px) {
+    .pro-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 640px) {
+    .pro-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---------- 42. The message after something worked -----------------
+   A line that says "saved" is read once and then it is in the way, so
+   it floats over the page and takes itself away after three seconds.
+   A message that says something went WRONG is not given this: it stays
+   until the person has dealt with it. */
+
+.alert.flash {
+    position: fixed;
+    top: calc(var(--bar) + var(--s3));
+    left: 50%;
+    z-index: 60;
+    width: min(28rem, calc(100% - 2rem));
+    margin: 0;
+    transform: translate(-50%, 0);
+    transition: opacity 0.35s ease, transform 0.35s ease;
+    box-shadow: var(--shadow-float);
+}
+
+.alert.flash.gone {
+    opacity: 0;
+    transform: translate(-50%, -0.75rem);
+}
+
+@media (max-width: 899px) {
+    .alert.flash {
+        top: var(--s3);
+    }
+}
+
+.pro-side {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    flex: none;
+    margin-bottom: var(--s3);
+}
+
+.pro-drop {
+    margin: 0;
+    padding: 0;
+}
+
+.pro-drop-btn {
+    padding: 0.3125rem 0.875rem;
+    border: 0.0625rem solid var(--hair-2);
+    border-radius: var(--round);
+    background: var(--surface);
+    color: var(--ink-2);
+    font-weight: 560;
+    text-decoration: none;
+}
+
+.pro-drop-btn:hover {
+    background: var(--bad-wash);
+    border-color: var(--bad-line);
+    color: var(--bad);
+}
+
+@media (max-width: 640px) {
+    .pro-side {
+        margin-bottom: 0;
+    }
+}
+
+
+/* ---------- 43. The resident's face, where it is allowed -----------
+   On the list of residents and beside the name on a complaint, for the
+   LGU Administrator only. The System Administrator reads the same list
+   with the names masked, so no picture is drawn there at all: a face
+   gives away more than the name the masking is hiding. */
+
+.res-face,
+.by-face {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    border-radius: 50%;
+    border: 0.0625rem solid var(--hair);
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 650;
+    object-fit: cover;
+}
+
+.by {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s3);
+}
+
+.by-face {
+    width: 2.25rem;
+    height: 2.25rem;
+    font-size: 0.75rem;
+}
+
+
+/* ---------- 44. The resident's home, tightened ---------------------
+   What was on it that did not belong: the account card, which repeats
+   the side menu and the profile page, and an empty state written as a
+   paragraph of examples the right rail already lists. */
+
+.tally {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+}
+
+.tally-item {
+    display: grid;
+    gap: 0;
+    padding: var(--s3) var(--s2);
+    border-radius: var(--round-lg);
+}
+
+.tally-num {
+    font-size: 1.5rem;
+    color: var(--navy);
+}
+
+.tally-word {
+    font-size: 0.75rem;
+    line-height: 1.35;
+}
+
+.post.blank {
+    padding: var(--s5) var(--s4);
+    text-align: center;
+}
+
+.post.blank .post-title {
+    margin-bottom: var(--s2);
+}
+
+.post.blank .post-text {
+    max-width: none;
+    margin: 0 auto var(--s4);
+    color: var(--ink-3);
+}
+
+.rail-card .post-more,
+.rail .post-more {
+    display: inline-block;
+    margin-top: var(--s2);
+}
+
+
+/* ---------- 45. The footer sits at the foot -------------------------
+   On a short page the footer used to stop wherever the content did,
+   leaving a field of empty grey under it. The work area is a column
+   now and the footer takes the space that is left, so it rests on the
+   bottom of the window when there is little to show and is pushed down
+   normally when there is a lot. */
+
+.main-content {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+}
+
+.appbar ~ .main-content {
+    min-height: calc(100vh - var(--bar));
+}
+
+.main-content > .site-footer {
+    margin-top: auto;
+}
+
+.main-content > .fb,
+.main-content > .feed,
+.main-content > .pro {
+    width: 100%;
+}
+
+@media (max-width: 899px) {
+    .appbar ~ .main-content {
+        min-height: 100vh;
+    }
+}
+
+
+/* ---------- 45. The footer sits at the foot -------------------------
+   On a short page the footer used to stop wherever the content did,
+   leaving a hand's width of empty page under it. The work area is a
+   column now and the footer takes the space that is left, so it rests
+   on the bottom of the window whether the page is short or long. */
+
+.main-content.resident {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(100vh - var(--bar));
+}
+
+.main-content.resident > .site-footer {
+    margin-top: auto;
+    padding-top: var(--s4);
+}
+
+@media (max-width: 899px) {
+    .main-content.resident {
+        min-height: 100vh;
+    }
+}
+
+.main-content.resident {
+    padding-bottom: 0;
+}
+
+.main-content.resident > .site-footer {
+    margin-top: auto;
+    margin-bottom: 0;
+    padding-top: var(--s4);
+    padding-bottom: var(--s4);
+}
+
+
+/* ---------- 46. Reporting a problem --------------------------------
+   One long form was seven questions in a single white wall. It is cut
+   into three cards on the page ground - what happened, where it is,
+   photos - each numbered, with the question on the left and the box on
+   the right. The two buttons sit on a bar at the foot of the window so
+   Submit is reachable without scrolling back down. */
+
+.sb {
+    width: 100%;
+    max-width: 56rem;
+    margin: 0 auto;
+    padding-bottom: 5rem;
+}
+
+.sb-title {
+    margin: 0 0 var(--s4);
+}
+
+.sb-card {
+    margin-bottom: var(--s4);
+    padding: var(--s4) var(--s5) var(--s5);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+}
+
+.sb-head {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    margin: 0 0 var(--s4);
+    padding-bottom: var(--s3);
+    border-bottom: 0.0625rem solid var(--hair);
+    font-size: 1.0625rem;
+}
+
+.sb-step {
+    display: grid;
+    place-items: center;
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: none;
+    border-radius: 50%;
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 650;
+}
+
+.sb-row {
+    display: grid;
+    grid-template-columns: 11rem minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+    margin-bottom: var(--s4);
+}
+
+.sb-row:last-child {
+    margin-bottom: 0;
+}
+
+.sb-row > label {
+    margin: 0;
+    padding-top: 0.6875rem;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 560;
+    text-align: right;
+}
+
+.sb-row.wide {
+    grid-template-columns: 1fr;
+    gap: var(--s2);
+}
+
+.sb-row.wide > label {
+    padding-top: 0;
+    text-align: left;
+}
+
+.sb-field {
+    min-width: 0;
+}
+
+.sb-field .form-hint {
+    margin-top: var(--s2);
+}
+
+.sb-field .map-pick {
+    width: 100%;
+    margin: var(--s3) 0;
+}
+
+.sb-bar {
+    position: sticky;
+    bottom: 0;
+    z-index: 30;
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s3);
+    margin: 0 calc(var(--s5) * -1);
+    padding: var(--s3) var(--s5);
+    background: var(--surface);
+    border-top: 0.0625rem solid var(--hair);
+}
+
+.sb-bar .btn {
+    min-width: 9rem;
+}
+
+@media (max-width: 760px) {
+    .sb-row {
+        grid-template-columns: 1fr;
+        gap: var(--s2);
+    }
+
+    .sb-row > label {
+        padding-top: 0;
+        text-align: left;
+    }
+
+    .sb-card {
+        padding: var(--s4);
+    }
+
+    .sb-bar {
+        margin: 0 calc(var(--s3) * -1);
+        padding: var(--s3);
+    }
+
+    .sb-bar .btn {
+        flex: 1;
+        min-width: 0;
+    }
+}
+
+
+/* ---------- 47. Three things the report page got wrong -------------- */
+
+/* The map drew itself over the top bar. Leaflet gives its own panes a
+   z-index in the hundreds, which beat the bar's. The map box is made a
+   stacking context of its own, so nothing inside it can climb out. */
+.map-pick {
+    position: relative;
+    z-index: 0;
+    isolation: isolate;
+}
+
+.leaflet-pane,
+.leaflet-top,
+.leaflet-bottom {
+    z-index: 1;
+}
+
+.leaflet-control {
+    z-index: 2;
+}
+
+/* The bar at the foot ran under the Reading comfort tab, which cut the
+   Submit button in half. It keeps clear of it. */
+.sb-bar {
+    padding-right: 11rem;
+}
+
+.sb-bar .btn {
+    min-width: 8rem;
+}
+
+/* The arrow back to the top sits above that tab, on the same side. */
+.to-top {
+    right: 1.111rem;
+    bottom: 4.778rem;
+}
+
+@media (max-width: 760px) {
+    .sb-bar {
+        padding-right: var(--s3);
+        padding-bottom: 4.5rem;
+    }
+
+    .to-top {
+        bottom: 9rem;
+    }
+}
+
+
+/* ---------- 48. The bar lines up with the cards --------------------
+   It used to run the whole width of the work area while the cards
+   stopped short of it, so the two buttons sat adrift of every edge
+   above them. The bar is the same width as a card now, and the buttons
+   end on the same line as the card's right edge. */
+
+.sb-bar {
+    margin: 0;
+    padding: var(--s3) var(--s5);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+}
+
+@media (max-width: 760px) {
+    .sb-bar {
+        margin: 0;
+        padding: var(--s3) var(--s4);
+    }
+}
+
+
+/* ---------- 49. The browser's own warning, under the bar -----------
+   When a required box is empty the browser scrolls to it and draws its
+   warning above it. The top bar is fixed over the page, so the box was
+   scrolled to the very top, landing underneath the bar, and its
+   warning came out beside the menu icons - pointing at nothing.
+
+   scroll-margin-top tells the browser to stop short of the bar, so the
+   box and its warning both land in plain sight. */
+
+input,
+select,
+textarea,
+.sb-row,
+.pro-field,
+.form-group {
+    scroll-margin-top: calc(var(--bar) + 5rem);
+}
+
+@media (max-width: 899px) {
+    input,
+    select,
+    textarea,
+    .sb-row,
+    .pro-field,
+    .form-group {
+        scroll-margin-top: 9rem;
+    }
+}
+
+
+/* ---------- 50. My reports -----------------------------------------
+   The green board across the top of every page is for the home screen,
+   not for a list a person checks often. A plain heading, a search box
+   on one line, and one row a report: reference and stage on top, what
+   it was about underneath. The whole row is the link. */
+
+.pg-head {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--s4);
+    max-width: 56rem;
+    margin: 0 auto var(--s4);
+}
+
+.pg-head h1 {
+    margin: 0;
+    font-size: 1.75rem;
+}
+
+.pg-sub {
+    margin: var(--s1) 0 0;
+    color: var(--ink-3);
+    font-size: 0.9375rem;
+}
+
+.rl-search {
+    display: flex;
+    gap: var(--s2);
+    max-width: 56rem;
+    margin: 0 auto var(--s4);
+}
+
+.rl-search input {
+    flex: 1;
+    min-width: 0;
+    border-radius: 50rem;
+    padding-left: 1.125rem;
+}
+
+.rl,
+.rl-empty {
+    max-width: 56rem;
+    margin: 0 auto;
+}
+
+.rl-empty {
+    padding: var(--s7) var(--s5);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    text-align: center;
+}
+
+.rl-empty h2 {
+    margin-bottom: var(--s2);
+}
+
+.rl-empty p {
+    max-width: none;
+    margin-bottom: var(--s4);
+}
+
+.rl-row {
+    display: flex;
+    align-items: center;
+    gap: var(--s4);
+    margin-bottom: var(--s2);
+    padding: var(--s4);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    color: var(--ink-2);
+    text-decoration: none;
+    transition: background 120ms ease, border-color 120ms ease;
+}
+
+.rl-row:hover {
+    background: #fafbfa;
+    border-color: var(--hair-2);
+}
+
+.rl-main {
+    display: grid;
+    gap: 0.125rem;
+    flex: 1;
+    min-width: 0;
+}
+
+.rl-top {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+}
+
+.rl-ref {
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+}
+
+.rl-title {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+.rl-meta {
+    color: var(--ink-3);
+    font-size: 0.875rem;
+}
+
+.rl-go {
+    display: grid;
+    place-items: center;
+    width: 2rem;
+    height: 2rem;
+    flex: none;
+    color: var(--ink-3);
+}
+
+.rl-go .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+/* The one complaint page uses the same heading row. */
+.main-content.resident > .card,
+.main-content.resident > .success-card {
+    max-width: 56rem;
+}
+
+@media (max-width: 640px) {
+    .pg-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--s3);
+    }
+
+    .pg-head .btn {
+        width: 100%;
+    }
+
+    .rl-search {
+        flex-wrap: wrap;
+    }
+
+    .rl-search input {
+        flex: 1 0 100%;
+    }
+
+    .rl-search .btn {
+        flex: 1;
+    }
+
+    .rl-top {
+        flex-wrap: wrap;
+        gap: var(--s2);
+    }
+}
+
+
+/* ---------- 51. One column for every resident page -----------------
+   The reason these pages looked unfinished: each piece had its own
+   width. The back link and the footer ran to 68rem, the heading and
+   the list stopped at 56rem, the home feed at 36rem. Nothing shared a
+   left edge with anything above it, so the page read as a pile of
+   loose boxes rather than as one page.
+
+   The work area itself is the column now. Everything inside it runs
+   the full width of that column, so every edge lines up all the way
+   down, and every resident page starts and ends on the same two
+   lines. */
+
+.main-content.resident {
+    max-width: none;
+    margin-left: var(--rail);
+    margin-right: 0;
+    padding-left: max(clamp(var(--s4), 3vw, var(--s6)), calc((100% - 62rem) / 2));
+    padding-right: max(clamp(var(--s4), 3vw, var(--s6)), calc((100% - 62rem) / 2));
+}
+
+@media (max-width: 899px) {
+    .main-content.resident {
+        margin-left: 0;
+    }
+}
+
+.main-content.resident > *,
+.main-content.resident > .card,
+.main-content.resident > .success-card,
+.main-content.resident > .site-footer,
+.main-content.resident > .back-link,
+.main-content.resident > .alert {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.main-content.resident > .alert.flash {
+    position: fixed;
+    left: 50%;
+    width: min(28rem, calc(100% - 2rem));
+    margin: 0;
+}
+
+.pg-head,
+.rl-search,
+.rl,
+.rl-empty,
+.sb,
+.fb {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.pg-head {
+    align-items: center;
+    padding-bottom: var(--s4);
+    border-bottom: 0.0625rem solid var(--hair);
+}
+
+.pg-head > div {
+    min-width: 0;
+}
+
+.fb {
+    grid-template-columns: minmax(0, 1fr) 18rem;
+}
+
+/* The bar at the foot of the report form now matches the cards above
+   it, because the cards are the width of the column. */
+.sb {
+    padding-bottom: var(--s6);
+}
+
+@media (max-width: 1100px) {
+    .fb {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+
+/* ---------- 52. Announcements, in the same column ------------------
+   The page was built before the rest, so it kept its own narrow feed
+   and its own search box with the button floating off to one side. It
+   now wears what every other page wears: the heading row, the search
+   on one line, and the full width of the column. */
+
+.feed {
+    max-width: none;
+}
+
+.feed-tabs {
+    margin: 0 0 var(--s4);
+    padding-bottom: var(--s2);
+}
+
+.feed-tab {
+    min-height: 2.5rem;
+    padding: 0.375rem 1.125rem;
+    border-color: var(--hair-2);
+    font-size: 0.9375rem;
+    font-weight: 560;
+}
+
+.feed-tab.on {
+    background: var(--navy);
+    border-color: var(--navy);
+    font-weight: 650;
+}
+
+.feed-empty {
+    padding: var(--s7) var(--s5);
+    border-radius: var(--round-lg);
+}
+
+.feed .post {
+    padding: var(--s4) var(--s5);
+}
+
+.feed .post:last-child {
+    margin-bottom: 0;
+}
+
+/* A visitor who is not signed in reads the same page, so the public
+   shell gets the same column. */
+.main-content.public:not(.home) {
+    max-width: 62rem;
+}
+
+
+/* ---------- 53. The visitor's bar, back in the barangay's colours --
+   The design refresh turned it white. White on top of the photograph
+   on the home page leaves the brand name grey on a pale strip with no
+   edge, and the page starts with a colour the barangay does not use
+   anywhere else. It goes back to the green of the seal, with the gold
+   rule under it. */
+
+.top-nav {
+    background: linear-gradient(180deg, #2b5f39 0%, #1c4126 100%);
+    color: #ffffff;
+    border-bottom: 0.1875rem solid var(--gold);
+    box-shadow: 0 0.4444rem 1.2222rem rgba(10, 28, 14, 0.28);
+}
+
+.top-brand,
+.top-brand .brand-name {
+    color: #ffffff;
+}
+
+.top-brand .brand-lgu {
+    color: #c9dcc7;
+}
+
+.top-brand img {
+    background: #ffffff;
+    border: 0.1111rem solid #ffffff;
+}
+
+.top-link {
+    color: #e8f1e6;
+}
+
+.top-link:hover {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+}
+
+.top-link.active {
+    background: #ffffff;
+    color: var(--navy-ink);
+    font-weight: 650;
+}
+
+
+/* ---------- 54. Rating a finished report ---------------------------
+   Four questions, each answered with twenty words of radio buttons,
+   was a page nobody finishes. Each question is five stars now: one tap
+   an answer, four taps and the form is done.
+
+   The radios are still there, with the same names and the same values,
+   so nothing in the PHP changed. They are only moved off the screen
+   and the stars are their labels. The stars are written 5 to 1 and
+   laid out in reverse, which is what lets a hovered or chosen star
+   light every star before it with no script at all. */
+
+.rt-what {
+    margin-bottom: var(--s4);
+    padding: var(--s4) var(--s5);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+}
+
+.rt-what h2 {
+    margin-bottom: var(--s2);
+    font-size: 1rem;
+}
+
+.rt-what p {
+    margin-bottom: var(--s2);
+}
+
+.rt-what p:last-child {
+    margin-bottom: 0;
+}
+
+.rt-form {
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.rt-q {
+    padding: var(--s4) var(--s5);
+    border-bottom: 0.0625rem solid var(--hair);
+}
+
+.rt-ask {
+    display: block;
+    margin: 0 0 var(--s3);
+    max-width: none;
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 560;
+}
+
+.stars {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: flex-end;
+    gap: var(--s2);
+}
+
+.stars label {
+    margin: 0;
+    padding: 0.125rem;
+    line-height: 0;
+    cursor: pointer;
+}
+
+.stars svg {
+    width: 2.75rem;
+    height: 2.75rem;
+    fill: #e2e7e2;
+    stroke: #c3cdc3;
+    stroke-width: 1;
+    transition: fill 120ms ease, transform 90ms ease-out;
+}
+
+.stars label:hover svg,
+.stars label:hover ~ label svg,
+.stars input:checked ~ label svg {
+    fill: var(--gold);
+    stroke: #a98c1f;
+}
+
+.stars label:active svg {
+    transform: scale(0.92);
+}
+
+.stars input:focus-visible + label svg {
+    outline: 0.125rem solid var(--navy);
+    outline-offset: 0.125rem;
+    border-radius: 0.25rem;
+}
+
+.rt-bar {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--s3);
+    padding: var(--s3) var(--s5);
+    background: var(--page);
+}
+
+.rt-bar .btn {
+    min-width: 9rem;
+}
+
+.stars-shown {
+    display: flex;
+    gap: 0.125rem;
+    margin: 0.125rem 0;
+}
+
+.stars-shown svg {
+    width: 1.125rem;
+    height: 1.125rem;
+    fill: #e2e7e2;
+}
+
+.stars-shown svg.on {
+    fill: var(--gold);
+}
+
+.rl-row .btn {
+    flex: none;
+}
+
+@media (max-width: 640px) {
+    .rt-q,
+    .rt-bar {
+        padding: var(--s4);
+    }
+
+    .stars svg {
+        width: 2.375rem;
+        height: 2.375rem;
+    }
+
+    .rt-bar .btn {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .rl-row {
+        flex-wrap: wrap;
+    }
+
+    .rl-row .btn {
+        width: 100%;
+    }
+}
+
+
+/* ---------- 55. The phone ------------------------------------------
+   Most of the resident layout was written behind `pointer: coarse`, so
+   a narrow window on a laptop - and a phone that reports a fine
+   pointer - kept the desktop widths and ran off the side of the
+   screen. Everything that is about WIDTH is repeated here on width
+   alone. Touch keeps only what is really about a finger. */
+
+@media (max-width: 900px) {
+
+    .appbar {
+        display: none;
+    }
+
+    .main-content.resident {
+        margin-left: 0;
+        padding-left: var(--s4);
+        padding-right: var(--s4);
+        padding-bottom: 5rem;
+        min-height: 100vh;
+    }
+
+    .tabbar {
+        position: fixed;
+        right: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 45;
+        display: grid;
+        grid-template-columns: repeat(5, 1fr);
+        background: var(--surface);
+        border-top: 0.0625rem solid var(--hair);
+        box-shadow: 0 -2px 12px rgba(19, 32, 46, 0.08);
+    }
+
+    .fb {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rail {
+        display: none;
+    }
+
+    .a11y-tab,
+    .to-top {
+        bottom: 4.75rem;
+    }
+
+    .a11y-panel {
+        bottom: 8.25rem;
+    }
+}
+
+@media (max-width: 640px) {
+
+    .main-content.resident {
+        padding-left: var(--s3);
+        padding-right: var(--s3);
+    }
+
+    .composer {
+        padding: var(--s3);
+    }
+
+    .composer-box {
+        font-size: 0.9375rem;
+    }
+
+    .composer-actions {
+        gap: 0;
+    }
+
+    .composer-link {
+        flex-direction: column;
+        gap: 0.125rem;
+        padding: var(--s2) 0.25rem;
+        font-size: 0.75rem;
+        line-height: 1.2;
+        text-align: center;
+    }
+
+    .tally {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.375rem;
+    }
+
+    .tally-item {
+        padding: var(--s2) 0.25rem;
+    }
+
+    .tally-num {
+        font-size: 1.25rem;
+    }
+
+    .tally-word {
+        font-size: 0.6875rem;
+    }
+
+    .pg-head {
+        flex-direction: column;
+        align-items: stretch;
+        gap: var(--s3);
+    }
+
+    .pg-head h1 {
+        font-size: 1.5rem;
+    }
+
+    .pg-head .btn {
+        width: 100%;
+    }
+
+    .rl-search {
+        flex-wrap: wrap;
+    }
+
+    .rl-search input {
+        flex: 1 0 100%;
+    }
+
+    .rl-search .btn {
+        flex: 1;
+    }
+
+    .rl-row {
+        flex-wrap: wrap;
+        padding: var(--s3);
+    }
+
+    .rl-row .btn {
+        width: 100%;
+    }
+
+    .rl-go {
+        display: none;
+    }
+
+    .sb-row {
+        grid-template-columns: 1fr;
+        gap: var(--s2);
+    }
+
+    .sb-row > label {
+        padding-top: 0;
+        text-align: left;
+    }
+
+    .sb-card,
+    .sb-bar,
+    .rt-q,
+    .rt-bar,
+    .pro-form {
+        padding: var(--s3);
+    }
+
+    .sb-bar {
+        padding-right: var(--s3);
+    }
+
+    .sb-bar .btn,
+    .rt-bar .btn {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .pro-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .pro-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: var(--s2);
+        padding: 0 var(--s3);
+    }
+
+    .pro-cover {
+        height: 8rem;
+    }
+
+    .feed-tabs {
+        margin-left: calc(var(--s3) * -1);
+        margin-right: calc(var(--s3) * -1);
+        padding-left: var(--s3);
+        padding-right: var(--s3);
+    }
+
+    .stars svg {
+        width: 2.25rem;
+        height: 2.25rem;
+    }
+
+    .post,
+    .feed .post {
+        padding: var(--s3);
+    }
+}
+
+/* Nothing on a phone may be wider than the phone. */
+@media (max-width: 900px) {
+    html,
+    body {
+        overflow-x: hidden;
+    }
+
+    .main-content.resident > * {
+        max-width: 100%;
+    }
+}
+
+
+/* ---------- 56. The phone's own bar --------------------------------
+   The same green band the visitor sees on the home page, with the gold
+   rule under it. The word Menu becomes the three lines everybody knows,
+   so the bar carries the seal and the barangay's name and nothing
+   else. */
+
+@media (max-width: 900px) {
+
+    .mobile-header {
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        min-height: 3.5rem;
+        padding: var(--s2) var(--s4);
+        background: linear-gradient(180deg, #2b5f39 0%, #1c4126 100%);
+        color: #ffffff;
+        border-bottom: 0.1875rem solid var(--gold);
+        box-shadow: 0 0.4444rem 1.2222rem rgba(10, 28, 14, 0.28);
+    }
+
+    .mobile-header img {
+        width: 2.25rem;
+        height: 2.25rem;
+        flex: none;
+        border-radius: 50%;
+        border: 0.1111rem solid #ffffff;
+        background: #ffffff;
+        object-fit: contain;
+    }
+
+    .mobile-header .brand-name {
+        display: block;
+        color: #ffffff;
+        font-size: 0.9375rem;
+        font-weight: 650;
+        line-height: 1.2;
+    }
+
+    .mobile-header .brand-lgu {
+        display: block;
+        margin-top: 0;
+        color: #c9dcc7;
+        font-size: 0.75rem;
+    }
+
+    .menu-button {
+        display: grid;
+        place-items: center;
+        width: 2.75rem;
+        height: 2.75rem;
+        min-height: 0;
+        margin: 0 0 0 auto;
+        padding: 0;
+        border: 0;
+        border-radius: var(--round);
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        cursor: pointer;
+    }
+
+    .menu-button .icon {
+        width: 1.5rem;
+        height: 1.5rem;
+        stroke-width: 2;
+    }
+
+    .menu-button:active {
+        background: rgba(255, 255, 255, 0.24);
+    }
+}
+
+/* The three counts: same height, and the number sits over the middle
+   of its own box however many lines the words below it take. */
+.tally-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.125rem;
+    min-height: 4.75rem;
+    text-align: center;
+}
+
+.tally-num,
+.tally-word {
+    display: block;
+    width: 100%;
+}
+
+
+/* ---------- 57. The arrow, on a phone ------------------------------
+   It was there, sitting at exactly the same height as the Text size
+   tab and underneath it - the tab is drawn later and higher, so the
+   arrow never showed. The two are stacked now: the tab above the tab
+   bar, the arrow above the tab. */
+
+@media (max-width: 900px) {
+
+    .a11y-tab {
+        right: var(--s3);
+        bottom: 4.75rem;
+    }
+
+    .to-top {
+        right: var(--s3);
+        bottom: 8.5rem;
+        width: 3rem;
+        height: 3rem;
+        border-radius: 50%;
+    }
+
+    .a11y-panel {
+        right: var(--s3);
+        left: var(--s3);
+        bottom: 8.5rem;
+        width: auto;
+    }
+}
+
+@media (max-width: 420px) {
+    .a11y-tab {
+        bottom: 4.5rem;
+    }
+
+    .to-top {
+        bottom: 8.25rem;
+    }
+}
+
+
+/* ---------- 58. Three equal thirds, both rows ----------------------
+   The two rows of three were laid out with flex, which hands each item
+   the width its own words ask for - so "Still being worked on" took
+   more than the two beside it, and "Report a problem" wrapped to two
+   lines while its neighbours stayed on one, pushing its icon out of
+   line. Both rows are a grid of three equal columns now, and in the
+   top row the icon sits in a row of its own fixed height, so the three
+   icons line up whatever the words below them do. */
+
+.composer-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+}
+
+.composer-link {
+    width: 100%;
+    min-width: 0;
+}
+
+.tally {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.tally-item {
+    width: 100%;
+    min-width: 0;
+}
+
+@media (max-width: 640px) {
+
+    .composer-link {
+        display: grid;
+        grid-template-rows: 1.5rem auto;
+        align-items: center;
+        justify-items: center;
+        gap: 0.25rem;
+        padding: var(--s2) 0.125rem;
+    }
+
+    .composer-link .icon {
+        width: 1.375rem;
+        height: 1.375rem;
+    }
+
+    .tally-item {
+        display: grid;
+        grid-template-rows: auto 2.25rem;
+        align-content: center;
+        justify-items: center;
+        min-height: 5rem;
+        padding: var(--s2) 0.25rem;
+    }
+
+    .tally-word {
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+    }
+}

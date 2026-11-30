@@ -47,24 +47,29 @@
 
     <div class="feed">
 
-        <div class="feed-top">
-            <h1>Announcements</h1>
-            <p class="muted">Advisories and updates from the barangay.</p>
+        <div class="pg-head">
+            <div>
+                <h1>Announcements</h1>
+                <p class="pg-sub">Advisories and updates from the barangay.</p>
+            </div>
         </div>
 
-        <form method="GET" action="<?php echo BASE_URL;?>announcements.php" class="feed-search">
+        <form method="GET" action="<?php echo BASE_URL;?>announcements.php" class="rl-search">
 
             <input type="hidden" name="type" value="<?php echo m1h($type);?>">
 
             <label for="q" class="sr-only">Search announcements</label>
             <input type="text" id="q" name="q" value="<?php echo m1h($search);?>" maxlength="100" placeholder="Search announcements">
 
-            <button class="btn feed-search-btn" title="Search announcements" aria-label="Search announcements">
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <circle cx="11" cy="11" r="7"></circle>
-                    <line x1="16.5" y1="16.5" x2="21" y2="21"></line>
-                </svg>
-            </button>
+            <button class="btn">Search</button>
+
+            <?php
+                if($search !== ""){
+            ?>
+                <a class="btn" href="<?php echo BASE_URL;?>announcements.php?type=<?php echo urlencode($type);?>">Show all</a>
+            <?php
+                }
+            ?>
 
         </form>
 

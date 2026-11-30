@@ -348,6 +348,7 @@
                         complaint_categories.default_department_id, departments.name AS department_name,
                         citizens.first_name AS citizen_first_name, citizens.last_name AS citizen_last_name,
                         citizens.contact_number AS citizen_contact_number,
+                        citizens.avatar AS citizen_avatar,
                         personnel.first_name AS personnel_first_name, personnel.last_name AS personnel_last_name
                     FROM complaints
                     JOIN complaint_categories ON complaint_categories.id = complaints.category_id

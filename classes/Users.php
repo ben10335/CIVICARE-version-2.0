@@ -81,6 +81,24 @@
 
         // Saves a new password. Only the hash is written; the password
         // itself is never stored, logged, or read back.
+        public function show_avatar($id){
+            $fetch = "SELECT avatar FROM users WHERE id = :id";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute([
+                ":id" => $id,
+            ]);
+            return $prep->fetchAll();
+        }
+
+        public function update_avatar($avatar, $id){
+            $update = "UPDATE users SET avatar = :avatar WHERE id = :id";
+            $prep = $this->pdo->prepare($update);
+            return $prep->execute([
+                ":avatar" => $avatar,
+                ":id"     => $id,
+            ]);
+        }
+
         public function update_password($id, $password_hash){
             $update = "UPDATE users SET password_hash = :password_hash WHERE id = :id";
             $prep = $this->pdo->prepare($update);

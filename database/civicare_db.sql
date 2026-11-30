@@ -68,6 +68,12 @@ CREATE TABLE users (
     email          VARCHAR(100) NOT NULL,
     password_hash  VARCHAR(255) NOT NULL,
     contact_number VARCHAR(20)  NULL,
+
+    -- The file name of the resident's profile photo inside
+    -- uploads/avatars/. The picture itself is never kept in the
+    -- database; NULL means the person has not set one.
+    avatar         VARCHAR(120) NULL,
+
     department_id  INT UNSIGNED NULL,
     position       VARCHAR(100) NULL,
     account_status ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',

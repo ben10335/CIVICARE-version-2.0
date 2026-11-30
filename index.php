@@ -6,6 +6,11 @@
     $auth = new Auth($pdo);
     $user = $auth->user();
 
+    if($user !== null){
+        header("Location: " . BASE_URL . $auth->dashboard_url());
+        exit();
+    }
+
     $message = "";
     $message_type = "error";
     $email = "";

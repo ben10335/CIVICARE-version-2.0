@@ -255,95 +255,120 @@
 
     <a class="back-link" href="<?php echo BASE_URL;?>citizen/dashboard.php">&larr; Back to Home</a>
 
-    <div class="page-intro">
-        <p class="eyebrow">New concern</p>
-        <h1>Submit a complaint</h1>
-        <p>Tell us what happened. We will send your concern to the right department.</p>
-    </div>
+    <form class="sb" method="POST" enctype="multipart/form-data">
 
-    <section class="card form-card">
-        <form method="POST" enctype="multipart/form-data">
-            <?php echo $auth->csrf_field();?>
+        <?php echo $auth->csrf_field();?>
 
-            <div class="form-group">
-                <label for="category_id">1. What is the problem?</label>
-                <select id="category_id" name="category_id" required>
-                    <option value="">Choose a complaint category</option>
-                    <?php
-                        foreach($categories as $category){
-                    ?>
-                        <option value="<?php echo htmlspecialchars($category["id"]);?>" <?php if($category_id == $category["id"]){ echo "selected"; } ?>>
-                            <?php echo htmlspecialchars($category["name"]);?>
-                        </option>
-                    <?php
-                        }
-                    ?>
-                </select>
-            </div>
+        <h1 class="sb-title">Report a problem</h1>
 
-            <div class="form-group">
-                <label for="subject">2. Subject</label>
-                <input type="text" id="subject" name="subject" value="<?php echo htmlspecialchars($subject);?>" maxlength="150" placeholder="Example: Streetlight not working" required>
-            </div>
+        <section class="sb-card">
 
-            <div class="form-group">
-                <label for="description">3. Describe your concern</label>
-                <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="Please tell us what happened and what help you need." required><?php echo htmlspecialchars($description);?></textarea>
-                <span class="form-hint">At least 20 characters. Say what happened, when, and who is affected.</span>
-            </div>
+            <h2 class="sb-head"><span class="sb-step">1</span> What happened</h2>
 
-            <div class="form-group">
-                <label for="purok">4. Where is the problem? (Purok / Zone)</label>
-                <input type="text" id="purok" name="purok" value="<?php echo htmlspecialchars($purok);?>" maxlength="50" placeholder="Example: Purok 3" required>
-            </div>
-
-            <div class="form-group">
-                <label for="map">5. Point to the place on the map</label>
-                <span class="form-hint">The yellow area is Barangay Lopez Jaena. A blue pin is already inside it. Hold the pin and drag it to the exact place, or tap any spot inside the yellow area. Press + to see the streets more closely.</span>
-
-                <div id="map" class="map-pick"></div>
-
-                <div class="map-tools">
-                    <button type="button" id="locate_btn" class="btn btn-block">Use my location</button>
+            <div class="sb-row">
+                <label for="category_id">Kind of problem</label>
+                <div class="sb-field">
+                    <select id="category_id" name="category_id" required>
+                        <option value="">Choose one</option>
+                        <?php
+                            foreach($categories as $category){
+                        ?>
+                            <option value="<?php echo htmlspecialchars($category["id"]);?>" <?php if($category_id == $category["id"]){ echo "selected"; } ?>>
+                                <?php echo htmlspecialchars($category["name"]);?>
+                            </option>
+                        <?php
+                            }
+                        ?>
+                    </select>
                 </div>
-
-                <p id="map_note" class="map-note">
-                    <?php
-                        echo "Drag the blue pin to the exact place of the problem.";
-                    ?>
-                </p>
-
-                <input type="hidden" id="latitude" name="latitude" value="<?php echo htmlspecialchars($latitude);?>">
-                <input type="hidden" id="longitude" name="longitude" value="<?php echo htmlspecialchars($longitude);?>">
             </div>
 
-            <div class="form-group">
-                <label for="landmark">6. Extra directions <span class="optional">Optional</span></label>
-                <input type="text" id="landmark" name="landmark" value="<?php echo htmlspecialchars($landmark);?>" maxlength="150" placeholder="Example: Beside the blue gate, second house from the corner">
-                <span class="form-hint">Write only what helps us find the place: a gate, a store, a house colour, a corner. Letters, numbers, and . , - / # ' ( ) only. No links.</span>
+            <div class="sb-row">
+                <label for="subject">Short title</label>
+                <div class="sb-field">
+                    <input type="text" id="subject" name="subject" value="<?php echo htmlspecialchars($subject);?>" maxlength="150" placeholder="Streetlight not working" required>
+                </div>
             </div>
 
-            <div class="form-group">
-                <label for="photos">7. Photo evidence <span class="optional">Optional, up to <?php echo htmlspecialchars($max_files);?> photos</span></label>
-
-                <label class="drop-zone" id="drop_zone" for="photos">
-                    <span class="drop-main">Tap here to choose photos</span>
-                    <span class="drop-sub">On a phone this opens your gallery or camera. On a computer you may also drag photos into this box.</span>
-                </label>
-
-                <input class="sr-only" type="file" id="photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
-
-                <p id="photo_list" class="photo-names">No photos chosen yet.</p>
-
-                <span class="form-hint">A clear photo can help us understand the problem. JPG, PNG, or WEBP. Each photo must be <?php echo htmlspecialchars($max_mb);?> MB or smaller.</span>
+            <div class="sb-row">
+                <label for="description">What happened</label>
+                <div class="sb-field">
+                    <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="Tell us what happened and what help you need." required><?php echo htmlspecialchars($description);?></textarea>
+                    <span class="form-hint">At least 20 characters. Say what happened, when, and who is affected.</span>
+                </div>
             </div>
 
-            <div class="button-row">
-                <button name="submit" class="btn btn-primary">Submit my complaint</button>
-                <a href="complaints.php" class="btn">Cancel</a>
+        </section>
+
+        <section class="sb-card">
+
+            <h2 class="sb-head"><span class="sb-step">2</span> Where it is</h2>
+
+            <div class="sb-row">
+                <label for="purok">Purok or zone</label>
+                <div class="sb-field">
+                    <input type="text" id="purok" name="purok" value="<?php echo htmlspecialchars($purok);?>" maxlength="50" placeholder="Purok 3" required>
+                </div>
             </div>
-        </form>
-    </section>
+
+            <div class="sb-row wide">
+                <label for="map">Point to the place</label>
+                <div class="sb-field">
+                    <span class="form-hint">The yellow area is Barangay Lopez Jaena. Hold the blue pin and drag it to the exact place, or tap any spot inside the yellow area.</span>
+
+                    <div id="map" class="map-pick"></div>
+
+                    <div class="map-tools">
+                        <button type="button" id="locate_btn" class="btn btn-block">Use my location</button>
+                    </div>
+
+                    <p id="map_note" class="map-note">Drag the blue pin to the exact place of the problem.</p>
+
+                    <input type="hidden" id="latitude" name="latitude" value="<?php echo htmlspecialchars($latitude);?>">
+                    <input type="hidden" id="longitude" name="longitude" value="<?php echo htmlspecialchars($longitude);?>">
+                </div>
+            </div>
+
+            <div class="sb-row">
+                <label for="landmark">Extra directions <span class="optional">Optional</span></label>
+                <div class="sb-field">
+                    <input type="text" id="landmark" name="landmark" value="<?php echo htmlspecialchars($landmark);?>" maxlength="150" placeholder="Beside the blue gate, second house from the corner">
+                    <span class="form-hint">A gate, a store, a house colour, a corner. No links.</span>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="sb-card">
+
+            <h2 class="sb-head"><span class="sb-step">3</span> Photos <span class="optional">Optional</span></h2>
+
+            <div class="sb-row wide">
+                <label for="photos">Up to <?php echo htmlspecialchars($max_files);?> photos</label>
+                <div class="sb-field">
+
+                    <label class="drop-zone" id="drop_zone" for="photos">
+                        <span class="drop-main">Tap here to choose photos</span>
+                        <span class="drop-sub">On a phone this opens your gallery or camera. On a computer you may also drag photos into this box.</span>
+                    </label>
+
+                    <input class="sr-only" type="file" id="photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
+
+                    <p id="photo_list" class="photo-names">No photos chosen yet.</p>
+
+                    <span class="form-hint">JPG, PNG or WEBP. Each photo must be <?php echo htmlspecialchars($max_mb);?> MB or smaller.</span>
+
+                </div>
+            </div>
+
+        </section>
+
+        <div class="sb-bar">
+            <a href="complaints.php" class="btn">Cancel</a>
+            <button name="submit" class="btn btn-primary">Submit my complaint</button>
+        </div>
+
+    </form>
 
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script>

@@ -772,13 +772,31 @@
 
                     <dt>Submitted by</dt>
                     <dd>
-                        <?php
-                            echo htmlspecialchars($complaint["citizen_first_name"] . " " . $complaint["citizen_last_name"]);
+                        <span class="by">
+                            <?php
+                                if($complaint["citizen_avatar"] !== null){
+                            ?>
+                                <img class="by-face" src="<?php echo BASE_URL;?>uploads/avatars/<?php echo htmlspecialchars($complaint["citizen_avatar"]);?>" alt="">
+                            <?php
+                                }else{
+                            ?>
+                                <span class="by-face as-text">
+                                    <?php echo htmlspecialchars(mb_strtoupper(mb_substr($complaint["citizen_first_name"], 0, 1) . mb_substr($complaint["citizen_last_name"], 0, 1)));?>
+                                </span>
+                            <?php
+                                }
+                            ?>
 
-                            if($complaint["citizen_contact_number"] !== null && $complaint["citizen_contact_number"] !== ""){
-                                echo " (" . htmlspecialchars($complaint["citizen_contact_number"]) . ")";
-                            }
-                        ?>
+                            <span>
+                                <?php
+                                    echo htmlspecialchars($complaint["citizen_first_name"] . " " . $complaint["citizen_last_name"]);
+
+                                    if($complaint["citizen_contact_number"] !== null && $complaint["citizen_contact_number"] !== ""){
+                                        echo " (" . htmlspecialchars($complaint["citizen_contact_number"]) . ")";
+                                    }
+                                ?>
+                            </span>
+                        </span>
                     </dd>
 
                     <dt>Submitted on</dt>

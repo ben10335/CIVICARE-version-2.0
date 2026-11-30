@@ -612,6 +612,18 @@ foreach ($rows as $one) {
                     title="Account: <?= m1h($citizen['account_status']) ?>"
                 ></span>
 
+                <?php if ($show_name): ?>
+
+                    <?php if (($citizen['avatar'] ?? null) !== null): ?>
+                        <img class="res-face" src="<?= BASE_URL ?>uploads/avatars/<?= m1h($citizen['avatar']) ?>" alt="">
+                    <?php else: ?>
+                        <span class="res-face as-text">
+                            <?= m1h(mb_strtoupper(mb_substr($citizen['first_name'], 0, 1) . mb_substr($citizen['last_name'], 0, 1))) ?>
+                        </span>
+                    <?php endif; ?>
+
+                <?php endif; ?>
+
                 <div class="res-info">
 
                     <div class="res-line">

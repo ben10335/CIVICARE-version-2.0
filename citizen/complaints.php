@@ -86,10 +86,12 @@
         }
     ?>
 
-    <div class="page-intro">
-        <p class="eyebrow">Reference No. <?php echo htmlspecialchars($row["reference_no"]);?></p>
-        <h1><?php echo htmlspecialchars($row["subject"]);?></h1>
-        <p><span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span></p>
+    <div class="pg-head">
+        <div>
+            <h1><?php echo htmlspecialchars($row["subject"]);?></h1>
+            <p class="pg-sub"><?php echo htmlspecialchars($row["reference_no"]);?></p>
+        </div>
+        <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
     </div>
 
     <section class="card">
@@ -193,46 +195,48 @@
 
     <a class="back-link" href="<?php echo BASE_URL;?>citizen/dashboard.php">&larr; Back to Home</a>
 
-    <div class="page-intro with-action">
+    <div class="pg-head">
         <div>
-            <p class="eyebrow">Complaint records</p>
-            <h1>My complaints</h1>
-            <p>Select a complaint to review its details and latest progress.</p>
+            <h1>My reports</h1>
+            <p class="pg-sub">Tap a report to see where it stands.</p>
         </div>
-        <a href="submit_complaint.php" class="btn btn-primary">Submit a complaint</a>
+        <a href="submit_complaint.php" class="btn btn-primary">Report a problem</a>
     </div>
 
-    <section class="card">
-        <form method="GET">
-            <div class="form-group">
-                <label for="search">Search by reference number</label>
-                <input type="text" id="search" name="search" value="<?php echo htmlspecialchars($search);?>" placeholder="CMP-2026-000001">
-            </div>
-
-            <div class="button-row">
-                <button class="btn">Search</button>
-                <?php
-                    if($search !== ""){
-                ?>
-                    <a href="complaints.php" class="btn">Show all</a>
-                <?php
-                    }
-                ?>
-            </div>
-        </form>
-    </section>
+    <form class="rl-search" method="GET">
+        <label class="sr-only" for="search">Search by reference number</label>
+        <input type="text" id="search" name="search" value="<?php echo htmlspecialchars($search);?>" placeholder="Search a reference number, like CMP-2026-000001">
+        <button class="btn">Search</button>
+        <?php
+            if($search !== ""){
+        ?>
+            <a href="complaints.php" class="btn">Show all</a>
+        <?php
+            }
+        ?>
+    </form>
 
     <?php
         if(count($rows) === 0){
     ?>
-        <section class="card">
-            <p class="muted">No complaints found.</p>
-        </section>
+        <div class="rl-empty">
+            <h2>Nothing here yet</h2>
+            <p class="muted">
+                <?php
+                    if($search !== ""){
+                        echo "No report matches that reference number.";
+                    }else{
+                        echo "Anything you report will show up here, with where it stands.";
+                    }
+                ?>
+            </p>
+            <a href="submit_complaint.php" class="btn btn-primary">Report a problem</a>
+        </div>
     <?php
         }
     ?>
 
-    <div class="complaint-list">
+    <div class="rl">
         <?php
             foreach($rows as $row){
                 $status_class = str_replace(" ", "-", strtolower($row["status"]));
@@ -243,24 +247,30 @@
                     $status_text = "Rejected / Invalid";
                 }
         ?>
-            <article class="card complaint-card">
-                <div class="card-top">
-                    <div>
-                        <span class="reference"><?php echo htmlspecialchars($row["reference_no"]);?></span>
-                        <h2><?php echo htmlspecialchars($row["subject"]);?></h2>
-                        <p class="muted"><?php echo htmlspecialchars($row["category_name"]);?> &middot; <?php echo htmlspecialchars($row["purok"]);?></p>
-                    </div>
-                    <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
-                </div>
+            <a class="rl-row" href="complaints.php?id=<?php echo htmlspecialchars($row["id"]);?>">
 
-                <div class="complaint-meta">
-                    <span>
-                        <small>Submitted</small>
-                        <b><?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?></b>
+                <span class="rl-main">
+                    <span class="rl-top">
+                        <span class="rl-ref"><?php echo htmlspecialchars($row["reference_no"]);?></span>
+                        <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
                     </span>
-                    <a class="btn btn-small" href="complaints.php?id=<?php echo htmlspecialchars($row["id"]);?>">View complaint</a>
-                </div>
-            </article>
+
+                    <span class="rl-title"><?php echo htmlspecialchars($row["subject"]);?></span>
+
+                    <span class="rl-meta">
+                        <?php echo htmlspecialchars($row["category_name"]);?>
+                        &middot;
+                        <?php echo htmlspecialchars($row["purok"]);?>
+                        &middot;
+                        <?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?>
+                    </span>
+                </span>
+
+                <span class="rl-go" aria-hidden="true">
+                    <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+                </span>
+
+            </a>
         <?php
             }
         ?>

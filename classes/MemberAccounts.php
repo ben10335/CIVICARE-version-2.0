@@ -380,6 +380,7 @@ class MemberAccounts
                     u.last_name,
                     u.email,
                     u.contact_number,
+                    u.avatar,
                     u.account_status,
                     c.verification_status,
                     c.created_at

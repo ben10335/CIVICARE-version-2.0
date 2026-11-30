@@ -45,11 +45,19 @@
     }elseif($current_user["role"] === "citizen"){
         $nav_links = [
             ["Home", "citizen/dashboard.php", "home"],
-            ["Submit a complaint", "citizen/submit_complaint.php", "file"],
-            ["My complaints", "citizen/complaints.php", "file"],
-            ["Rate a complaint", "citizen/feedback.php", "file"],
-            ["Announcements", "announcements.php", "file"],
+            ["Report a problem", "citizen/submit_complaint.php", "plus"],
+            ["My reports", "citizen/complaints.php", "list"],
+            ["Rate a service", "citizen/feedback.php", "star"],
+            ["Announcements", "announcements.php", "megaphone"],
             ["My profile", "citizen/profile.php", "user"],
+        ];
+
+        $tab_links = [
+            ["Home", "citizen/dashboard.php", "home"],
+            ["Report", "citizen/submit_complaint.php", "plus"],
+            ["Reports", "citizen/complaints.php", "list"],
+            ["News", "announcements.php", "megaphone"],
+            ["Profile", "citizen/profile.php", "user"],
         ];
     }elseif($current_user["role"] === "system_admin"){
 
@@ -113,6 +121,20 @@
     }
 
     $seal_url = BASE_URL . "assets/img/barangay-seal.png";
+
+    $my_avatar = "";
+
+    if($current_user !== null){
+        try{
+            $avatar_rows = (new Users($pdo))->show_avatar($current_user["id"]);
+
+            if(count($avatar_rows) > 0 && $avatar_rows[0]["avatar"] !== null){
+                $my_avatar = BASE_URL . "uploads/avatars/" . $avatar_rows[0]["avatar"];
+            }
+        }catch(PDOException $e){
+            error_log("Avatar read error: " . $e->getMessage());
+        }
+    }
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -126,7 +148,7 @@
     ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Lexend:wght@300;400;500;600;700&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600;700&family=Lexend:wght@300;400;500;600;700&display=swap">
 
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
 </head>
@@ -174,6 +196,104 @@
         }else{
     ?>
 
+        <?php
+            if($current_user["role"] === "citizen"){
+
+                $initials_top = mb_strtoupper(mb_substr($current_user["first_name"], 0, 1)
+                                            . mb_substr($current_user["last_name"], 0, 1));
+
+                $top_tabs = [
+                    ["Home", "citizen/dashboard.php", "home"],
+                    ["Report a problem", "citizen/submit_complaint.php", "plus"],
+                    ["My reports", "citizen/complaints.php", "list"],
+                    ["Announcements", "announcements.php", "megaphone"],
+                ];
+        ?>
+
+        <header class="appbar">
+
+            <div class="appbar-left">
+                <a class="appbar-seal" href="<?php echo BASE_URL;?>citizen/dashboard.php">
+                    <img src="<?php echo $seal_url;?>" alt="<?php echo htmlspecialchars($lgu_name);?>">
+                </a>
+
+                <form class="appbar-search" method="GET" action="<?php echo BASE_URL;?>citizen/complaints.php">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line>
+                    </svg>
+                    <label class="sr-only" for="appbar-q">Search my reports</label>
+                    <input type="text" id="appbar-q" name="search" placeholder="Search my reports">
+                </form>
+            </div>
+
+            <nav class="appbar-tabs" aria-label="Main menu">
+                <?php
+                    foreach($top_tabs as $tab){
+                        $is_tab = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $tab[1]);
+                ?>
+                    <a class="appbar-tab<?php if($is_tab){ echo " on"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($tab[1]);?>" title="<?php echo htmlspecialchars($tab[0]);?>" aria-label="<?php echo htmlspecialchars($tab[0]);?>">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <?php
+                                if($tab[2] === "home"){
+                            ?>
+                                <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>
+                            <?php
+                                }elseif($tab[2] === "plus"){
+                            ?>
+                                <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
+                            <?php
+                                }elseif($tab[2] === "list"){
+                            ?>
+                                <path d="M4 6h16M4 12h16M4 18h10"/>
+                            <?php
+                                }else{
+                            ?>
+                                <path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/>
+                            <?php
+                                }
+                            ?>
+                        </svg>
+                    </a>
+                <?php
+                    }
+                ?>
+            </nav>
+
+            <div class="appbar-right">
+                <a class="appbar-me" href="<?php echo BASE_URL;?>citizen/profile.php" title="My profile">
+                    <?php
+                        if($my_avatar !== ""){
+                    ?>
+                        <img class="appbar-avatar is-photo" src="<?php echo htmlspecialchars($my_avatar);?>" alt="">
+                    <?php
+                        }else{
+                    ?>
+                        <span class="appbar-avatar"><?php echo htmlspecialchars($initials_top);?></span>
+                    <?php
+                        }
+                    ?>
+                    <span class="appbar-name"><?php echo htmlspecialchars($current_user["first_name"]);?></span>
+                </a>
+
+                <form method="POST" action="<?php echo BASE_URL;?>logout.php">
+                    <?php echo $auth->csrf_field();?>
+                    <button name="logout" class="appbar-out" title="Log out" aria-label="Log out"
+                            data-confirm="Log out of Civicare?"
+                            data-confirm-yes="Yes, log out"
+                            data-confirm-no="Stay signed in">
+                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+
+        </header>
+
+        <?php
+            }
+        ?>
+
     <input type="checkbox" id="nav-toggle" class="nav-toggle" aria-label="Open or close the menu">
 
     <input type="checkbox" id="nav-collapse" class="nav-collapse" aria-label="Narrow or widen the menu">
@@ -184,7 +304,11 @@
             <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
             <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
         </div>
-        <label for="nav-toggle" class="menu-button">Menu</label>
+        <label for="nav-toggle" class="menu-button" title="Menu" aria-label="Menu">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 7h16M4 12h16M4 17h16"/>
+            </svg>
+        </label>
     </header>
 
     <label for="nav-toggle" class="menu-overlay" aria-hidden="true"></label>
@@ -223,6 +347,22 @@
                             }elseif($link[2] === "user"){
                         ?>
                             <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
+                        <?php
+                            }elseif($link[2] === "plus"){
+                        ?>
+                            <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
+                        <?php
+                            }elseif($link[2] === "list"){
+                        ?>
+                            <path d="M4 6h16M4 12h16M4 18h10"/>
+                        <?php
+                            }elseif($link[2] === "star"){
+                        ?>
+                            <path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/>
+                        <?php
+                            }elseif($link[2] === "megaphone"){
+                        ?>
+                            <path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/>
                         <?php
                             }elseif($link[2] === "file"){
                         ?>
@@ -319,7 +459,17 @@
 
                     <a class="nav-user-link" href="<?php echo $account_url;?>">
 
-                        <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
+                        <?php
+                            if($my_avatar !== ""){
+                        ?>
+                            <img class="nav-avatar is-photo" src="<?php echo htmlspecialchars($my_avatar);?>" alt="">
+                        <?php
+                            }else{
+                        ?>
+                            <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
+                        <?php
+                            }
+                        ?>
 
                         <span class="nav-user-text">
                             <span class="nav-user-name">
@@ -350,19 +500,187 @@
         ?>
     </aside>
 
+        <?php
+            if($current_user["role"] === "citizen"){
+        ?>
+
+        <nav class="tabbar" aria-label="Quick menu">
+            <?php
+                foreach($tab_links as $tab){
+                    $is_tab = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $tab[1]);
+            ?>
+                <a class="tab<?php if($is_tab){ echo " on"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($tab[1]);?>">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <?php
+                            if($tab[2] === "home"){
+                        ?>
+                            <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>
+                        <?php
+                            }elseif($tab[2] === "plus"){
+                        ?>
+                            <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
+                        <?php
+                            }elseif($tab[2] === "list"){
+                        ?>
+                            <path d="M4 6h16M4 12h16M4 18h10"/>
+                        <?php
+                            }elseif($tab[2] === "megaphone"){
+                        ?>
+                            <path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/>
+                        <?php
+                            }else{
+                        ?>
+                            <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
+                        <?php
+                            }
+                        ?>
+                    </svg>
+                    <span><?php echo htmlspecialchars($tab[0]);?></span>
+                </a>
+            <?php
+                }
+            ?>
+        </nav>
+
+        <button type="button" class="to-top" id="to_top" title="Back to top" aria-label="Back to top">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 19V5M5 12l7-7 7 7"/>
+            </svg>
+        </button>
+
+        <script>
+            (function(){
+                var arrow = document.getElementById("to_top");
+
+                function watch(){
+                    if(window.scrollY > 260){
+                        arrow.classList.add("show");
+                    }else{
+                        arrow.classList.remove("show");
+                    }
+                }
+
+                window.addEventListener("scroll", watch, { passive: true });
+                watch();
+
+                arrow.addEventListener("click", function(){
+                    var start = window.scrollY;
+                    var began = null;
+
+                    function step(now){
+                        if(began === null){
+                            began = now;
+                        }
+
+                        var gone = (now - began) / 600;
+
+                        if(gone > 1){
+                            gone = 1;
+                        }
+
+                        var eased = 1 - Math.pow(1 - gone, 3);
+                        window.scrollTo(0, start * (1 - eased));
+
+                        if(gone < 1){
+                            window.requestAnimationFrame(step);
+                        }
+                    }
+
+                    window.requestAnimationFrame(step);
+                });
+            })();
+        </script>
+
+        <script>
+            (function(){
+                var pages = <?php
+                    $tab_urls = [];
+
+                    foreach($tab_links as $tab){
+                        $tab_urls[] = BASE_URL . $tab[1];
+                    }
+
+                    echo json_encode($tab_urls);
+                ?>;
+
+                var here = -1;
+
+                for(var i = 0; i < pages.length; i++){
+                    if(window.location.pathname.indexOf(pages[i]) === 0){
+                        here = i;
+                    }
+                }
+
+                if(here < 0){
+                    return;
+                }
+
+                var x0 = 0;
+                var y0 = 0;
+
+                document.addEventListener("touchstart", function(e){
+                    x0 = e.changedTouches[0].clientX;
+                    y0 = e.changedTouches[0].clientY;
+                }, { passive: true });
+
+                document.addEventListener("touchend", function(e){
+                    var dx = e.changedTouches[0].clientX - x0;
+                    var dy = e.changedTouches[0].clientY - y0;
+
+                    if(Math.abs(dx) < 70 || Math.abs(dy) > 60){
+                        return;
+                    }
+
+                    var go = dx < 0 ? here + 1 : here - 1;
+
+                    if(go >= 0 && go < pages.length){
+                        window.location.href = pages[go];
+                    }
+                }, { passive: true });
+            })();
+        </script>
+
+        <?php
+            }
+        ?>
+
     <?php
         }
     ?>
 
 
 
-    <main class="main-content<?php if($current_user === null){ echo " public"; } ?><?php if(isset($is_home)){ echo " home"; } ?>">
+    <main class="main-content<?php if($current_user === null){ echo " public"; } ?><?php if($current_user !== null && $current_user["role"] === "citizen"){ echo " resident"; } ?><?php if(isset($is_home)){ echo " home"; } ?>">
         <?php
             if($message !== "" && !isset($hide_message)){
         ?>
-            <div class="alert alert-<?php echo htmlspecialchars($message_type);?>" role="alert">
+            <div class="alert alert-<?php echo htmlspecialchars($message_type);?><?php if($message_type === "success"){ echo " flash"; } ?>" role="alert">
                 <?php echo htmlspecialchars($message);?>
             </div>
+
+            <?php
+                if($message_type === "success"){
+            ?>
+                <script>
+                    (function(){
+                        var note = document.querySelector(".alert.flash");
+
+                        if(!note){
+                            return;
+                        }
+
+                        setTimeout(function(){
+                            note.classList.add("gone");
+                        }, 3000);
+
+                        setTimeout(function(){
+                            note.remove();
+                        }, 3400);
+                    })();
+                </script>
+            <?php
+                }
+            ?>
         <?php
             }
         ?>
