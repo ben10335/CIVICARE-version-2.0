@@ -189,6 +189,15 @@ CREATE TABLE complaint_evidence (
     id            INT UNSIGNED NOT NULL AUTO_INCREMENT,
     complaint_id  INT UNSIGNED NOT NULL,
     uploaded_by   INT UNSIGNED NOT NULL,
+
+    -- Which part of the story a photo belongs to.
+    --   Report  a photo the resident sent with the complaint
+    --   Before  what the place looked like when the work started
+    --   After   what it looks like now the work is done
+    -- Report is the default, so every row that already exists keeps
+    -- the meaning it had before this column was added.
+    photo_stage   ENUM('Report','Before','After') NOT NULL DEFAULT 'Report',
+
     stored_name   VARCHAR(64)  NOT NULL,
     original_name VARCHAR(255) NOT NULL,
     mime_type     VARCHAR(50)  NOT NULL,
@@ -196,6 +205,7 @@ CREATE TABLE complaint_evidence (
     created_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
     UNIQUE KEY uq_evidence_stored_name (stored_name),
+    KEY idx_evidence_stage (complaint_id, photo_stage),
     CONSTRAINT fk_evidence_complaint
         FOREIGN KEY (complaint_id) REFERENCES complaints (id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,

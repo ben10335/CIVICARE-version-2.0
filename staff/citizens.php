@@ -267,6 +267,28 @@ if ($mask_details) {
     $rows = $accounts->listCitizens($status, $search);
 }
 
+// Suggestions for the search box.
+//
+// Only for a role that is allowed to read a resident's real name. Where
+// the names are masked on this page there are no suggestions at all: a
+// list of J*** D*** helps nobody, and a list of the real ones would
+// hand over exactly what the masking is there to withhold.
+$search_suggestions = [];
+
+if ($show_name) {
+
+    foreach ($accounts->listCitizens() as $one_suggestion) {
+
+        $search_suggestions[] = $one_suggestion['first_name'] . ' ' . $one_suggestion['last_name'];
+
+        if ($one_suggestion['email'] !== '') {
+            $search_suggestions[] = $one_suggestion['email'];
+        }
+    }
+
+    $search_suggestions = array_values(array_unique($search_suggestions));
+}
+
 $page_title = $can_verify ? 'Citizen Accounts' : 'Resident Accounts';
 
 require '../includes/header.php';
@@ -506,7 +528,23 @@ foreach ($rows as $one) {
                 id="search"
                 name="search"
                 value="<?= m1h($search) ?>"
+                maxlength="100"
+                <?= count($search_suggestions) > 0 ? 'list="search_suggestions" autocomplete="off"' : '' ?>
             >
+
+            <?php if (count($search_suggestions) > 0): ?>
+
+                <datalist id="search_suggestions">
+
+                    <?php foreach ($search_suggestions as $one_suggestion): ?>
+
+                        <option value="<?= m1h($one_suggestion) ?>"></option>
+
+                    <?php endforeach; ?>
+
+                </datalist>
+
+            <?php endif; ?>
 
         </div>
 

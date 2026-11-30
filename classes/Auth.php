@@ -134,7 +134,20 @@
             $this->require_login();
 
             if(!in_array($_SESSION["role"], $roles)){
-                header("Location: " . BASE_URL . $this->dashboard_url() . "?msg=access_denied");
+
+                $target = $this->dashboard_url();
+
+                // If the page that refused is itself the dashboard this
+                // role is sent to, redirecting there again would bounce
+                // the browser between the same two addresses until it
+                // gave up with ERR_TOO_MANY_REDIRECTS. The home page is
+                // the way out, and it never refuses anybody.
+                if(str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $target)){
+                    header("Location: " . BASE_URL . "index.php?msg=access_denied");
+                    exit();
+                }
+
+                header("Location: " . BASE_URL . $target . "?msg=access_denied");
                 exit();
             }
         }

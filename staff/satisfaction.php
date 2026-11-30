@@ -136,7 +136,7 @@
 
                     <button class="btn btn-primary btn-icon" title="Apply dates" aria-label="Apply dates">
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <path d="M3 5h18l-7 8v6l-4 2v-8z"/>
+                            <circle cx="11" cy="11" r="7"/><path d="M16.5 16.5 21 21"/>
                         </svg>
                     </button>
 

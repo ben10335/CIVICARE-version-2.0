@@ -3,527 +3,275 @@
     require_once "../civicare_functions.php";
 
     $auth = new Auth($pdo);
-    $auth->require_role(Auth::STAFF_ROLES);
+    $auth->require_role(["citizen"]);
 
-    $users = new Users($pdo);
-    $rows = $users->show_update_data($auth->user()["id"]);
-
-    $policy = new RolePolicy($pdo);
     $user = $auth->user();
+    $id = (int) $user["id"];
 
-    // The System Administrator gets a different home page. It is about
-    // the accounts and the security of the system. Nothing on it counts,
-    // averages, or names a complaint, because complaints are barangay
-    // work and belong to the LGU Administrator's home page.
-    $is_system_admin = $policy->is_system_admin($user["role"]);
+    $accounts = new MemberAccounts($pdo);
+    $complaints = new Complaints($pdo);
+    $feedback = new Feedback($pdo);
 
-    // ---------------------------------------------------------------
-    // Summary figures for the cards (Module 6 and 8, Member 5).
-    // These are barangay figures, so only the LGU Administrator sees
-    // them.
-    // ---------------------------------------------------------------
-    $is_admin = ($user["role"] === "lgu_admin");
-
-    $overview = null;
-    $satisfaction = null;
+    $citizen = null;
+    $rows = [];
+    $waiting_for_rating = [];
     $latest_announcements = [];
 
-    if($is_admin){
+    // Every figure on this page is counted from the resident's own
+    // complaints. A resident never sees another resident's record.
+    $total = 0;
+    $open = 0;
+    $resolved = 0;
 
-        require_once "../classes/ServiceMonitoring.php";
-        require_once "../classes/Reports.php";
+    try{
+        $citizen = $accounts->citizen($id);
+
+        $rows = $complaints->show_citizen_complaints($id, "");
+
+        foreach($rows as $row){
+            $total = $total + 1;
+
+            if($row["status"] === "Resolved"){
+                $resolved = $resolved + 1;
+            }elseif($row["status"] !== "Rejected"){
+                $open = $open + 1;
+            }
+        }
+
+        $waiting_for_rating = $feedback->show_resolved_without_feedback($id);
+
+        // Announcements is not in civicare_functions.php, so the page
+        // that uses it brings it in itself, the same way the staff
+        // dashboard does.
         require_once "../classes/Announcements.php";
 
-        try{
-            $monitoring = new ServiceMonitoring($pdo);
-            $reports    = new Reports($pdo);
-
-            $overview     = $reports->summary();
-            $unresolved   = $monitoring->unresolved_summary();
-            $satisfaction = $reports->satisfaction_summary();
-
-            $latest_announcements = (new Announcements($pdo))->show_latest_published(3);
-        }catch(PDOException $e){
-            error_log("Dashboard summary error: " . $e->getMessage());
-            $overview = null;
-        }
+        $announcements = new Announcements($pdo);
+        $latest_announcements = $announcements->show_latest_published(3);
+    }catch(PDOException $e){
+        error_log("Citizen dashboard error: " . $e->getMessage());
+        $message = "Some of your details could not be loaded. Please try again.";
+        $message_type = "error";
     }
 
-    // ---------------------------------------------------------------
-    // Figures for the System Administrator only. Every one of them is
-    // counted from the users, citizen_profiles, and activity_logs
-    // tables that the system already fills.
-    // ---------------------------------------------------------------
-    $accounts_overview = [
-        "total_accounts"    => 0,
-        "resident_accounts" => 0,
-        "staff_accounts"    => 0,
-        "active_accounts"   => 0,
-        "inactive_accounts" => 0,
-    ];
-    $failed_logins = 0;
-    $role_counts = [];
-    $verification_counts = [];
-    $security_rows = [];
-    $technical = [];
+    $verification = "Unknown";
 
-    // Plain words for the activity log actions this page shows.
-    $action_words = [
-        "login"                  => "Signed in",
-        "login_failed"           => "Wrong password",
-        "login_blocked"          => "Blocked, the account is off",
-        "logout"                 => "Signed out",
-        "session_timeout"        => "Signed out after being idle",
-        "forced_logout"          => "Signed out by the system",
-        "staff_created"          => "Created a staff account",
-        "citizen_registered"     => "Created a resident account",
-        "account_status_changed" => "Turned an account on or off",
-        "password_reset"         => "Reset an account password",
-        "setting_updated"        => "Changed a system setting",
-        "access_denied"          => "Opened a page they may not use",
-    ];
-
-    if($is_system_admin){
-
-        try{
-            $count_rows = $users->show_account_counts();
-
-            if(count($count_rows) > 0){
-                $accounts_overview = [
-                    "total_accounts"    => (int) $count_rows[0]["total_accounts"],
-                    "resident_accounts" => (int) $count_rows[0]["resident_accounts"],
-                    "staff_accounts"    => (int) $count_rows[0]["staff_accounts"],
-                    "active_accounts"   => (int) $count_rows[0]["active_accounts"],
-                    "inactive_accounts" => (int) $count_rows[0]["inactive_accounts"],
-                ];
-            }
-
-            $logs = new ActivityLogs($pdo);
-
-            $failed_rows = $logs->count_recent("login_failed", RolePolicy::FAILED_LOGIN_DAYS);
-
-            if(count($failed_rows) > 0){
-                $failed_logins = (int) $failed_rows[0]["total"];
-            }
-
-            foreach($users->show_role_counts() as $role_row){
-                $role_counts[$role_row["role"]] = (int) $role_row["total"];
-            }
-
-            foreach($users->show_verification_counts() as $verify_row){
-                $verification_counts[$verify_row["verification_status"]] = (int) $verify_row["total"];
-            }
-
-            $security_rows = $logs->show_recent_security(8);
-
-            $settings_now = new SystemSettings($pdo);
-
-            $technical = [
-                "max_evidence_files"   => $settings_now->get("max_evidence_files", "Not set"),
-                "max_evidence_size_mb" => $settings_now->get("max_evidence_size_mb", "Not set"),
-            ];
-        }catch(PDOException $e){
-            error_log("System admin dashboard error: " . $e->getMessage());
-        }
+    if($citizen !== null && isset($citizen["verification_status"])){
+        $verification = $citizen["verification_status"];
     }
 
-    // A count that is not in the list yet reads as 0, not as a blank.
-    function m7_count($counts, $key){
-        if(isset($counts[$key])){
-            return $counts[$key];
-        }
-        return 0;
-    }
+    $is_verified = ($verification === "Verified");
 
-    $page_title = "Dashboard";
+    $page_title = "Home";
     require_once "../includes/header.php";
 ?>
 
+    <div class="welcome-block">
+        <p class="eyebrow">Resident</p>
+        <h1>Welcome, <?php echo htmlspecialchars($user["first_name"]);?></h1>
+        <p>This is where you report a problem in the barangay and follow what happens to it.</p>
+    </div>
+
     <?php
-        foreach($rows as $row){
+        // A resident may sign in while the barangay office is still
+        // checking their records, but they cannot send a complaint yet.
+        // The page says so plainly instead of letting them find out at
+        // the end of a form.
+        if(!$is_verified){
     ?>
-        <div class="welcome-block">
-            <p class="eyebrow"><?php echo htmlspecialchars($auth->role_label($row["role"]));?></p>
-            <h1>Welcome, <?php echo htmlspecialchars($row["first_name"]);?></h1>
+        <div class="alert alert-warning" role="alert">
+            Your account is <?php echo htmlspecialchars($verification);?>.
+            The barangay office checks your records before you can send a complaint.
+            You can still read announcements while you wait.
+        </div>
+    <?php
+        }
+    ?>
+
+    <div class="section-heading">
+        <h2>Your complaints</h2>
+    </div>
+
+    <div class="stat-grid">
+
+        <div class="stat-card">
+            <p class="stat-label">All you have sent</p>
+            <p class="stat-value"><?php echo htmlspecialchars($total);?></p>
+            <p class="stat-note">Since you joined</p>
         </div>
 
-        <?php
-            // =========================================================
-            // SYSTEM ADMINISTRATOR HOME
-            //
-            // Accounts and security only. No complaint count, no
-            // resolution rate, no satisfaction rating, and no made-up
-            // server figure: the system does not measure uptime, memory,
-            // or storage, so this page does not pretend to show them.
-            // =========================================================
-            if($is_system_admin){
-        ?>
+        <div class="stat-card">
+            <p class="stat-label">Still being handled</p>
+            <p class="stat-value"><?php echo htmlspecialchars($open);?></p>
+            <p class="stat-note">The barangay is working on these</p>
+        </div>
 
-            <div class="section-heading">
-                <p class="eyebrow">At a glance</p>
-                <h2>Accounts</h2>
-            </div>
+        <div class="stat-card">
+            <p class="stat-label">Finished</p>
+            <p class="stat-value"><?php echo htmlspecialchars($resolved);?></p>
+            <p class="stat-note">Marked Resolved</p>
+        </div>
 
-            <div class="stat-grid">
+        <div class="stat-card">
+            <p class="stat-label">Waiting for your rating</p>
+            <p class="stat-value"><?php echo htmlspecialchars(count($waiting_for_rating));?></p>
+            <p class="stat-note">Tell us how it went</p>
+        </div>
 
-                <div class="stat-card">
-                    <p class="stat-label">All accounts</p>
-                    <p class="stat-value"><?php echo htmlspecialchars($accounts_overview["total_accounts"]);?></p>
-                    <p class="stat-note">Every account in the system</p>
-                </div>
+    </div>
 
-                <div class="stat-card">
-                    <p class="stat-label">Resident accounts</p>
-                    <p class="stat-value"><?php echo htmlspecialchars($accounts_overview["resident_accounts"]);?></p>
-                    <p class="stat-note">Accounts with the Resident role</p>
-                </div>
+    <div class="section-heading">
+        <h2>What would you like to do?</h2>
+    </div>
 
-                <div class="stat-card">
-                    <p class="stat-label">Staff accounts</p>
-                    <p class="stat-value"><?php echo htmlspecialchars($accounts_overview["staff_accounts"]);?></p>
-                    <p class="stat-note">Every account that is not a Resident</p>
-                </div>
-
-                <div class="stat-card">
-                    <p class="stat-label">Active accounts</p>
-                    <p class="stat-value"><?php echo htmlspecialchars($accounts_overview["active_accounts"]);?></p>
-                    <p class="stat-note">Residents and staff who can log in</p>
-                </div>
-
-                <div class="stat-card <?php if($accounts_overview["inactive_accounts"] > 0){ echo "warn"; } ?>">
-                    <p class="stat-label">Turned off</p>
-                    <p class="stat-value"><?php echo htmlspecialchars($accounts_overview["inactive_accounts"]);?></p>
-                    <p class="stat-note">Residents and staff who cannot log in</p>
-                </div>
-
-                <div class="stat-card <?php if($failed_logins > 0){ echo "warn"; } ?>">
-                    <p class="stat-label">Wrong passwords</p>
-                    <p class="stat-value"><?php echo htmlspecialchars($failed_logins);?></p>
-                    <p class="stat-note">Failed sign-ins in the last <?php echo htmlspecialchars(RolePolicy::FAILED_LOGIN_DAYS);?> days</p>
-                </div>
-
-            </div>
-
-            <div class="section-heading">
-                <p class="eyebrow">Accounts</p>
-                <h2>Who the accounts belong to</h2>
-            </div>
-
-            <div class="table-wrap">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Role</th>
-                            <th>Accounts</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <?php
-                            // Every role the system has, in order, so a
-                            // role with no accounts still shows as 0
-                            // instead of quietly disappearing.
-                            foreach(["system_admin", "lgu_admin", "dept_head", "personnel", "citizen"] as $one_role){
-                        ?>
-                            <tr>
-                                <td><strong><?php echo htmlspecialchars($auth->role_label($one_role));?></strong></td>
-                                <td><?php echo htmlspecialchars(m7_count($role_counts, $one_role));?></td>
-                            </tr>
-                        <?php
-                            }
-                        ?>
-                    </tbody>
-                </table>
-            </div>
-
-            <!-- Three short panels side by side. They fall into one
-                 column on a narrow screen. -->
-            <div class="panel-row">
-
-            <div class="panel">
-
-            <div class="section-heading">
-                <p class="eyebrow">Accounts</p>
-                <h2>Where the resident accounts stand</h2>
-            </div>
-
-            <section class="card">
-
-                <!-- The three counts side by side. They wrap one under
-                     the other on a narrow screen. -->
-                <div class="fact-row">
-                    <p><strong>Verified:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Verified"));?></p>
-                    <p><strong>Waiting for a decision:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Pending"));?></p>
-                    <p><strong>Rejected:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Rejected"));?></p>
-                </div>
-
-                <p class="muted">
-                    These numbers are here so you can see that accounts are moving.
-                    Verifying a resident is the LGU Administrator's decision, and the
-                    buttons for it are not on your pages.
-                </p>
-
-            </section>
-
-            </div>
-
-            <div class="panel">
-
-            <div class="section-heading">
-                <p class="eyebrow">Security</p>
-                <h2>Account and security activity</h2>
-            </div>
-
-            <section class="card">
-                <!-- The records themselves live on the activity log,
-                     where they can be filtered. Printing the newest few
-                     here was a second, worse copy of that page. -->
-                <a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/activity_logs.php">Open the activity log</a>
-            </section>
-
-            </div>
-
-            <div class="panel">
-
-            <div class="section-heading">
-                <p class="eyebrow">Setup</p>
-                <h2>Technical settings now in use</h2>
-            </div>
-
-            <section class="card">
-                <dl class="details">
-                    <dt>Photos a resident may attach</dt>
-                    <dd><?php echo htmlspecialchars($technical["max_evidence_files"] ?? "Not set");?></dd>
-
-                    <dt>Biggest size of one photo</dt>
-                    <dd><?php echo htmlspecialchars($technical["max_evidence_size_mb"] ?? "Not set");?> MB</dd>
-                </dl>
-
-                <a class="btn" href="<?php echo BASE_URL;?>staff/settings.php">Change these settings</a>
-            </section>
-
-            </div>
-
-            </div>
-
-            <div class="section-heading">
-                <p class="eyebrow">Quick access</p>
-                <h2>What would you like to do?</h2>
-            </div>
-
-            <div class="action-grid">
-
-                <a class="action-card primary-action" href="<?php echo BASE_URL;?>staff/accounts.php">
-                    <span class="action-icon">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/></svg>
-                    </span>
-                    <span class="action-title">Staff accounts</span>
-                    <span class="action-open">Add or manage staff &rarr;</span>
-                </a>
-
-                <a class="action-card" href="<?php echo BASE_URL;?>staff/citizens.php">
-                    <span class="action-icon">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/></svg>
-                    </span>
-                    <span class="action-title">Resident accounts</span>
-                    <span class="action-open">Turn accounts on or off &rarr;</span>
-                </a>
-
-                <a class="action-card" href="<?php echo BASE_URL;?>staff/settings.php">
-                    <span class="action-icon">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
-                    </span>
-                    <span class="action-title">System settings</span>
-                    <span class="action-open">Change the technical settings &rarr;</span>
-                </a>
-
-                <a class="action-card" href="<?php echo BASE_URL;?>staff/activity_logs.php">
-                    <span class="action-icon">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
-                    </span>
-                    <span class="action-title">Activity log</span>
-                    <span class="action-open">See what users did &rarr;</span>
-                </a>
-
-            </div>
+    <div class="action-grid">
 
         <?php
-            }else{
+            if($is_verified){
         ?>
-
-            <?php
-                // ---------------------------------------------------------
-                // SUMMARY CARDS
-                // ---------------------------------------------------------
-                if($overview !== null){
-            ?>
-                <div class="section-heading">
-                    <p class="eyebrow">At a glance</p>
-                    <h2>How the barangay is doing</h2>
-                </div>
-
-                <div class="stat-grid">
-
-                    <div class="stat-card">
-                        <p class="stat-label">Complaints</p>
-                        <p class="stat-value"><?php echo htmlspecialchars($overview["total"]);?></p>
-                        <p class="stat-note">Reported in all</p>
-                    </div>
-
-                    <div class="stat-card <?php if($overview["open_complaints"] > 0){ echo "warn"; } ?>">
-                        <p class="stat-label">Still open</p>
-                        <p class="stat-value"><?php echo htmlspecialchars($overview["open_complaints"]);?></p>
-                        <p class="stat-note">Waiting on the barangay</p>
-                    </div>
-
-                    <div class="stat-card <?php if($unresolved["overdue"] > 0){ echo "warn"; } ?>">
-                        <p class="stat-label">Past deadline</p>
-                        <p class="stat-value"><?php echo htmlspecialchars($unresolved["overdue"]);?></p>
-                        <p class="stat-note">Late and still open</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <p class="stat-label">Resolution rate</p>
-                        <p class="stat-value"><?php echo htmlspecialchars(m5_percent($overview["resolution_rate"]));?></p>
-                        <p class="stat-note">Rejected complaints left out</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <p class="stat-label">Average resolution</p>
-                        <p class="stat-value"><?php echo htmlspecialchars(m5_hours($overview["avg_resolution_hours"], "—"));?></p>
-                        <p class="stat-note">From report to resolved</p>
-                    </div>
-
-                    <div class="stat-card">
-                        <p class="stat-label">Satisfaction</p>
-                        <p class="stat-value"><?php echo htmlspecialchars(m5_rating($satisfaction["overall"]));?></p>
-                        <p class="stat-note">
-                            <?php
-                                if($satisfaction["responses"] > 0){
-                                    echo htmlspecialchars($satisfaction["responses"]) . " residents rated us";
-                                }else{
-                                    echo "No ratings yet";
-                                }
-                            ?>
-                        </p>
-                    </div>
-
-                </div>
-            <?php
-                }
-            ?>
-
-            <div class="section-heading">
-                <p class="eyebrow">Quick access</p>
-                <h2>What would you like to do?</h2>
-            </div>
-
-            <div class="action-grid">
-                <a class="action-card primary-action" href="<?php echo BASE_URL;?>staff/complaints.php">
-                    <span class="action-icon">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
-                    </span>
-                    <span class="action-title">Complaints</span>
-                    <span class="action-open">View and assign complaints &rarr;</span>
-                </a>
-
-                <?php
-                    // These cards are only for the LGU Administrator.
-                    if($user["role"] === "lgu_admin"){
-                ?>
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/citizens.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/></svg>
-                        </span>
-                        <span class="action-title">Residents</span>
-                        <span class="action-open">Verify resident accounts &rarr;</span>
-                    </a>
-
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/accounts.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/></svg>
-                        </span>
-                        <span class="action-title">Staff accounts</span>
-                        <span class="action-open">Add or manage staff &rarr;</span>
-                    </a>
-
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/departments.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
-                        </span>
-                        <span class="action-title">Departments</span>
-                        <span class="action-open">Add or edit departments &rarr;</span>
-                    </a>
-
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/categories.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
-                        </span>
-                        <span class="action-title">Complaint categories</span>
-                        <span class="action-open">Add or edit categories &rarr;</span>
-                    </a>
-
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/monitoring.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-5 3 3 5-7"/></svg>
-                        </span>
-                        <span class="action-title">Service monitoring</span>
-                        <span class="action-open">See response and resolution times &rarr;</span>
-                    </a>
-
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/reports.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5"/><path d="M8 17v-3M12 17v-6M16 17v-4"/></svg>
-                        </span>
-                        <span class="action-title">Reports and analytics</span>
-                        <span class="action-open">Counts by category and department &rarr;</span>
-                    </a>
-
-                    <a class="action-card" href="<?php echo BASE_URL;?>staff/announcements.php">
-                        <span class="action-icon">
-                            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/></svg>
-                        </span>
-                        <span class="action-title">Announcements</span>
-                        <span class="action-open">Post advisories and updates &rarr;</span>
-                    </a>
-                <?php
-                    }
-                ?>
-            </div>
-
+            <a class="action-card primary-action" href="<?php echo BASE_URL;?>citizen/submit_complaint.php">
+                <span class="action-icon">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M12 11v6M9 14h6"/>
+                    </svg>
+                </span>
+                <span class="action-title">Report a problem</span>
+                <span class="action-open">Send a new complaint</span>
+            </a>
         <?php
             }
         ?>
 
-        <!-- Set apart from the buttons above it -->
+        <a class="action-card" href="<?php echo BASE_URL;?>citizen/complaints.php">
+            <span class="action-icon">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/>
+                </svg>
+            </span>
+            <span class="action-title">My complaints</span>
+            <span class="action-open"><?php echo htmlspecialchars($total);?> in all</span>
+        </a>
+
+        <a class="action-card" href="<?php echo BASE_URL;?>citizen/feedback.php">
+            <span class="action-icon">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/>
+                </svg>
+            </span>
+            <span class="action-title">Rate a complaint</span>
+            <span class="action-open"><?php echo htmlspecialchars(count($waiting_for_rating));?> waiting</span>
+        </a>
+
+        <a class="action-card" href="<?php echo BASE_URL;?>announcements.php">
+            <span class="action-icon">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 10v4h3l5 4V6L7 10z"/><path d="M16.5 9a4 4 0 0 1 0 6"/>
+                </svg>
+            </span>
+            <span class="action-title">Announcements</span>
+            <span class="action-open">News from the barangay</span>
+        </a>
+
+        <a class="action-card" href="<?php echo BASE_URL;?>citizen/profile.php">
+            <span class="action-icon">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="8" r="4"/><path d="M4 21c0-5 3-8 8-8s8 3 8 8"/>
+                </svg>
+            </span>
+            <span class="action-title">My profile</span>
+            <span class="action-open">Verification: <?php echo htmlspecialchars($verification);?></span>
+        </a>
+
+    </div>
+
+    <?php
+        // The three newest complaints, so the most common question a
+        // resident has - what happened to mine - is answered on the
+        // page they land on.
+        if(count($rows) > 0){
+    ?>
         <div class="section-heading">
-            <p class="eyebrow">Your details</p>
-            <h2>My account</h2>
+            <h2>Your latest complaints</h2>
         </div>
 
-        <section class="card">
-
-            <dl class="details">
-                <dt>Name</dt>
-                <dd><?php echo htmlspecialchars($row["first_name"] . " " . $row["last_name"]);?></dd>
-
-                <dt>Role</dt>
-                <dd><?php echo htmlspecialchars($auth->role_label($row["role"]));?></dd>
-
-                <dt>Email</dt>
-                <dd><?php echo htmlspecialchars($row["email"]);?></dd>
-
-                <dt>Last login</dt>
-                <dd><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["last_login_at"] ?? "now")));?></dd>
-            </dl>
-
+        <div class="cmp-list">
             <?php
-                if($is_system_admin){
+                $shown = 0;
+
+                foreach($rows as $row){
+                    if($shown >= 3){
+                        continue;
+                    }
+
+                    $shown = $shown + 1;
+
+                    $status_class = str_replace(" ", "-", strtolower($row["status"]));
+
+                    $status_text = $row["status"];
+
+                    if($row["status"] === "Rejected"){
+                        $status_text = "Rejected / Invalid";
+                    }
             ?>
-                <a class="btn" href="<?php echo BASE_URL;?>staff/my_account.php">Open My Account</a>
+                <div class="cmp-row">
+                    <div class="cmp-fold">
+                        <div class="cmp-summary">
+
+                            <span class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></span>
+
+                            <span class="cmp-badges">
+                                <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
+                            </span>
+
+                            <span class="cmp-meta">
+                                <?php echo htmlspecialchars($row["reference_no"]);?>
+                                &middot;
+                                <?php echo htmlspecialchars($row["category_name"]);?>
+                                &middot;
+                                Sent <?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?>
+                            </span>
+
+                            <span class="cmp-controls">
+                                <a href="<?php echo BASE_URL;?>citizen/complaints.php?id=<?php echo htmlspecialchars($row["id"]);?>"
+                                   class="btn btn-small">See what happened</a>
+                            </span>
+
+                        </div>
+                    </div>
+                </div>
             <?php
                 }
             ?>
-        </section>
+        </div>
+    <?php
+        }
+    ?>
+
+    <?php
+        if(count($latest_announcements) > 0){
+    ?>
+        <div class="section-heading">
+            <h2>From the barangay</h2>
+        </div>
+
+        <div class="card">
+            <ul class="update-list">
+                <?php
+                    foreach($latest_announcements as $one){
+                ?>
+                    <li>
+                        <strong><?php echo htmlspecialchars($one["title"]);?></strong>
+                        <span class="muted">
+                            <?php echo htmlspecialchars(date("M j, Y", strtotime($one["publish_at"])));?>
+                        </span>
+                        <p>
+                            <a href="<?php echo BASE_URL;?>Announcement_view.php?id=<?php echo htmlspecialchars($one["id"]);?>">Read this</a>
+                        </p>
+                    </li>
+                <?php
+                    }
+                ?>
+            </ul>
+        </div>
     <?php
         }
     ?>

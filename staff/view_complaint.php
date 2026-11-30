@@ -60,6 +60,125 @@
         && $complaint["department_id"] !== null
         && (!in_array($complaint["status"], $closed_statuses) || $user["role"] === "lgu_admin");
 
+    // -----------------------------------------------------------------
+    // BEFORE AND AFTER PHOTOS OF THE WORK
+    //
+    // The Department Head the complaint is with, and the member of
+    // personnel it is assigned to, can show what the place looked like
+    // before the work and what it looks like after. The photos go to
+    // the same table and the same folder as the resident's, told apart
+    // by photo_stage, so evidence.php serves them under the rules it
+    // already has.
+    // -----------------------------------------------------------------
+    $settings = new SystemSettings($pdo);
+
+    $photo_types = [
+        "image/jpeg" => "jpg",
+        "image/png"  => "png",
+        "image/webp" => "webp",
+    ];
+
+    $max_mb = $settings->get("max_evidence_size_mb", "8");
+    $max_files = $settings->get("max_evidence_files", "5");
+    $max_size = $max_mb * 1024 * 1024;
+
+    $can_add_photos = $complaints->can_add_work_photo($user["role"], $user["id"], $user["department_id"],
+                                                      $complaint["department_id"], $complaint["assigned_personnel_id"],
+                                                      $complaint["status"]);
+
+    if(isset($_POST["add_work_photos"])){
+        $auth->check_csrf();
+
+        $photo_stage = trim($_POST["photo_stage"] ?? "");
+
+        $photos = [];
+
+        if(isset($_FILES["work_photos"]) && is_array($_FILES["work_photos"]["name"])){
+            foreach($_FILES["work_photos"]["name"] as $one_index => $one_name){
+                if($_FILES["work_photos"]["error"][$one_index] !== UPLOAD_ERR_NO_FILE){
+                    $photos[] = [
+                        "name"     => $_FILES["work_photos"]["name"][$one_index],
+                        "tmp_name" => $_FILES["work_photos"]["tmp_name"][$one_index],
+                        "error"    => $_FILES["work_photos"]["error"][$one_index],
+                        "size"     => $_FILES["work_photos"]["size"][$one_index],
+                    ];
+                }
+            }
+        }
+
+        $photo_error = "";
+
+        if(count($photos) > $max_files){
+            $photo_error = "Please choose " . $max_files . " photos or fewer.";
+        }
+
+        foreach($photos as $photo){
+            if($photo["error"] !== UPLOAD_ERR_OK){
+                $photo_error = "A photo could not be uploaded. It may be too large.";
+            }elseif($photo["size"] > $max_size){
+                $photo_error = "Each photo must be " . $max_mb . " MB or smaller.";
+            }else{
+                $info = getimagesize($photo["tmp_name"]);
+
+                if($info === false || !isset($photo_types[$info["mime"]])){
+                    $photo_error = "Photos must be JPG, PNG, or WEBP images.";
+                }
+            }
+        }
+
+        if(!$can_add_photos){
+            $message = "Only the department handling this complaint can add photos of the work.";
+        }elseif($photo_stage !== "Before" && $photo_stage !== "After"){
+            $message = "Please say whether the photos are from before or after the work.";
+        }elseif(count($photos) === 0){
+            $message = "Please choose at least one photo.";
+        }elseif($photo_error !== ""){
+            $message = $photo_error;
+        }else{
+            try{
+                $saved = 0;
+
+                foreach($photos as $photo){
+                    $info = getimagesize($photo["tmp_name"]);
+                    $mime_type = $info["mime"];
+                    $stored_name = bin2hex(random_bytes(16)) . "." . $photo_types[$mime_type];
+                    $original_name = mb_substr(basename($photo["name"]), 0, 255);
+
+                    if(move_uploaded_file($photo["tmp_name"], "../uploads/evidence/" . $stored_name)){
+                        $complaints->insert_work_photo($id, $user["id"], $photo_stage, $stored_name,
+                                                       $original_name, $mime_type, $photo["size"]);
+                        $saved = $saved + 1;
+                    }
+                }
+
+                $logs = new ActivityLogs($pdo);
+                $logs->insert_data($user["id"], "work_photo_added", "complaints", $id,
+                                   $saved . " " . strtolower($photo_stage) . " photo(s) added");
+
+                header("Location: view_complaint.php?id=" . $id . "&msg=photos_added");
+                exit();
+            }catch(PDOException $e){
+                error_log("Work photo error: " . $e->getMessage());
+                $message = "The photos could not be saved. Please try again.";
+            }
+        }
+    }
+
+    if(isset($_GET["msg"]) && $_GET["msg"] === "photos_added"){
+        $message = "The photos were added.";
+        $message_type = "success";
+    }
+
+    $before_photos = [];
+    $after_photos = [];
+
+    try{
+        $before_photos = $complaints->show_work_photos($id, "Before");
+        $after_photos = $complaints->show_work_photos($id, "After");
+    }catch(PDOException $e){
+        error_log("Work photo list error: " . $e->getMessage());
+    }
+
     if(isset($_POST["save_complaint"])){
         $auth->check_csrf();
 
@@ -278,9 +397,20 @@
             <?php
                 if($has_anything_to_do){
             ?>
-                <section class="card">
+                <section class="card update-card">
 
-                    <h2>Update this complaint</h2>
+                    <!-- The form is folded away by default so the thing
+                         being decided about - what the resident actually
+                         reported - is what the page shows first. The
+                         summary is the button that opens it. -->
+                    <details class="side-fold update-fold" id="update-fold">
+
+                        <summary>
+                            <h2>Update this complaint</h2>
+                            <span class="cmp-chevron" aria-hidden="true">
+                                <svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+                            </span>
+                        </summary>
 
                     <p class="muted">
                         <?php
@@ -476,6 +606,8 @@
                         </div>
 
                     </form>
+
+                    </details>
 
                 </section>
             <?php
@@ -684,6 +816,123 @@
                         }
                     ?>
                 </div>
+
+            </section>
+
+            <!-- ==================================================
+                 BEFORE AND AFTER THE WORK
+                 Two halves of one card, side by side, so the pair is
+                 read as a pair. Each half says what it is for in plain
+                 words, shows what is already there, and carries its own
+                 Add photos control.
+            =================================================== -->
+            <section class="card work-photos">
+
+                <h2>Before and after the work</h2>
+
+                <p class="muted">
+                    Show the resident what was done. The left side is how the place looked
+                    when the work started; the right side is how it looks now.
+                </p>
+
+                <div class="work-photo-pair">
+
+                    <?php
+                        // The same half, drawn twice. Only the words and
+                        // the list of photos differ.
+                        $work_stages = [
+                            "Before" => [
+                                "heading" => "Before",
+                                "hint"    => "How the place looked when the work started.",
+                                "photos"  => $before_photos,
+                                "empty"   => "No before photos yet.",
+                            ],
+                            "After" => [
+                                "heading" => "After",
+                                "hint"    => "How it looks now the work is done.",
+                                "photos"  => $after_photos,
+                                "empty"   => "No after photos yet.",
+                            ],
+                        ];
+
+                        foreach($work_stages as $stage_key => $stage){
+                    ?>
+                        <div class="work-photo-half">
+
+                            <h3><?php echo htmlspecialchars($stage["heading"]);?></h3>
+
+                            <p class="form-hint"><?php echo htmlspecialchars($stage["hint"]);?></p>
+
+                            <?php
+                                if(count($stage["photos"]) === 0){
+                            ?>
+                                <p class="muted work-photo-empty"><?php echo htmlspecialchars($stage["empty"]);?></p>
+                            <?php
+                                }else{
+                            ?>
+                                <div class="photo-list">
+                                    <?php
+                                        foreach($stage["photos"] as $one_photo){
+                                    ?>
+                                        <a href="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($one_photo["id"]);?>">
+                                            <img src="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($one_photo["id"]);?>"
+                                                 alt="<?php echo htmlspecialchars($stage["heading"]);?> photo of the work">
+                                        </a>
+                                    <?php
+                                        }
+                                    ?>
+                                </div>
+                            <?php
+                                }
+                            ?>
+
+                            <?php
+                                if($can_add_photos){
+                            ?>
+                                <form method="POST" enctype="multipart/form-data" class="work-photo-form">
+
+                                    <?php echo $auth->csrf_field();?>
+
+                                    <input type="hidden" name="photo_stage" value="<?php echo htmlspecialchars($stage_key);?>">
+
+                                    <label for="work_photos_<?php echo htmlspecialchars(strtolower($stage_key));?>">
+                                        Add <?php echo htmlspecialchars(strtolower($stage["heading"]));?> photos
+                                    </label>
+
+                                    <input type="file" class="file-input"
+                                           id="work_photos_<?php echo htmlspecialchars(strtolower($stage_key));?>"
+                                           name="work_photos[]" accept="image/jpeg,image/png,image/webp" multiple>
+
+                                    <span class="form-hint">
+                                        Up to <?php echo htmlspecialchars($max_files);?> photos,
+                                        <?php echo htmlspecialchars($max_mb);?> MB each. JPG, PNG or WEBP.
+                                    </span>
+
+                                    <button name="add_work_photos" class="btn btn-primary btn-block">
+                                        Save these <?php echo htmlspecialchars(strtolower($stage["heading"]));?> photos
+                                    </button>
+
+                                </form>
+                            <?php
+                                }
+                            ?>
+
+                        </div>
+                    <?php
+                        }
+                    ?>
+
+                </div>
+
+                <?php
+                    if(!$can_add_photos){
+                ?>
+                    <p class="muted">
+                        Only the department this complaint is with can add photos of the work.
+                    </p>
+                <?php
+                    }
+                ?>
 
             </section>
 

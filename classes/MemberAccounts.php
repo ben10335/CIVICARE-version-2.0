@@ -1,4 +1,3 @@
-
 <?php
 
 // Module 1: Citizen Account Management

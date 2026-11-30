@@ -185,4 +185,77 @@
             $prep->execute();
             return $prep->fetchAll();
         }
+            // =============================================================
+        // SIGN-IN RECORDS  (staff/login_monitoring.php)
+        //
+        // The Login Monitoring page reads the same activity_logs table
+        // through the sign-in actions Auth already writes. Nothing new
+        // is measured and no new column or table is needed.
+        // =============================================================
+
+        // The only actions the page may show. It is a fixed list written
+        // here, never a value taken from the address bar, so a mistyped
+        // ?show= can never widen what is read.
+        public function login_actions(){
+            return [
+                "login",
+                "login_failed",
+                "login_blocked",
+                "logout",
+                "session_timeout",
+                "forced_logout",
+            ];
+        }
+
+        // How many times each sign-in action happened, and when it last
+        // happened. Used for the cards and the filter buttons.
+        public function show_login_counts(){
+            $fetch = "SELECT action, COUNT(*) AS total, MAX(created_at) AS newest
+                    FROM activity_logs
+                    WHERE action IN
+                        ('login', 'login_failed', 'login_blocked', 'logout',
+                         'session_timeout', 'forced_logout')
+                    GROUP BY action
+                    ORDER BY action";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute();
+            return $prep->fetchAll();
+        }
+
+        // The newest 100 sign-in records. An empty action means all six
+        // kinds; an action that is not one of the six returns nothing
+        // rather than everything.
+        public function show_login_logs($action){
+            $allowed = $this->login_actions();
+
+            if($action === ""){
+                $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
+                        FROM activity_logs
+                        LEFT JOIN users ON users.id = activity_logs.user_id
+                        WHERE activity_logs.action IN
+                            ('login', 'login_failed', 'login_blocked', 'logout',
+                             'session_timeout', 'forced_logout')
+                        ORDER BY activity_logs.id DESC
+                        LIMIT 100";
+                $prep = $this->pdo->prepare($fetch);
+                $prep->execute();
+                return $prep->fetchAll();
+            }
+
+            if(!in_array($action, $allowed)){
+                return [];
+            }
+
+            $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
+                    FROM activity_logs
+                    LEFT JOIN users ON users.id = activity_logs.user_id
+                    WHERE activity_logs.action = :action
+                    ORDER BY activity_logs.id DESC
+                    LIMIT 100";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute([
+                ":action" => $action,
+            ]);
+            return $prep->fetchAll();
+        }
     }

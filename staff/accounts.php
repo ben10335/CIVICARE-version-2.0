@@ -245,6 +245,25 @@ $shown_staff = $accounts->listStaff(
     $search
 );
 
+// Suggestions for the search box.
+//
+// Every staff name and email, with no filter, so the list still offers
+// a person the current filter is hiding. The browser does the matching
+// itself through <datalist>; nothing is sent while the person types and
+// there is no script on the page.
+$search_suggestions = [];
+
+foreach ($accounts->listStaff() as $one_suggestion) {
+
+    $search_suggestions[] = $one_suggestion['first_name'] . ' ' . $one_suggestion['last_name'];
+
+    if ($one_suggestion['email'] !== '') {
+        $search_suggestions[] = $one_suggestion['email'];
+    }
+}
+
+$search_suggestions = array_values(array_unique($search_suggestions));
+
 // Set page title
 $page_title = 'Staff Accounts';
 
@@ -457,7 +476,19 @@ require '../includes/header.php';
                 value="<?= m1h($search) ?>"
                 maxlength="100"
                 placeholder="Name or email"
+                list="search_suggestions"
+                autocomplete="off"
             >
+
+            <datalist id="search_suggestions">
+
+                <?php foreach ($search_suggestions as $one_suggestion): ?>
+
+                    <option value="<?= m1h($one_suggestion) ?>"></option>
+
+                <?php endforeach; ?>
+
+            </datalist>
 
         </div>
 

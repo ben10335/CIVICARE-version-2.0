@@ -61,6 +61,12 @@
         exit();
     }
 
+    // Clear anything a stray space in an included file may have printed,
+    // or the photo bytes come out broken in the browser.
+    while(ob_get_level() > 0){
+        ob_end_clean();
+    }
+
     header("Content-Type: " . $rows[0]["mime_type"]);
     header("Content-Length: " . filesize($path));
     readfile($path);

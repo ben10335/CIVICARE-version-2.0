@@ -4,10 +4,13 @@
 
     $auth = new Auth($pdo);
 
-    // Only the System Administrator has this page. The other roles were
-    // not given one, because adding pages to their menus is outside
-    // this change.
-    $auth->require_role(["system_admin"]);
+    // Every signed-in member of staff has this page. It shows nobody's
+    // details but your own and changes nobody's password but your own,
+    // so there is nothing here for a role to be kept out of. It used to
+    // be the System Administrator's alone, only because no other role
+    // had a way to reach it; the person's own name in the side menu is
+    // that way now.
+    $auth->require_role(Auth::STAFF_ROLES);
 
     $users = new Users($pdo);
     $logs = new ActivityLogs($pdo);

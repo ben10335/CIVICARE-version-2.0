@@ -230,8 +230,14 @@
 
                 <strong>From:</strong>
                 <?php
+                    // ::1 and 127.0.0.1 are the computer talking to
+                    // itself, which is what XAMPP always shows while the
+                    // system is being tested on one machine. The number
+                    // means nothing to a clerk, so it is said in words.
                     if($row["ip_address"] === null){
                         echo "Not recorded";
+                    }elseif($row["ip_address"] === "::1" || $row["ip_address"] === "127.0.0.1"){
+                        echo "This computer";
                     }else{
                         echo htmlspecialchars($row["ip_address"]);
                     }

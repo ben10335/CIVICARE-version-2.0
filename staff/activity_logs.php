@@ -242,15 +242,17 @@
                     }
                 ?><br>
 
-                <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?><br>
+                <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
 
-                <strong>From:</strong>
                 <?php
-                    if($row["ip_address"] === null){
-                        echo "Not recorded";
-                    }else{
-                        echo htmlspecialchars($row["ip_address"]);
-                    }
+                    // The address the action came from is NOT shown here.
+                    // This page is the record of ordinary work - who
+                    // assigned what, who changed a setting - and an
+                    // address answers no question a person asks of it. It
+                    // is still written to activity_logs.ip_address, so the
+                    // audit trail is whole, and it is still shown on
+                    // staff/login_monitoring.php, where the whole point of
+                    // the page is where a sign-in came from.
                 ?>
 
                 <?php

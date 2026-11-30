@@ -492,34 +492,11 @@
         ?>
 
         <!-- Set apart from the buttons above it -->
-        <div class="section-heading">
-            <h2>My account</h2>
-        </div>
-
-        <section class="card">
-
-            <dl class="details">
-                <dt>Name</dt>
-                <dd><?php echo htmlspecialchars($row["first_name"] . " " . $row["last_name"]);?></dd>
-
-                <dt>Role</dt>
-                <dd><?php echo htmlspecialchars($auth->role_label($row["role"]));?></dd>
-
-                <dt>Email</dt>
-                <dd><?php echo htmlspecialchars($row["email"]);?></dd>
-
-                <dt>Last login</dt>
-                <dd><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["last_login_at"] ?? "now")));?></dd>
-            </dl>
-
-            <?php
-                if($is_system_admin){
-            ?>
-                <a class="btn" href="<?php echo BASE_URL;?>staff/my_account.php">Open My Account</a>
-            <?php
-                }
-            ?>
-        </section>
+        <?php
+            // Your own details used to be repeated at the foot of every
+            // dashboard. They live on one page now - My account - and
+            // your name in the side menu is the way to it.
+        ?>
     <?php
         }
     ?>

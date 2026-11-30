@@ -193,8 +193,82 @@
             ]);
         }
 
+        // =============================================================
+        // BEFORE AND AFTER PHOTOS OF THE WORK
+        //
+        // The same table and the same folder as the resident's photos,
+        // told apart by photo_stage. That way evidence.php serves them
+        // with the rules it already has, and no second upload path had
+        // to be written.
+        // =============================================================
+
+        public function insert_work_photo($complaint_id, $uploaded_by, $photo_stage, $stored_name, $original_name, $mime_type, $file_size){
+            $insert = "INSERT INTO complaint_evidence(complaint_id, uploaded_by, photo_stage, stored_name, original_name, mime_type, file_size)
+                    VALUES(:complaint_id, :uploaded_by, :photo_stage, :stored_name, :original_name, :mime_type, :file_size)";
+            $prep = $this->pdo->prepare($insert);
+            return $prep->execute([
+                ":complaint_id"  => $complaint_id,
+                ":uploaded_by"   => $uploaded_by,
+                ":photo_stage"   => $photo_stage,
+                ":stored_name"   => $stored_name,
+                ":original_name" => $original_name,
+                ":mime_type"     => $mime_type,
+                ":file_size"     => $file_size,
+            ]);
+        }
+
+        // The photos of one stage, oldest first, with the name of the
+        // person who added each one.
+        public function show_work_photos($complaint_id, $photo_stage){
+            $fetch = "SELECT complaint_evidence.*, users.first_name, users.last_name
+                    FROM complaint_evidence
+                    LEFT JOIN users ON users.id = complaint_evidence.uploaded_by
+                    WHERE complaint_evidence.complaint_id = :complaint_id
+                    AND complaint_evidence.photo_stage = :photo_stage
+                    ORDER BY complaint_evidence.id";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute([
+                ":complaint_id" => $complaint_id,
+                ":photo_stage"  => $photo_stage,
+            ]);
+            return $prep->fetchAll();
+        }
+
+        // Who may add one.
+        //
+        // The Department Head of the department the complaint is with,
+        // and the member of personnel it is assigned to. Nobody else:
+        // not the other departments, and not the two administrators,
+        // who do not do the work and should not be able to say what it
+        // looked like. A complaint that has been thrown out takes no
+        // more photos.
+        public function can_add_work_photo($role, $user_id, $user_department_id, $complaint_department_id, $complaint_personnel_id, $status){
+            if($status === "Rejected"){
+                return false;
+            }
+
+            if($complaint_department_id === null){
+                return false;
+            }
+
+            if($role === "dept_head" && (int) $user_department_id === (int) $complaint_department_id){
+                return true;
+            }
+
+            if($role === "personnel" && $complaint_personnel_id !== null && (int) $user_id === (int) $complaint_personnel_id){
+                return true;
+            }
+
+            return false;
+        }
+
+        // The photos the resident sent with the complaint. The before
+        // and after photos of the work are kept out of it, so every
+        // page that showed this list before shows exactly what it did.
         public function show_evidence($complaint_id){
-            $fetch = "SELECT * FROM complaint_evidence WHERE complaint_id = :complaint_id ORDER BY id";
+            $fetch = "SELECT * FROM complaint_evidence
+                    WHERE complaint_id = :complaint_id AND photo_stage = 'Report'
+                    ORDER BY id";
             $prep = $this->pdo->prepare($fetch);
             $prep->execute([
                 ":complaint_id" => $complaint_id,

@@ -236,16 +236,10 @@ summary:focus-visible {
     font-weight: 700;
 }
 
-.menu-row.active::before {
-    content: "";
-    position: absolute;
-    left: 0;
-    top: 0.444rem;
-    bottom: 0.444rem;
-    width: 0.278rem;
-    background: var(--yellow);
-    border-radius: 0.1667rem;
-}
+/* The page you are on used to be marked with a gold bar down the left
+   edge of the row. A bar on one side of a rounded box is decoration
+   standing in for structure, so the row is filled in instead; see the
+   side menu section of the design refresh at the end of this file. */
 
 .icon {
     width: 1.167rem;
@@ -3918,4 +3912,3845 @@ body {
     :root {
         --root: 3.9vw;
     }
+}
+
+/* =====================================================================
+   ======================  DESIGN REFRESH v3  ==========================
+
+   Written as one layer at the end of the file. Being last, it is the
+   one the browser follows wherever it repeats a rule from above, so no
+   class was renamed and no PHP page had to change.
+
+   The surface: a working tool. Residents and barangay staff come here
+   to finish a task, not to be impressed, so the design is judged on
+   whether the next step is obvious. Navy and off-white, one typeface,
+   a fixed size ladder, and one idea of its own - the status chip that
+   shows how far a complaint has travelled.
+   ===================================================================== */
+
+:root {
+    /* One typeface. A product screen does not need a display face, and
+       a serif in a column of figures is harder to read, not finer. */
+    --font-main: Inter, "Public Sans", "Segoe UI Variable Text", "Segoe UI",
+                 system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;
+    --font-head: var(--font-main);
+
+    /* Navy for the shell and for every action. Off-white for the page,
+       white for the surfaces a person reads and types into. */
+    --navy: #16304f;
+    --navy-ink: #0f2439;        /* pressed, and the darkest text */
+    --navy-soft: #e8edf4;       /* the wash behind a selected thing */
+    --navy-line: #c3d0e0;
+
+    --ink: #13202e;             /* headings */
+    --ink-2: #2b3a4a;           /* body */
+    --ink-3: #5b6b7c;           /* labels and helper text */
+
+    --page: #f6f7f9;            /* the page */
+    --surface: #ffffff;         /* a card, a table, a field */
+    --hair: #e3e7ec;            /* a hairline */
+    --hair-2: #c8d0d9;          /* a hairline that must be seen */
+
+    /* State colours. Each one is a job, never decoration. */
+    --ok: #1f5c3d;
+    --ok-wash: #e6f1ea;
+    --ok-line: #b6d4c3;
+    --warn: #7a5410;
+    --warn-wash: #fbf0d8;
+    --warn-line: #e3cd96;
+    --bad: #93281f;
+    --bad-wash: #fbe7e3;
+    --bad-line: #e8bcb3;
+    --info: #1a4a73;
+    --info-wash: #e7eff6;
+    --info-line: #b8cee1;
+
+    /* Spacing. Every gap on the page is one of these. */
+    --s1: 0.25rem;
+    --s2: 0.5rem;
+    --s3: 0.75rem;
+    --s4: 1rem;
+    --s5: 1.5rem;
+    --s6: 2rem;
+    --s7: 2.75rem;
+    --s8: 4rem;
+
+    --round: 0.375rem;
+    --round-lg: 0.625rem;
+    --rail: 15.5rem;            /* the width of the side menu */
+
+    /* Depth: an offset and a soft blur, never a flat halo. */
+    --shadow-1: 0 1px 2px rgba(19, 32, 46, 0.06);
+    --shadow-float: 0 8px 24px -6px rgba(19, 32, 46, 0.22),
+                    0 2px 6px rgba(19, 32, 46, 0.08);
+
+    /* A fixed size, not a share of the window. A product screen is read
+       at the same distance whatever the monitor, and the old `0.94vw`
+       made every page about 12.8px on a 1366px laptop. 18px because
+       many of the residents reading this are elderly; the Reading
+       comfort tab still multiplies it. */
+    --root: 18px;
+}
+
+/* The old names still feed hundreds of rules above this line, so they
+   are pointed at the new palette instead of being deleted. */
+:root {
+    --bg: var(--page);
+    --white: var(--surface);
+    --text: var(--ink-2);
+    --deep: var(--ink);
+    --muted: var(--ink-3);
+    --line: var(--hair);
+    --line-strong: var(--hair-2);
+    --green: var(--navy);
+    --deep-green: var(--navy-ink);
+    --yellow: var(--navy);
+    --danger: var(--bad);
+    --success: var(--ok);
+    --success-light: var(--ok-wash);
+    --error: var(--bad);
+    --error-light: var(--bad-wash);
+    --warning: var(--warn);
+    --warning-light: var(--warn-wash);
+    --info-light: var(--info-wash);
+}
+
+html {
+    font-size: var(--root);
+}
+
+body {
+    background: var(--page);
+    color: var(--ink-2);
+    font-family: var(--font-main);
+    font-size: 1rem;
+    line-height: 1.6;
+    letter-spacing: -0.002em;
+    -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 1. The parts the browser draws -------------------------
+   Selection, the caret, the scrollbar and the figures in a table all
+   ship with defaults that belong to no design. They are set here so
+   the page looks made rather than assembled. */
+
+::selection {
+    background: #cfe0f2;
+    color: var(--navy-ink);
+}
+
+input,
+textarea,
+select {
+    caret-color: var(--navy);
+}
+
+* {
+    scrollbar-width: thin;
+    scrollbar-color: var(--hair-2) transparent;
+}
+
+*::-webkit-scrollbar {
+    width: 0.625rem;
+    height: 0.625rem;
+}
+
+*::-webkit-scrollbar-thumb {
+    border: 0.1875rem solid transparent;
+    border-radius: 50rem;
+    background: var(--hair-2);
+    background-clip: content-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: var(--ink-3);
+    background-clip: content-box;
+}
+
+.side-nav *::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.28);
+    background-clip: content-box;
+}
+
+/* ---------- 2. Writing ---------------------------------------------
+   A fixed ladder with a small step between sizes. A working screen
+   carries many more kinds of text than a poster does, so a wide jump
+   between them reads as noise rather than as order. Larger text is
+   tracked tighter, small text a little looser. */
+
+h1, h2, h3 {
+    font-family: var(--font-main);
+    color: var(--ink);
+    text-wrap: balance;
+}
+
+h1 {
+    margin: 0 0 var(--s2);
+    font-size: 1.625rem;
+    font-weight: 650;
+    line-height: 1.22;
+    letter-spacing: -0.021em;
+}
+
+h2 {
+    margin: 0 0 var(--s2);
+    font-size: 1.1875rem;
+    font-weight: 650;
+    line-height: 1.3;
+    letter-spacing: -0.014em;
+}
+
+h3 {
+    margin: 0 0 var(--s2);
+    font-size: 1rem;
+    font-weight: 650;
+    line-height: 1.4;
+    letter-spacing: -0.008em;
+}
+
+p {
+    margin: 0 0 var(--s3);
+    max-width: 70ch;
+}
+
+.card p,
+.form-card p,
+.cmp-details p,
+.confirm-body p,
+td p {
+    max-width: none;
+}
+
+.muted {
+    color: var(--ink-3);
+}
+
+small,
+.form-hint,
+.cmp-meta,
+.stat-note,
+.site-footer {
+    font-size: 0.8125rem;
+    line-height: 1.5;
+    letter-spacing: 0.002em;
+}
+
+strong,
+b {
+    font-weight: 620;
+    color: var(--ink);
+}
+
+a {
+    color: var(--navy);
+    font-weight: 500;
+    text-decoration-thickness: 0.0625rem;
+    text-underline-offset: 0.1875rem;
+    text-decoration-color: var(--navy-line);
+    transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+a:hover {
+    color: var(--navy-ink);
+    text-decoration-color: currentColor;
+}
+
+/* The small line above a heading was a label with nothing to say, and
+   on this page it repeated the heading underneath it. Where it carries
+   a real fact - a reference number, which role you are signed in as -
+   it is moved below the heading and set as a quiet line of its own. */
+.page-intro,
+.welcome-block,
+.feed-top,
+.success-card {
+    display: flex;
+    flex-direction: column;
+}
+
+.page-intro .eyebrow,
+.welcome-block .eyebrow,
+.feed-top .eyebrow,
+.success-card .eyebrow {
+    order: 2;
+    margin: calc(var(--s1) * -1) 0 0;
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.page-intro h1,
+.welcome-block h1,
+.success-card h1 {
+    order: 1;
+}
+
+.page-intro p:not(.eyebrow),
+.welcome-block p:not(.eyebrow),
+.success-card p:not(.eyebrow) {
+    order: 3;
+    margin-top: var(--s3);
+}
+
+/* Focus. One ring everywhere, dark on the page and pale in the menu,
+   always two tones so it is visible on any ground. */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+label:focus-visible,
+details:focus-visible,
+[tabindex]:focus-visible {
+    outline: 0.125rem solid var(--navy);
+    outline-offset: 0.125rem;
+    border-radius: 0.25rem;
+}
+
+.side-nav a:focus-visible,
+.side-nav button:focus-visible,
+.side-nav summary:focus-visible,
+.side-nav label:focus-visible,
+.mobile-header label:focus-visible,
+.btn-primary:focus-visible {
+    outline-color: #ffffff;
+    outline-offset: 0.1875rem;
+}
+
+
+/* ---------- 3. The page ---------------------------------------------
+   A working column of a readable width, centred in whatever is left
+   beside the menu. Full-window text was the reason a line of a staff
+   note ran for 180 characters. */
+
+.main-content {
+    margin-left: var(--rail);
+    background: var(--page);
+    padding: var(--s6) clamp(var(--s4), 3vw, var(--s7)) var(--s8);
+}
+
+.main-content > .alert,
+.main-content > .back-link,
+.main-content > .page-intro,
+.main-content > .section-heading,
+.main-content > .card,
+.main-content > .form-card,
+.main-content > .table-wrap,
+.main-content > .button-row,
+.main-content > .filter-row,
+.main-content > .filter-buttons,
+.main-content > .welcome-block,
+.main-content > .profile-card,
+.main-content > .action-grid,
+.main-content > .stat-grid,
+.main-content > .cv-layout,
+.main-content > .cmp-list,
+.main-content > .res-list,
+.main-content > .cat-list,
+.main-content > .ann-rows,
+.main-content > .feed,
+.main-content > .success-card,
+.main-content > .site-footer,
+.main-content > h1,
+.main-content > h2,
+.main-content > p {
+    width: 100%;
+    max-width: 68rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.narrow-page,
+.form-card {
+    max-width: 36rem;
+}
+
+/* The top of a page: the heading, the quiet line that says where you
+   are, and the sentence that says what to do. Then a hairline, so the
+   work below it starts somewhere definite. */
+.page-intro,
+.welcome-block {
+    max-width: 46rem;
+    margin-bottom: var(--s6);
+    padding: 0 0 var(--s5);
+    border: 0;
+    border-bottom: 0.0625rem solid var(--hair);
+    border-radius: 0;
+    background: none;
+    color: var(--ink-2);
+    box-shadow: none;
+}
+
+.welcome-block::after {
+    content: none;
+}
+
+.welcome-block h1 {
+    color: var(--ink);
+}
+
+.page-intro p:last-child,
+.welcome-block p {
+    margin-bottom: 0;
+    color: var(--ink-2);
+    font-size: 1rem;
+}
+
+/* A new part of the page. More space above than below, so the heading
+   belongs to what follows it rather than floating between. */
+.section-heading {
+    margin: var(--s7) auto var(--s4);
+    padding: 0;
+    border: 0;
+}
+
+.section-heading h2 {
+    margin: 0;
+}
+
+.section-heading h2::before {
+    content: none;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s1);
+    min-height: 2.25rem;
+    margin-bottom: var(--s3);
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+}
+
+.back-link:hover {
+    color: var(--navy);
+    text-decoration: underline;
+}
+
+
+/* ---------- 4. Cards ------------------------------------------------ */
+
+.card,
+.form-card,
+.table-wrap,
+.res-list,
+.cat-list,
+.ann-rows,
+.cmp-list,
+.success-card,
+.complaint-card,
+.ann-card,
+.post {
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+}
+
+.card,
+.form-card {
+    padding: var(--s5);
+    margin-bottom: var(--s4);
+}
+
+.card > h2:first-child,
+.card > .card-top:first-child {
+    margin-bottom: var(--s4);
+}
+
+.card-actions {
+    margin-top: var(--s5);
+    padding-top: var(--s4);
+    border-top: 0.0625rem solid var(--hair);
+}
+
+.reference {
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+}
+
+
+/* ---------- 5. Figures ----------------------------------------------
+   Four identical boxes in a row is the template every admin screen
+   reaches for. These are one band divided by hairlines instead: the
+   figures line up on a baseline and read across as one sentence about
+   the month. */
+
+.stat-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    gap: 0;
+    margin-bottom: var(--s4);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    overflow: hidden;
+}
+
+.stat-card {
+    padding: var(--s4) var(--s5);
+    border: 0;
+    border-left: 0.0625rem solid var(--hair);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+}
+
+.stat-card:first-child {
+    border-left: 0;
+}
+
+.stat-label {
+    display: block;
+    margin: 0 0 var(--s2);
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.stat-value {
+    display: block;
+    margin: 0;
+    color: var(--ink);
+    font-size: 1.875rem;
+    font-weight: 620;
+    line-height: 1.1;
+    letter-spacing: -0.028em;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-note {
+    display: block;
+    margin: var(--s2) 0 0;
+    color: var(--ink-3);
+}
+
+
+/* ---------- 6. The things you can do --------------------------------
+   The same four identical tiles problem. They become a list of
+   actions: a drawn icon, the action, and what is waiting behind it.
+   Only the first one is filled in, because only one of them is what
+   most people came to do. */
+
+.action-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    margin-bottom: var(--s4);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-1);
+    overflow: hidden;
+}
+
+.action-card {
+    display: grid;
+    grid-template-columns: 2rem 1fr auto;
+    align-items: center;
+    gap: var(--s4);
+    min-height: 0;
+    padding: var(--s4) var(--s5);
+    border: 0;
+    border-top: 0.0625rem solid var(--hair);
+    border-radius: 0;
+    background: var(--surface);
+    box-shadow: none;
+    color: var(--ink);
+    text-decoration: none;
+    transition: background 120ms ease;
+}
+
+.action-card:first-child {
+    border-top: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .action-card:hover {
+        background: #fafbfc;
+        transform: none;
+        box-shadow: none;
+    }
+}
+
+.action-icon {
+    width: 2rem;
+    height: 2rem;
+    border-radius: var(--round);
+    background: var(--navy-soft);
+    color: var(--navy);
+}
+
+.action-icon .icon {
+    width: 1.0625rem;
+    height: 1.0625rem;
+}
+
+.action-title {
+    margin: 0;
+    font-family: var(--font-main);
+    font-size: 1rem;
+    font-weight: 600;
+    letter-spacing: -0.008em;
+}
+
+.action-open {
+    margin: 0;
+    color: var(--ink-3);
+    font-size: 0.875rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.action-card.primary-action {
+    background: var(--navy);
+    border-top-color: var(--navy);
+}
+
+.action-card.primary-action .action-title,
+.action-card.primary-action .action-open {
+    color: #ffffff;
+}
+
+.action-card.primary-action .action-open {
+    color: #c3d4e8;
+}
+
+.action-card.primary-action .action-icon {
+    background: rgba(255, 255, 255, 0.15);
+    color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .action-card.primary-action:hover {
+        background: var(--navy-ink);
+    }
+}
+
+
+/* ---------- 7. Buttons ----------------------------------------------
+   Navy for the one action that moves the task forward, a plain white
+   button with a hairline for everything else. Every state a person can
+   put a button into is drawn: hover, press, focus, disabled. */
+
+.btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--s2);
+    min-height: 2.75rem;
+    padding: 0.5rem 1rem;
+    border: 0.0625rem solid var(--hair-2);
+    border-radius: var(--round);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-main);
+    font-size: 0.9375rem;
+    font-weight: 560;
+    letter-spacing: -0.004em;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--shadow-1);
+    transition: background 120ms ease, border-color 120ms ease, color 120ms ease,
+                box-shadow 120ms ease, transform 90ms ease-out;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn:hover {
+        background: #f7f9fb;
+        border-color: var(--hair-2);
+    }
+}
+
+.btn:active {
+    transform: scale(0.985);
+    box-shadow: none;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"] {
+    background: var(--page);
+    border-color: var(--hair);
+    color: #9aa7b4;
+    box-shadow: none;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.btn-primary {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #ffffff;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-primary:hover {
+        background: var(--navy-ink);
+        border-color: var(--navy-ink);
+        color: #ffffff;
+    }
+}
+
+.btn-primary:disabled {
+    background: #9aa7b4;
+    border-color: #9aa7b4;
+    color: #ffffff;
+}
+
+.btn-light {
+    background: var(--surface);
+    border-color: var(--hair-2);
+    color: var(--ink);
+}
+
+.btn-danger {
+    background: var(--surface);
+    border-color: var(--hair-2);
+    color: var(--bad);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .btn-danger:hover {
+        background: var(--bad-wash);
+        border-color: var(--bad-line);
+    }
+}
+
+.btn-small {
+    min-height: 2.25rem;
+    padding: 0.3125rem 0.75rem;
+    font-size: 0.875rem;
+}
+
+.button-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+
+/* The row of filters over a list. They choose what you are looking at,
+   so they are one even band of pills and the chosen one is filled.
+   They are a size up from the smallest button in the system: these are
+   read before anything else on the page and pressed often, and the
+   chosen one has to be seen from across a desk. */
+.filter-row,
+.filter-buttons {
+    gap: var(--s2);
+    margin-bottom: var(--s4);
+}
+
+.filter-row .btn,
+.filter-buttons .btn {
+    min-height: 2.625rem;
+    padding: 0.5rem 1.125rem;
+    border-radius: 50rem;
+    background: var(--surface);
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    font-weight: 560;
+    white-space: nowrap;
+    box-shadow: none;
+}
+
+.filter-row .btn-primary,
+.filter-buttons .btn-primary {
+    background: var(--navy);
+    border-color: var(--navy);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+
+/* ---------- 8. Forms ------------------------------------------------ */
+
+.form-group {
+    margin-bottom: var(--s5);
+}
+
+label {
+    display: block;
+    margin-bottom: var(--s2);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 560;
+    letter-spacing: -0.004em;
+}
+
+input,
+select,
+textarea {
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0.5rem 0.75rem;
+    border: 0.0625rem solid var(--hair-2);
+    border-radius: var(--round);
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-main);
+    font-size: 1rem;
+    transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #8794a2;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+    border-color: #aab6c3;
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+    border-color: var(--navy);
+    box-shadow: 0 0 0 0.1875rem rgba(22, 48, 79, 0.14);
+    outline: none;
+}
+
+input:disabled,
+select:disabled,
+textarea:disabled {
+    background: var(--page);
+    border-color: var(--hair);
+    color: #8794a2;
+    cursor: not-allowed;
+}
+
+input[aria-invalid="true"],
+select[aria-invalid="true"],
+textarea[aria-invalid="true"] {
+    border-color: var(--bad);
+}
+
+select {
+    appearance: none;
+    padding-right: 2.25rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235b6b7c' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.6875rem center;
+    background-size: 1.125rem 1.125rem;
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+    width: 1.25rem;
+    min-height: 1.25rem;
+    padding: 0;
+    accent-color: var(--navy);
+}
+
+textarea {
+    min-height: 6.5rem;
+    line-height: 1.6;
+}
+
+.form-hint {
+    display: block;
+    margin-top: var(--s2);
+    color: var(--ink-3);
+}
+
+.optional {
+    color: var(--ink-3);
+    font-weight: 500;
+}
+
+.file-input,
+.drop-zone {
+    border: 0.0625rem dashed var(--hair-2);
+    border-radius: var(--round);
+    background: var(--page);
+}
+
+
+/* ---------- 9. Where a complaint stands -----------------------------
+   The one idea this design has of its own.
+
+   A complaint travels Pending, Under Investigation, Action Taken,
+   Resolved. The chip does not only name the stage, it draws it: a four
+   part track filled up to where the complaint has reached. A resident
+   can see at a glance that their report has moved on, and a clerk can
+   read a list of thirty without reading a single word.
+
+   A refused complaint shows the track unfilled - the journey stopped.
+   Labels that are not stages (Overdue, Active, Good) keep a plain dot,
+   so the track never claims something it does not mean. */
+
+.status {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--s2);
+    min-height: 1.75rem;
+    padding: 0.1875rem 0.625rem;
+    border: 0.0625rem solid var(--ok-line);
+    border-radius: 50rem;
+    background: var(--ok-wash);
+    color: var(--ok);
+    font-size: 0.8125rem;
+    font-weight: 580;
+    letter-spacing: -0.002em;
+    white-space: nowrap;
+}
+
+/* The dot: for a label that is not a stage of the journey. */
+.status::before {
+    content: "";
+    width: 0.375rem;
+    height: 0.375rem;
+    flex: none;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* The track: for the five stages. */
+.status.pending::before,
+.status.under-investigation::before,
+.status.action-taken::before,
+.status.resolved::before,
+.status.rejected::before {
+    width: 1.625rem;
+    height: 0.25rem;
+    border-radius: 50rem;
+    background-color: var(--track-empty, var(--ok-line));
+    background-image: linear-gradient(var(--track-fill, currentColor), var(--track-fill, currentColor));
+    background-repeat: no-repeat;
+    background-size: var(--track, 0%) 100%;
+}
+
+.status.pending            { --track: 25%; }
+.status.under-investigation{ --track: 50%; }
+.status.action-taken       { --track: 75%; }
+.status.resolved           { --track: 100%; }
+.status.rejected           { --track: 0%; }
+
+/* Waiting on someone: amber. The old sheet painted a complaint that
+   was simply still in the queue the same red as one that had been
+   thrown out, which worried residents for no reason. */
+.status.pending,
+.status.under-investigation,
+.status.action-taken,
+.status.waiting,
+.status.late {
+    border-color: var(--warn-line);
+    background: var(--warn-wash);
+    color: var(--warn);
+    --track-empty: var(--warn-line);
+}
+
+.status.resolved,
+.status.active,
+.status.done {
+    border-color: var(--ok-line);
+    background: var(--ok-wash);
+    color: var(--ok);
+    --track-empty: var(--ok-line);
+}
+
+.status.rejected,
+.status.inactive,
+.status.overdue {
+    border-color: var(--bad-line);
+    background: var(--bad-wash);
+    color: var(--bad);
+    --track-empty: var(--bad-line);
+}
+
+
+/* ---------- 10. Messages --------------------------------------------
+   A full border and a tint, with a drawn icon in front. The old box
+   had a thick bar down its left edge; a bar on one side of a rounded
+   box is decoration pretending to be structure. */
+
+.alert {
+    display: grid;
+    grid-template-columns: 1.25rem 1fr;
+    gap: var(--s3);
+    align-items: start;
+    padding: var(--s3) var(--s4);
+    margin-bottom: var(--s5);
+    border: 0.0625rem solid;
+    border-left-width: 0.0625rem;
+    border-radius: var(--round);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.55;
+    box-shadow: none;
+}
+
+.alert::before {
+    content: "";
+    width: 1.25rem;
+    height: 1.25rem;
+    margin-top: 0.0625rem;
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 1.25rem 1.25rem;
+}
+
+.alert-success {
+    border-color: var(--ok-line);
+    background: var(--ok-wash);
+    color: #1b4f35;
+}
+
+.alert-success::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231f5c3d' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpolyline points='8 12.5 11 15.5 16 9.5'/%3E%3C/svg%3E");
+}
+
+.alert-error {
+    border-color: var(--bad-line);
+    background: var(--bad-wash);
+    color: #8a2419;
+}
+
+.alert-error::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2393281f' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5'/%3E%3Cpath d='M12 16.3v.2'/%3E%3C/svg%3E");
+}
+
+.alert-info {
+    border-color: var(--info-line);
+    background: var(--info-wash);
+    color: #17415f;
+}
+
+.alert-info::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231a4a73' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 11v5.5'/%3E%3Cpath d='M12 7.7v.2'/%3E%3C/svg%3E");
+}
+
+.alert-warning {
+    border-color: var(--warn-line);
+    background: var(--warn-wash);
+    color: #6c4a0e;
+}
+
+.alert-warning::before {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237a5410' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 4.5 21 19.5H3z'/%3E%3Cpath d='M12 10v4'/%3E%3Cpath d='M12 17v.2'/%3E%3C/svg%3E");
+}
+
+
+/* ---------- 11. Tables ----------------------------------------------
+   The solid navy header bar is gone. Headings are small and quiet over
+   one rule, figures are tabular so the columns line up, and the row
+   under the pointer lifts instead of every other row being striped. */
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.9375rem;
+}
+
+th {
+    padding: var(--s3) var(--s4);
+    background: var(--surface);
+    border-bottom: 0.0625rem solid var(--hair-2);
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 580;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+td {
+    padding: var(--s3) var(--s4);
+    border-bottom: 0.0625rem solid var(--hair);
+    color: var(--ink-2);
+    vertical-align: middle;
+}
+
+td:first-child {
+    color: var(--ink);
+    font-weight: 540;
+}
+
+th:not(:first-child),
+td:not(:first-child) {
+    font-variant-numeric: tabular-nums;
+}
+
+tbody tr:nth-child(even) td {
+    background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    tbody tr:hover td {
+        background: #f8fafb;
+    }
+}
+
+tr:last-child td {
+    border-bottom: 0;
+}
+
+.details dt {
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.details dd {
+    margin: var(--s1) 0 var(--s3);
+    color: var(--ink);
+    font-weight: 540;
+}
+
+/* The bar charts on the report pages. */
+.bar {
+    height: 0.5rem;
+    border-radius: 50rem;
+    background: var(--hair);
+    overflow: hidden;
+}
+
+.bar span {
+    background: var(--navy);
+}
+
+.bar.low span {
+    background: var(--warn);
+}
+
+
+/* ---------- 12. The list of complaints -------------------------------
+   One row a complaint, in columns that line up down the page: what it
+   is about, where it stands, and the one thing you can do about it.
+   The row opens on itself for the rest. */
+
+.cmp-list {
+    overflow: hidden;
+}
+
+.cmp-row {
+    border-top: 0.0625rem solid var(--hair);
+    background: var(--surface);
+}
+
+.cmp-row:first-child {
+    border-top: 0;
+}
+
+.cmp-fold {
+    border: 0;
+}
+
+.cmp-summary {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas:
+        "title badges controls"
+        "meta  badges controls";
+    align-items: center;
+    column-gap: var(--s4);
+    row-gap: var(--s1);
+    padding: var(--s4) var(--s5);
+    list-style: none;
+    cursor: pointer;
+    transition: background 120ms ease;
+}
+
+.cmp-summary::-webkit-details-marker {
+    display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cmp-summary:hover {
+        background: #f8fafb;
+    }
+}
+
+.cmp-title {
+    grid-area: title;
+    min-width: 0;
+    color: var(--ink);
+    font-size: 1rem;
+    font-weight: 580;
+    letter-spacing: -0.008em;
+    line-height: 1.35;
+}
+
+.cmp-meta {
+    grid-area: meta;
+    min-width: 0;
+    color: var(--ink-3);
+    font-variant-numeric: tabular-nums;
+}
+
+.cmp-badges {
+    grid-area: badges;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--s2);
+}
+
+.cmp-controls {
+    grid-area: controls;
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+}
+
+/* The arrow is a disclosure, not a control: it loses its box. */
+.cmp-chevron {
+    display: grid;
+    place-items: center;
+    width: 1.5rem;
+    height: 1.5rem;
+    flex: none;
+    border: 0;
+    border-radius: var(--round);
+    background: none;
+    color: var(--ink-3);
+    transition: transform 160ms ease, color 120ms ease;
+}
+
+.cmp-chevron .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+}
+
+.cmp-fold[open] .cmp-chevron {
+    transform: rotate(180deg);
+    color: var(--ink);
+}
+
+.cmp-details {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+    gap: var(--s4);
+    padding: 0 var(--s5) var(--s5);
+    border-top: 0;
+}
+
+.cmp-field small {
+    display: block;
+    margin-bottom: var(--s1);
+    color: var(--ink-3);
+}
+
+.cmp-field b {
+    color: var(--ink);
+    font-weight: 560;
+}
+
+/* The two column complaint page: the work on the left, the record on
+   the right, and one column on a narrow screen. */
+.cv-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
+    align-items: start;
+    gap: var(--s4);
+}
+
+.update-list li {
+    padding: var(--s4) 0;
+    border-top: 0.0625rem solid var(--hair);
+}
+
+.update-list li:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+.update-list strong {
+    color: var(--ink);
+}
+
+.update-list .muted {
+    margin-left: var(--s2);
+}
+
+.update-list p {
+    margin: var(--s2) 0 0;
+    color: var(--ink-2);
+}
+
+.photo-list img {
+    width: 7.5rem;
+    height: 7.5rem;
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round);
+}
+
+
+/* ---------- 13. The side menu ---------------------------------------
+   Flat navy, a little darker than anything on the page, so the shell
+   and the work are never confused. The page you are on is a filled row
+   with brighter writing - the old gold bar down its left edge is gone,
+   because a bar on one side of a rounded box is decoration standing in
+   for structure. */
+
+.side-nav {
+    width: var(--rail);
+    background: var(--navy);
+    border-right: 0;
+    box-shadow: none;
+}
+
+.side-nav a {
+    color: #b9c7d8;
+    text-decoration: none;
+}
+
+.brand-row {
+    padding: var(--s5) var(--s4) var(--s4);
+    border-bottom: 0.0625rem solid rgba(255, 255, 255, 0.1);
+}
+
+.brand img {
+    width: 2.25rem;
+    height: 2.25rem;
+    border: 0;
+    border-radius: var(--round);
+}
+
+.brand-name {
+    color: #ffffff;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    line-height: 1.25;
+}
+
+.brand-lgu {
+    margin-top: 0.0625rem;
+    color: #8da0b8;
+    font-size: 0.75rem;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.menu-links {
+    padding: var(--s3) var(--s2);
+}
+
+.menu-row {
+    min-height: 2.5rem;
+    padding: var(--s2) var(--s3);
+    border-radius: var(--round);
+    color: #b9c7d8;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    letter-spacing: -0.004em;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .menu-row:hover {
+        background: rgba(255, 255, 255, 0.08);
+        color: #ffffff;
+    }
+}
+
+.menu-row:active {
+    background: rgba(255, 255, 255, 0.14);
+}
+
+.side-nav a.menu-row.active {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-weight: 600;
+}
+
+.menu-row.active::before {
+    content: none;
+}
+
+.menu-row .icon {
+    width: 1.0625rem;
+    height: 1.0625rem;
+    stroke-width: 1.7;
+}
+
+.menu-group summary::after {
+    font-size: 1rem;
+    opacity: 0.55;
+}
+
+.menu-group[open] summary {
+    color: #ffffff;
+}
+
+.submenu {
+    margin: 0.125rem 0 var(--s2) 1.75rem;
+    padding-left: var(--s2);
+    border-left: 0.0625rem solid rgba(255, 255, 255, 0.14);
+}
+
+.submenu .menu-row {
+    min-height: 2.25rem;
+    font-size: 0.875rem;
+}
+
+.menu-bottom {
+    padding: var(--s3);
+    border-top: 0.0625rem solid rgba(255, 255, 255, 0.1);
+}
+
+.nav-user {
+    padding: var(--s2);
+    border-radius: var(--round);
+    background: none;
+}
+
+.nav-avatar {
+    width: 1.875rem;
+    height: 1.875rem;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    font-family: var(--font-main);
+    font-size: 0.75rem;
+    font-weight: 620;
+}
+
+.nav-user-name {
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 560;
+}
+
+.nav-user-text small {
+    color: #8da0b8;
+    font-size: 0.75rem;
+}
+
+.nav-logout {
+    border-radius: var(--round);
+    color: #b9c7d8;
+    transition: background 120ms ease, color 120ms ease;
+}
+
+.nav-logout:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
+}
+
+/* The menu a visitor sees before signing in. */
+.top-nav {
+    background: var(--surface);
+    border-bottom: 0.0625rem solid var(--hair);
+    box-shadow: none;
+}
+
+.top-brand .brand-name,
+.top-brand .brand-lgu {
+    color: var(--ink);
+}
+
+.top-brand .brand-lgu {
+    color: var(--ink-3);
+}
+
+.top-link {
+    border-radius: var(--round);
+    color: var(--ink-2);
+    font-size: 0.9375rem;
+    font-weight: 520;
+    text-decoration: none;
+}
+
+.top-link.active {
+    background: var(--navy-soft);
+    color: var(--navy-ink);
+    font-weight: 600;
+}
+
+
+/* ---------- 14. Floating things -------------------------------------
+   The reading comfort tab, the back to top button and the dialogs are
+   the only things that sit above the page, so they are the only things
+   that carry a shadow. */
+
+.a11y-tab,
+.to-top {
+    border: 0.0625rem solid var(--hair-2);
+    border-radius: 50rem;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-main);
+    font-size: 0.875rem;
+    font-weight: 560;
+    box-shadow: var(--shadow-float);
+    transition: background 120ms ease, transform 90ms ease-out;
+}
+
+.a11y-tab:hover,
+.to-top:hover {
+    background: #f7f9fb;
+}
+
+.a11y-tab:active,
+.to-top:active {
+    transform: scale(0.97);
+}
+
+.a11y-panel,
+.confirm-dialog,
+.res-dialog {
+    border: 0.0625rem solid var(--hair-2);
+    border-radius: var(--round-lg);
+    background: var(--surface);
+    box-shadow: var(--shadow-float);
+}
+
+.confirm-dialog::backdrop,
+.res-dialog::backdrop {
+    background: rgba(19, 32, 46, 0.45);
+}
+
+.a11y-choice {
+    border: 0.0625rem solid var(--hair-2);
+    border-radius: var(--round);
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 540;
+    transition: border-color 120ms ease, background 120ms ease, transform 90ms ease-out;
+}
+
+.a11y-choice:active {
+    transform: scale(0.98);
+}
+
+.a11y-choice.chosen {
+    border-color: var(--navy);
+    background: var(--navy-soft);
+    color: var(--navy-ink);
+    font-weight: 600;
+}
+
+.a11y-label {
+    color: var(--ink-3);
+    font-size: 0.8125rem;
+    font-weight: 540;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+.pw-toggle {
+    border-radius: var(--round);
+    color: var(--ink-3);
+}
+
+.pw-toggle:hover {
+    color: var(--navy);
+}
+
+
+/* ---------- 15. Footer ---------------------------------------------- */
+
+.site-footer {
+    margin-top: var(--s8);
+    padding-top: var(--s4);
+    border-top: 0.0625rem solid var(--hair);
+    color: var(--ink-3);
+}
+
+.site-footer img {
+    width: 1.625rem;
+    height: 1.625rem;
+    background: none;
+}
+
+.site-footer strong {
+    color: var(--ink-2);
+    font-weight: 560;
+}
+
+
+/* ---------- 16. Narrow screens --------------------------------------
+   THE BUG THIS LAYER EXISTS FOR.
+
+   Every breakpoint in this file was written as
+       @media (pointer: coarse) and (max-width: 899px)
+   so the whole responsive layout only came out on a touch device. On a
+   laptop with a mouse the side menu stayed 15rem wide and the type
+   stayed at its desktop size however narrow the window became, which
+   is also what happens when a resident zooms the page in - exactly the
+   person this system is for. The rules below repeat the same layout
+   on width alone. Touch is kept only for what is really about touch:
+   the size of a target under a finger. */
+
+@media (max-width: 1100px) {
+    .action-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .cv-layout {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (max-width: 899px) {
+
+    .mobile-header {
+        position: sticky;
+        top: 0;
+        z-index: 30;
+        display: flex;
+        align-items: center;
+        gap: var(--s3);
+        height: auto;
+        min-height: 3.75rem;
+        padding: var(--s2) var(--s4);
+        background: var(--navy);
+        color: #ffffff;
+        box-shadow: none;
+        border-bottom: 0.0625rem solid rgba(255, 255, 255, 0.12);
+    }
+
+    .mobile-header img {
+        width: 2rem;
+        height: 2rem;
+        flex: none;
+        border: 0;
+        border-radius: var(--round);
+        object-fit: contain;
+        background: #ffffff;
+    }
+
+    .mobile-header .brand-name {
+        display: block;
+        font-size: 0.875rem;
+    }
+
+    .mobile-header .brand-lgu {
+        display: block;
+        margin-top: 0;
+        font-size: 0.6875rem;
+    }
+
+    .menu-button {
+        display: inline-flex;
+        align-items: center;
+        min-height: 2.5rem;
+        margin: 0 0 0 auto;
+        padding: var(--s2) var(--s4);
+        border: 0.0625rem solid rgba(255, 255, 255, 0.4);
+        border-radius: var(--round);
+        background: none;
+        color: #ffffff;
+        font-size: 0.9375rem;
+        font-weight: 560;
+        cursor: pointer;
+        transition: background 120ms ease, transform 90ms ease-out;
+    }
+
+    .menu-button:active {
+        transform: scale(0.97);
+        background: rgba(255, 255, 255, 0.14);
+    }
+
+    .side-nav {
+        width: min(20rem, 86vw);
+        transform: translateX(-102%);
+        transition: transform 220ms cubic-bezier(0.32, 0.72, 0, 1);
+    }
+
+    /* The hidden checkbox is ticked when Menu is pressed. */
+    .nav-toggle:checked ~ .side-nav {
+        transform: translateX(0);
+        box-shadow: var(--shadow-float);
+    }
+
+    .nav-toggle:checked ~ .menu-overlay {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 39;
+        margin: 0;
+        background: rgba(10, 22, 36, 0.55);
+    }
+
+    .close-menu {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 2.75rem;
+        margin: var(--s3) var(--s3) 0;
+        border: 0.0625rem solid rgba(255, 255, 255, 0.4);
+        border-radius: var(--round);
+        color: #ffffff;
+        font-size: 0.9375rem;
+        font-weight: 560;
+        cursor: pointer;
+    }
+
+    .collapse-btn {
+        display: none;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: var(--s5) var(--s4) var(--s7);
+    }
+
+    .page-intro,
+    .welcome-block {
+        margin-bottom: var(--s5);
+        padding-bottom: var(--s4);
+    }
+
+    .section-heading {
+        margin-top: var(--s6);
+    }
+
+    .stat-grid {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .stat-card:nth-child(odd) {
+        border-left: 0;
+    }
+
+    .stat-card:nth-child(n + 3) {
+        border-top: 0.0625rem solid var(--hair);
+    }
+}
+
+@media (max-width: 640px) {
+
+    h1 {
+        font-size: 1.5rem;
+    }
+
+    .main-content {
+        padding: var(--s4) var(--s3) var(--s7);
+    }
+
+    /* A complaint row stacks: what it is, where it stands, then the
+       one thing to do about it, full width under the thumb. */
+    .cmp-summary {
+        grid-template-columns: 1fr;
+        grid-template-areas:
+            "title"
+            "meta"
+            "badges"
+            "controls";
+        row-gap: var(--s3);
+        padding: var(--s4);
+    }
+
+    .cmp-badges,
+    .cmp-controls {
+        justify-content: flex-start;
+    }
+
+    .cmp-controls {
+        flex-direction: row-reverse;
+        justify-content: space-between;
+        width: 100%;
+    }
+
+    .cmp-controls .btn {
+        flex: 1;
+    }
+
+    .cmp-details {
+        grid-template-columns: 1fr 1fr;
+        padding: 0 var(--s4) var(--s4);
+    }
+
+    .stat-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stat-card {
+        border-left: 0;
+        border-top: 0.0625rem solid var(--hair);
+    }
+
+    .stat-card:first-child {
+        border-top: 0;
+    }
+
+    .button-row .btn,
+    .card-actions .btn {
+        width: 100%;
+    }
+
+    /* The filter pills scroll sideways instead of wrapping into four
+       uneven rows that push the list off the screen. */
+    .filter-row,
+    .filter-buttons {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        margin-left: calc(var(--s3) * -1);
+        margin-right: calc(var(--s3) * -1);
+        padding: 0 var(--s3) var(--s2);
+        scrollbar-width: none;
+    }
+
+    .filter-row::-webkit-scrollbar,
+    .filter-buttons::-webkit-scrollbar {
+        display: none;
+    }
+
+    .filter-row .btn,
+    .filter-buttons .btn {
+        width: auto;
+        flex: none;
+    }
+
+    .photo-list img {
+        width: 6rem;
+        height: 6rem;
+    }
+
+    .site-footer {
+        margin-top: var(--s6);
+    }
+}
+
+/* Only what is really about touch: a bigger target under a finger. */
+@media (pointer: coarse) {
+    .btn,
+    input,
+    select,
+    textarea {
+        min-height: 3rem;
+    }
+
+    .btn-small,
+    .filter-row .btn,
+    .filter-buttons .btn {
+        min-height: 2.625rem;
+    }
+
+    .menu-row {
+        min-height: 2.875rem;
+    }
+}
+
+
+/* ---------- 17. Stronger colours ------------------------------------
+   What the Reading comfort tab turns on. The softening comes back out:
+   hard borders, flat surfaces, darker text. */
+
+html[data-contrast="high"] {
+    --page: #ffffff;
+    --ink-2: #0d1a26;
+    --hair: #7d8d9c;
+    --hair-2: #41505f;
+}
+
+html[data-contrast="high"] {
+    --ink-3: #243a4c;
+}
+
+html[data-contrast="high"] .card,
+html[data-contrast="high"] .form-card,
+html[data-contrast="high"] .table-wrap,
+html[data-contrast="high"] .stat-grid,
+html[data-contrast="high"] .action-grid,
+html[data-contrast="high"] .cmp-list,
+html[data-contrast="high"] .res-list,
+html[data-contrast="high"] .cat-list,
+html[data-contrast="high"] .ann-rows,
+html[data-contrast="high"] .alert,
+html[data-contrast="high"] .btn,
+html[data-contrast="high"] input,
+html[data-contrast="high"] select,
+html[data-contrast="high"] textarea {
+    border-width: 0.125rem;
+    border-color: #26384a;
+    box-shadow: none;
+}
+
+html[data-contrast="high"] .status {
+    border-width: 0.125rem;
+}
+
+html[data-contrast="high"] .a11y-tab,
+html[data-contrast="high"] .to-top,
+html[data-contrast="high"] .a11y-panel,
+html[data-contrast="high"] .confirm-dialog {
+    border-width: 0.125rem;
+    border-color: #26384a;
+    box-shadow: none;
+}
+
+
+/* ---------- 18. Less movement ---------------------------------------
+   Nothing on these pages moves more than a hair, but where a device
+   asks for less movement the colours still change and nothing moves. */
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms;
+        transition-duration: 0.01ms;
+        scroll-behavior: auto;
+    }
+
+    .side-nav,
+    .main-content {
+        transition: none;
+    }
+
+    .btn:active,
+    .action-card:active,
+    .a11y-choice:active,
+    .menu-button:active,
+    .a11y-tab:active,
+    .to-top:active {
+        transform: none;
+    }
+
+    .cmp-fold[open] .cmp-chevron {
+        transition: none;
+    }
+}
+
+
+/* ---------- 19. Printing a complaint or a report -------------------- */
+
+@media print {
+    body {
+        background: #ffffff;
+        color: #000000;
+    }
+
+    .main-content {
+        margin-left: 0;
+        padding: 0;
+        max-width: none;
+    }
+
+    .card,
+    .form-card,
+    .table-wrap,
+    .stat-grid,
+    .action-grid,
+    .cmp-list {
+        border-color: #999999;
+        background: #ffffff;
+        box-shadow: none;
+    }
+
+    .a11y-tab,
+    .a11y-panel,
+    .to-top,
+    .filter-row,
+    .button-row {
+        display: none;
+    }
+
+    .cmp-details {
+        display: grid;
+    }
+}
+
+
+/* ---------- 20. Corrections after looking at the rendered pages -----
+   Each of these overrides a rule from the older part of the file that
+   was still winning. They are gathered here rather than hidden among
+   the sections above, so the next person can see what was undone. */
+
+/* The list was striped green on every other row and tinted green on
+   hover. A stripe is for a wide table of figures, not for a list of
+   five rows that already have hairlines between them. */
+.cmp-row:nth-child(even),
+.res-row:nth-of-type(even),
+.cat-row:nth-child(even) {
+    background: var(--surface);
+}
+
+.res-row:hover,
+.cmp-summary:hover,
+.cat-row:hover {
+    background: #f8fafb;
+}
+
+/* The filter pills were set to grow and share the row evenly, so a
+   lone pill on the second line stretched the whole width. They keep
+   their own width now. */
+.filter-row .btn,
+.filter-buttons .btn {
+    flex: 0 0 auto;
+    min-width: 0;
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+    text-align: center;
+}
+
+/* The figures were centred inside tall cards. Reading a row of numbers
+   is easier when they all start at the same left edge. */
+.stat-card {
+    display: block;
+    flex: none;
+    min-height: 0;
+    text-align: left;
+}
+
+.stat-value {
+    display: block;
+    padding: 0;
+}
+
+/* The track inside a status chip needs to be seen against its own
+   wash, so the empty part is a shade darker than the chip's border. */
+.status.pending,
+.status.under-investigation,
+.status.action-taken,
+.status.waiting,
+.status.late {
+    --track-empty: #dcbf80;
+}
+
+.status.resolved,
+.status.active,
+.status.done {
+    --track-empty: #a9cbb9;
+}
+
+.status.rejected,
+.status.inactive,
+.status.overdue {
+    --track-empty: #e0a79c;
+}
+
+/* The reference number sits in a line of plain words, so it keeps the
+   ordinary letter spacing and only its digits are made to line up. */
+.cmp-meta {
+    font-variant-numeric: normal;
+    letter-spacing: 0;
+}
+
+/* The two line brand in the menu reads better slightly tightened. */
+.brand-name {
+    letter-spacing: -0.012em;
+}
+
+/* On a phone the chips sit under the title, so they start at the left
+   edge like everything else in the row. */
+@media (max-width: 640px) {
+    .cmp-summary .cmp-badges,
+    .cmp-summary .cmp-controls {
+        justify-content: flex-start;
+    }
+}
+
+/* The table was striped green on every other row. With a hairline
+   under each row and figures that line up, a stripe only adds noise;
+   the row under the pointer lights instead. */
+.table-wrap tbody tr:nth-child(even) {
+    background: transparent;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .table-wrap tbody tr:hover {
+        background: #f8fafb;
+    }
+}
+
+/* The bars on the report pages were a fixed 6rem wide whatever the
+   card they sat in, so two very different figures drew nearly the same
+   bar. They fill the width they are given now. */
+.bar {
+    width: 100%;
+    max-width: 24rem;
+    height: 0.5rem;
+    margin-top: var(--s2);
+    border-radius: 50rem;
+    background: var(--hair);
+}
+
+.bar + .muted {
+    margin-bottom: var(--s4);
+}
+
+
+/* =====================================================================
+   WORLD B - CIVIC SIGNAGE
+
+   The world is the barangay's own signage: the painted board at the
+   hall gate, the lettering on a tarpaulin, the green and gold of the
+   seal used at full strength. Big confident type, a deep green band
+   across the top of the work area, and almost no line work - the
+   colour does the separating. It lends type, palette, density and one
+   move; the controls stay ordinary.
+   ===================================================================== */
+
+:root {
+    --font-main: Archivo, Inter, "Public Sans", system-ui, -apple-system,
+                 "Segoe UI", Roboto, Arial, sans-serif;
+    --font-head: var(--font-main);
+
+    --navy: #24502f;
+    --navy-ink: #163322;
+    --navy-soft: #dfeadb;
+    --navy-line: #b4ccb3;
+
+    --ink: #14301c;
+    --ink-2: #33453a;
+    --ink-3: #65786a;
+
+    --page: #eef2ea;
+    --surface: #ffffff;
+    --hair: #dbe3d7;
+    --hair-2: #bccbb8;
+
+    --gold: #c8a52e;
+
+    --ok: #1d5c33;
+    --ok-wash: #ddefdf;
+    --ok-line: #aed0b4;
+    --warn: #70530d;
+    --warn-wash: #f8edcd;
+    --warn-line: #ddc780;
+    --bad: #8c2a1e;
+    --bad-wash: #f8e2dd;
+    --bad-line: #dcafa4;
+
+    --round: 0.125rem;
+    --round-lg: 0.125rem;
+
+    --shadow-1: none;
+    --shadow-float: 0 12px 30px -10px rgba(20, 48, 28, 0.35);
+}
+
+/* The page opens with a painted board: the heading sits on the green
+   at full strength, the way the barangay's own sign does. */
+.page-intro,
+.welcome-block {
+    max-width: none;
+    margin-bottom: var(--s6);
+    padding: var(--s5) var(--s5) var(--s5);
+    border: 0;
+    border-bottom: 0.375rem solid var(--gold);
+    background: var(--navy);
+    color: #e4eee3;
+}
+
+.page-intro h1,
+.welcome-block h1 {
+    color: #ffffff;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    text-transform: none;
+}
+
+.page-intro .eyebrow,
+.welcome-block .eyebrow {
+    color: var(--gold);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+}
+
+.page-intro p:not(.eyebrow),
+.welcome-block p:not(.eyebrow) {
+    color: #cfe0cd;
+    font-size: 1rem;
+}
+
+h2 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+}
+
+.section-heading h2 {
+    padding-bottom: var(--s2);
+    border-bottom: 0.1875rem solid var(--navy);
+    display: inline-block;
+}
+
+/* Square corners, flat colour, no shadow anywhere: painted board, not
+   printed card. */
+.card,
+.form-card,
+.table-wrap,
+.cmp-list,
+.stat-grid,
+.action-grid,
+.res-list,
+.cat-list,
+.ann-rows,
+.btn,
+input,
+select,
+textarea {
+    border-radius: var(--round);
+    box-shadow: none;
+}
+
+.card,
+.form-card,
+.table-wrap,
+.cmp-list,
+.stat-grid,
+.action-grid {
+    border-color: var(--hair-2);
+}
+
+/* The figures are the loudest thing on the page after the board. */
+.stat-value {
+    font-size: 2.25rem;
+    font-weight: 700;
+    letter-spacing: -0.035em;
+    font-variant-numeric: tabular-nums;
+}
+
+.stat-label {
+    color: var(--ink-3);
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+}
+
+/* The move: the status is a painted plate - flat colour, white
+   lettering, the stage track cut into it in white. */
+.status {
+    border: 0;
+    border-radius: var(--round);
+    padding: 0.25rem 0.625rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.status,
+.status.resolved,
+.status.active,
+.status.done {
+    background: var(--ok);
+    color: #ffffff;
+    --track-empty: rgba(255, 255, 255, 0.32);
+    --track-fill: #ffffff;
+}
+
+.status.pending,
+.status.under-investigation,
+.status.action-taken,
+.status.waiting,
+.status.late {
+    background: #8a6a12;
+    color: #ffffff;
+    --track-empty: rgba(255, 255, 255, 0.32);
+    --track-fill: #ffffff;
+}
+
+.status.rejected,
+.status.inactive,
+.status.overdue {
+    background: var(--bad);
+    color: #ffffff;
+    --track-empty: rgba(255, 255, 255, 0.32);
+    --track-fill: #ffffff;
+}
+
+.status.pending::before,
+.status.under-investigation::before,
+.status.action-taken::before,
+.status.resolved::before,
+.status.rejected::before {
+    width: 1.5rem;
+    height: 0.1875rem;
+    border-radius: 0;
+}
+
+.btn {
+    font-weight: 700;
+    letter-spacing: 0.01em;
+}
+
+.btn-primary {
+    background: var(--navy);
+    border-color: var(--navy);
+}
+
+.filter-row .btn,
+.filter-buttons .btn {
+    border-radius: var(--round);
+    font-weight: 650;
+}
+
+.side-nav {
+    background: var(--navy);
+}
+
+.menu-row {
+    border-radius: 0;
+}
+
+.side-nav a.menu-row.active {
+    background: var(--gold);
+    color: #22301a;
+    font-weight: 700;
+}
+
+.action-card.primary-action {
+    background: var(--navy);
+}
+
+th {
+    background: var(--navy);
+    color: #ffffff;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+@media (max-width: 640px) {
+    .page-intro,
+    .welcome-block {
+        padding: var(--s4);
+        border-bottom-width: 0.25rem;
+    }
+
+    .page-intro h1,
+    .welcome-block h1 {
+        font-size: 1.625rem;
+    }
+}
+
+
+/* ---------- 21. The small round buttons on the list pages -----------
+   The Edit and the on/off control on the departments, categories,
+   residents and announcements pages were a 19px pencil and a 19px
+   power symbol inside a thin box, with no words at all. Two problems
+   in one: the target was small, and a symbol on its own does not tell
+   an older clerk what the button does.
+
+   They are bigger now, and they say what they do. The words are taken
+   from the button's own aria-label, which every one of them already
+   carries, so no page had to be edited. The screen reader still reads
+   that label and not the drawn text, because an aria-label wins over
+   the content of the element. */
+
+.btn-icon,
+.btn-icon-sm {
+    width: auto;
+    gap: var(--s2);
+    padding: 0.4375rem 0.875rem;
+    flex: none;
+}
+
+.btn-icon {
+    min-height: 2.875rem;
+    padding: 0.5rem 1rem;
+}
+
+.btn-icon-sm {
+    min-height: 2.625rem;
+}
+
+.btn-icon .icon,
+.btn-icon-sm .icon {
+    width: 1.3125rem;
+    height: 1.3125rem;
+    stroke-width: 1.9;
+}
+
+.btn-icon[aria-label]::after,
+.btn-icon-sm[aria-label]::after {
+    content: attr(aria-label);
+    font-size: 0.875rem;
+    font-weight: 650;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+/* Where the row's buttons sit, they now need room to stand side by
+   side and to drop under one another on a narrow screen. */
+/* The places where a row's buttons sit. `.row-form` is NOT one of
+   them - it is the whole update form on the complaint page, and laying
+   it out as a flex row put "Note about this assignment" beside the two
+   questions that belong on the line below it. */
+.res-actions,
+.cat-actions,
+.ann-row-actions,
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+}
+
+@media (max-width: 640px) {
+    .btn-icon,
+    .btn-icon-sm {
+        width: 100%;
+        justify-content: center;
+    }
+}
+
+/* Every other icon on the page was drawn at the same small size and
+   the same thin stroke. A slightly heavier stroke reads better at this
+   size, and much better once a resident turns the writing up. */
+.icon {
+    stroke-width: 1.8;
+}
+
+.action-icon .icon,
+.menu-row .icon {
+    stroke-width: 1.8;
+}
+
+/* The dot in front of a record's name was a decoration the size of a
+   full stop. It is the record's state, so it is drawn at a size a
+   person can actually see. */
+.res-dot {
+    width: 0.625rem;
+    height: 0.625rem;
+}
+
+
+/* ---------- 22. The wall of filter buttons --------------------------
+   The activity log, the login monitoring page and the feedback page
+   offer their filters as a paragraph of buttons. With nine of them,
+   each carrying a long sentence and a count, they wrapped into a
+   ragged block that had to be read word by word to find one.
+
+   Where a paragraph holds three or more buttons they are laid out as
+   an even grid instead: equal cells, one line each, aligned left so
+   the eye runs straight down the first word of every filter. The one
+   in force is filled. Nothing in any page had to change - the rule
+   only looks for a paragraph that holds a row of buttons. */
+
+.card > p:has(> .btn ~ .btn ~ .btn),
+.page-intro + p:has(> .btn ~ .btn ~ .btn) {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: var(--s2);
+    max-width: none;
+    margin-bottom: 0;
+}
+
+.card > p:has(> .btn ~ .btn ~ .btn) .btn,
+.page-intro + p:has(> .btn ~ .btn ~ .btn) .btn {
+    width: 100%;
+    justify-content: flex-start;
+    text-align: left;
+    white-space: normal;
+    line-height: 1.35;
+}
+
+/* "Show only" is the question these buttons answer, so it is set as a
+   label above them rather than as a heading of its own weight. */
+.card > h2:first-child + p:has(> .btn ~ .btn ~ .btn) {
+    margin-top: var(--s3);
+}
+
+@media (max-width: 640px) {
+    .card > p:has(> .btn ~ .btn ~ .btn),
+    .page-intro + p:has(> .btn ~ .btn ~ .btn) {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---------- 23. The one line add form -------------------------------
+   The departments and categories pages put the name, the description
+   and the button on one line. Two things were wrong with it.
+
+   First, the little star that marks the required box had no styling at
+   all, so it fell on a line of its own under the first field. That
+   pushed the first field up, and because the row aligns on its bottom
+   edge the three parts ended up on three different baselines.
+
+   Second, a lone star tells an older clerk nothing. It now says the
+   word, inside the right hand end of the box it belongs to, where it
+   cannot push anything out of line. */
+
+.req-field {
+    position: relative;
+}
+
+.req-field input,
+.req-field select,
+.req-field textarea {
+    padding-right: 5.5rem;
+}
+
+.req {
+    position: absolute;
+    top: 50%;
+    right: 0.75rem;
+    transform: translateY(-50%);
+    color: var(--bad);
+    font-size: 0;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    pointer-events: none;
+}
+
+.req::after {
+    content: "Required";
+    font-size: 0.8125rem;
+}
+
+.req-field textarea ~ .req {
+    top: auto;
+    bottom: 0.625rem;
+    transform: none;
+}
+
+/* The row itself: the fields and the button sit on one baseline, and
+   each part keeps a sensible least width so nothing is squeezed into a
+   two character box. */
+.filter-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--s3);
+}
+
+.filter-grid .form-group {
+    flex: 1 1 14rem;
+    min-width: 0;
+    margin-bottom: 0;
+}
+
+.filter-grid .form-group.wide {
+    flex: 2 1 18rem;
+}
+
+.filter-grid .filter-buttons {
+    display: flex;
+    flex: none;
+    align-items: flex-end;
+    gap: var(--s2);
+}
+
+/* A paragraph of three filters is a grid (section 22); the buttons that
+   sit at the end of a one line form are not, so they keep their own
+   width here. */
+.filter-grid .filter-buttons .btn {
+    width: auto;
+}
+
+@media (max-width: 640px) {
+    .filter-grid {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .filter-grid .form-group,
+    .filter-grid .filter-buttons,
+    .filter-grid .filter-buttons .btn {
+        width: 100%;
+    }
+}
+
+
+/* ---------- 24. Legibility pass -------------------------------------
+   Checked with the UI/UX guideline set for a government service read by
+   older residents, and every colour pair on the page measured against
+   WCAG 1.4.3 (4.5:1 for ordinary text).
+
+   TYPE. Archivo stays where it belongs - the board at the top of each
+   page, which is large and read once. Everything a person has to read
+   small and often - labels, body, buttons, table figures, the status
+   chips - is set in LEXEND, a face drawn for reading proficiency and
+   recommended for government and accessibility-critical work. Its
+   wider apertures and plainer letterforms are the whole reason to use
+   it; the difference shows at 13px, not at 32px.
+
+   COLOUR. Five pairs measured under 4.5:1 and are corrected below. The
+   figures after each one are the measured ratios. */
+
+:root {
+    --font-main: Lexend, "Source Sans 3", Inter, system-ui, -apple-system,
+                 "Segoe UI", Roboto, Arial, sans-serif;
+    --font-head: Archivo, Lexend, system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+
+    /* was #65786a on the page ground: 4.16:1 */
+    --ink-3: #5e7063;                       /* 4.66:1 */
+}
+
+body,
+.btn,
+input,
+select,
+textarea,
+label,
+table,
+.status,
+.menu-row,
+.stat-value,
+.cmp-title,
+.cmp-meta {
+    font-family: var(--font-main);
+}
+
+/* The board is the one place the signage voice is used. */
+.page-intro h1,
+.welcome-block h1,
+.success-card h1,
+.masthead-name,
+.intro-inner h1,
+.hero h1 {
+    font-family: var(--font-head);
+}
+
+h2,
+h3,
+.action-title,
+.res-name,
+.cat-name,
+.ann-title {
+    font-family: var(--font-main);
+    font-weight: 650;
+}
+
+/* Lexend sits a little wider than Archivo, so the tracking that was
+   set for the old face is taken back out at text sizes. */
+body,
+.btn,
+label,
+.menu-row,
+td,
+th,
+.status,
+.form-hint,
+small {
+    letter-spacing: 0;
+}
+
+/* was #8794a2 on white: 3.09:1 - a hint a person cannot read is not a
+   hint, and the guideline counts placeholder text as ordinary text. */
+input::placeholder,
+textarea::placeholder {
+    color: #69777f;                         /* 4.62:1 */
+}
+
+/* was #c8a52e gold on the board's green: 3.92:1 */
+.page-intro .eyebrow,
+.welcome-block .eyebrow,
+.success-card .eyebrow {
+    color: #d2b554;                         /* 4.63:1 */
+}
+
+/* The menu labels were still tinted from an earlier palette, which
+   left the second level at 3.47:1 on green. Both are green tinted now
+   and both are measured. */
+.side-nav a,
+.menu-row {
+    color: #c2d2c2;                         /* 5.87:1 */
+}
+
+.brand-lgu,
+.nav-user-text small {
+    color: #aabdac;                         /* 4.68:1 */
+}
+
+/* The quiet line under a heading and the footer sit on the page ground
+   rather than on a card, where the old grey measured 4.16:1. */
+.page-intro .eyebrow,
+.site-footer,
+.muted {
+    color: var(--ink-3);
+}
+
+.page-intro .eyebrow {
+    color: #d2b554;
+}
+
+/* Anything that can be pressed says so under the pointer, including
+   the rows that open and the labels that stand in for a button. */
+.cmp-summary,
+.menu-button,
+.close-menu,
+.collapse-btn,
+.a11y-tab,
+.a11y-choice,
+.to-top,
+summary {
+    cursor: pointer;
+}
+
+/* The smallest thing a finger has to hit. The guideline for the web is
+   24px with spacing; these are the controls that sat near it. */
+.cmp-chevron,
+.pw-toggle,
+.nav-logout,
+.a11y-close {
+    min-width: 2.25rem;
+    min-height: 2.25rem;
+}
+
+
+/* ---------- 25. The one complaint page ------------------------------
+   This page answers two questions and used to answer neither quickly:
+   what did the resident report, and what do I do about it. The report
+   itself sat third in a column of five boxes down the right hand side,
+   under Progress and Assignment, while the form took the whole left.
+   A clerk had to scroll past the controls to read the thing they were
+   deciding about.
+
+   It is laid out in two columns with a clear job each:
+
+       LEFT   what the resident reported, then what you do about it
+       RIGHT  where it stands now: progress, assignment, history
+
+   Nothing in the page was renamed. The side column is set to
+   display: contents, which lets its five cards become cells of the
+   same grid, and each is then placed where it belongs. */
+
+.cv-layout {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+}
+
+/* One column, full width, in the order a person works in: read what
+   was reported, look at the photos, then act on it, then the record of
+   where it stands. The side column is set to display: contents so its
+   five cards become cells of the same column and the form can take its
+   place among them. */
+.cv-side {
+    display: contents;
+}
+
+/* The order the cards are written in:
+   1 Progress  2 Assignment  3 Complaint details  4 Photos from the
+   resident  5 Before and after the work  6 Assignment history */
+.cv-side > section:nth-of-type(3) { order: 1; }   /* what was reported */
+.cv-side > section:nth-of-type(4) { order: 2; }   /* the photos with it */
+.cv-side > section:nth-of-type(5) { order: 3; }   /* before and after */
+.cv-side > section:nth-of-type(2) { order: 4; }   /* assignment */
+.cv-side > section:nth-of-type(1) { order: 5; }   /* progress */
+.cv-side > section:nth-of-type(6) { order: 6; }   /* history, folded */
+.cv-main                          { order: 7; }   /* what you do about it */
+
+.cv-side > section,
+.cv-main > section {
+    margin-bottom: 0;
+}
+
+/* The report, laid out on a fixed grid.
+   Flowing the facts into two newspaper columns left them ragged: a
+   label could end a column and its answer begin the next, and nothing
+   lined up across the card. Each of the five facts is placed by hand
+   instead, on a grid every label and every value shares:
+
+       CATEGORY
+       the category
+       DESCRIPTION  (the whole width - it is what the resident wrote)
+       the description
+       LOCATION            SUBMITTED BY
+       the place           the resident
+       SUBMITTED ON
+       the date
+
+   The card always carries these five, in this order, which is why
+   they can be placed by position. */
+.cv-side > section:nth-of-type(3) .details {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: var(--s7);
+    row-gap: 0;
+    margin: 0;
+}
+
+.cv-side > section:nth-of-type(3) .details dt,
+.cv-side > section:nth-of-type(3) .details dd {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+/* Label above value, and a clear gap before the next label. */
+.cv-side > section:nth-of-type(3) .details dt {
+    align-self: end;
+    padding-top: var(--s5);
+    padding-bottom: 0.125rem;
+}
+
+.cv-side > section:nth-of-type(3) .details dd {
+    align-self: start;
+    color: var(--ink);
+    font-weight: 450;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+}
+
+/* 1 Category */
+.cv-side > section:nth-of-type(3) .details dt:nth-of-type(1) { grid-area: 1 / 1; padding-top: 0; }
+.cv-side > section:nth-of-type(3) .details dd:nth-of-type(1) { grid-area: 2 / 1; }
+
+/* 2 Description, across the card */
+.cv-side > section:nth-of-type(3) .details dt:nth-of-type(2) { grid-area: 3 / 1 / 4 / 3; }
+.cv-side > section:nth-of-type(3) .details dd:nth-of-type(2) {
+    grid-area: 4 / 1 / 5 / 3;
+    max-width: 62ch;
+    font-size: 1.125rem;
+    line-height: 1.6;
+}
+
+/* 3 Location and 4 Submitted by, side by side on one line */
+.cv-side > section:nth-of-type(3) .details dt:nth-of-type(3) { grid-area: 5 / 1; }
+.cv-side > section:nth-of-type(3) .details dd:nth-of-type(3) { grid-area: 6 / 1; }
+.cv-side > section:nth-of-type(3) .details dt:nth-of-type(4) { grid-area: 5 / 2; }
+.cv-side > section:nth-of-type(3) .details dd:nth-of-type(4) { grid-area: 6 / 2; }
+
+/* 5 Submitted on */
+.cv-side > section:nth-of-type(3) .details dt:nth-of-type(5) { grid-area: 7 / 1; }
+.cv-side > section:nth-of-type(3) .details dd:nth-of-type(5) { grid-area: 8 / 1; }
+
+/* On a narrow screen the pairs stack, one fact a line. */
+@media (max-width: 760px) {
+
+    .cv-side > section:nth-of-type(3) .details {
+        grid-template-columns: 1fr;
+    }
+
+    .cv-side > section:nth-of-type(3) .details dt,
+    .cv-side > section:nth-of-type(3) .details dd {
+        grid-area: auto !important;
+    }
+
+    .cv-side > section:nth-of-type(3) .details dt:nth-of-type(1) {
+        padding-top: 0;
+    }
+}
+
+/* A fold whose heading is inside a summary: the heading keeps its own
+   size and the arrow sits at the end of the line. */
+.side-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    list-style: none;
+    cursor: pointer;
+}
+
+.side-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.side-fold > summary h2 {
+    margin: 0;
+}
+
+.side-fold[open] > summary {
+    margin-bottom: var(--s4);
+}
+
+.side-fold[open] > summary .cmp-chevron {
+    transform: rotate(180deg);
+}
+
+/* The form: two real columns on a wide screen, so six questions take
+   four lines instead of eight, and the whole page fits one screen. */
+.row-form .form-row {
+    margin-bottom: var(--s4);
+}
+
+.row-form .form-row:last-of-type {
+    margin-bottom: var(--s5);
+}
+
+.row-form .form-row.cols-2 {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s4) var(--s5);
+}
+
+.row-form .form-group {
+    margin-bottom: 0;
+}
+
+.form-divider {
+    height: 0;
+    margin: var(--s5) 0;
+    border: 0;
+    border-top: 0.0625rem solid var(--hair);
+}
+
+/* Inside this form the Required mark would collide with the drop-down
+   arrow, so it moves to the label's line instead. */
+.req-field.has-icon select,
+.req-field.has-icon input {
+    padding-right: 2.25rem;
+}
+
+.req-field.has-icon .req {
+    position: static;
+    display: block;
+    margin-top: var(--s2);
+    transform: none;
+}
+
+.req-field.has-icon .req::after {
+    content: "Required";
+}
+
+/* The answer a resident will read is the longest field, so it is given
+   room without being a well. */
+.row-form textarea {
+    min-height: 5.5rem;
+}
+
+/* Two fields side by side need about 240px each before a drop-down
+   starts cutting its own words off. Below that they stack. */
+@media (max-width: 900px) {
+    .row-form .form-row.cols-2 {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---------- 36. Before and after the work ---------------------------
+   Two halves of one card, side by side, because the pair only means
+   anything as a pair: the point is the difference between them. Each
+   half carries its own heading, what is already there, and its own Add
+   photos control, so a Department Head never has to work out which
+   half a file is going into.
+
+   Under 760px they stack, Before above After, which keeps the order of
+   the story on a phone. */
+
+.work-photo-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s5);
+    margin-top: var(--s5);
+}
+
+.work-photo-half {
+    display: flex;
+    flex-direction: column;
+    padding: var(--s4);
+    border: 0.0625rem solid var(--hair);
+    border-radius: var(--round);
+    background: #fcfdfc;
+}
+
+.work-photo-half h3 {
+    margin: 0 0 0.125rem;
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--navy);
+}
+
+.work-photo-half > .form-hint {
+    margin: 0 0 var(--s4);
+}
+
+.work-photo-half .photo-list {
+    gap: var(--s2);
+    margin-bottom: var(--s4);
+}
+
+.work-photo-half .photo-list img {
+    width: 6.5rem;
+    height: 6.5rem;
+}
+
+/* An empty half says so, in a box the eye reads as "nothing here yet"
+   rather than as a missing picture. */
+.work-photo-empty {
+    display: grid;
+    place-items: center;
+    min-height: 6.5rem;
+    margin: 0 0 var(--s4);
+    border: 0.0625rem dashed var(--hair-2);
+    border-radius: var(--round);
+    color: var(--ink-3);
+    font-size: 0.9375rem;
+    text-align: center;
+}
+
+/* The control sits at the foot of its own half, so both halves line up
+   however many photos are above them. */
+.work-photo-form {
+    margin-top: auto;
+}
+
+.work-photo-form label {
+    margin-bottom: var(--s2);
+}
+
+.work-photo-form .file-input {
+    margin-bottom: var(--s2);
+}
+
+.work-photo-form .form-hint {
+    margin-bottom: var(--s3);
+}
+
+@media (max-width: 760px) {
+    .work-photo-pair {
+        grid-template-columns: 1fr;
+        gap: var(--s4);
+    }
+}
+
+
+/* ---------- 26. The update form, folded ------------------------------
+   The form is closed when the page opens, so what the resident
+   reported is what the page shows first. The summary is the button
+   that opens it, and it is drawn as one: full width, in the colour of
+   an action, with the arrow at the end.
+
+   It sits under the report and the photos, at full width, so it never
+   has to squeeze into a side column. */
+
+/* The card is only the button while it is shut, so it loses its own
+   padding and the summary fills it. */
+.card.update-card {
+    padding: 0;
+    overflow: hidden;
+}
+
+.update-fold > summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s4) var(--s5);
+    background: var(--navy);
+    color: #ffffff;
+    cursor: pointer;
+    list-style: none;
+    transition: background 120ms ease;
+}
+
+.update-fold > summary::-webkit-details-marker {
+    display: none;
+}
+
+.update-fold > summary:hover {
+    background: var(--navy-ink);
+}
+
+.update-fold > summary h2 {
+    margin: 0;
+    color: #ffffff;
+    font-size: 1.0625rem;
+    font-weight: 650;
+}
+
+/* The arrow says which way it will go, and turns when it is open. */
+.update-fold > summary .cmp-chevron {
+    width: 1.75rem;
+    height: 1.75rem;
+    flex: none;
+    color: #ffffff;
+    transition: transform 160ms ease;
+}
+
+.update-fold[open] > summary .cmp-chevron {
+    transform: rotate(180deg);
+}
+
+/* A word after the heading telling the clerk what is behind it, so the
+   bar is not a mystery before it is pressed. */
+.update-fold > summary h2::after {
+    content: "  \2014  open to assign a department or record the stage";
+    color: #cfe0cd;
+    font-size: 0.875rem;
+    font-weight: 400;
+    white-space: pre;
+}
+
+.update-fold[open] > summary h2::after {
+    content: "  \2014  close when you are done";
+}
+
+/* Everything inside the fold keeps the padding the card gave up. */
+.update-fold > *:not(summary) {
+    padding-left: var(--s5);
+    padding-right: var(--s5);
+}
+
+.update-fold > p.muted {
+    margin-top: var(--s4);
+}
+
+.update-fold > form {
+    padding-bottom: var(--s5);
+}
+
+/* The card that appears when there is nothing to do keeps its padding. */
+.card.update-card:not(:has(.update-fold)) {
+    padding: var(--s5);
+}
+
+@media (max-width: 640px) {
+    .update-fold > summary {
+        padding: var(--s3) var(--s4);
+    }
+
+    .update-fold > summary h2::after {
+        content: "";
+    }
+
+    .update-fold > *:not(summary) {
+        padding-left: var(--s4);
+        padding-right: var(--s4);
+    }
+}
+
+
+/* ---------- 27. Opening the form ------------------------------------
+   The fold is opened once or twice while a complaint is being dealt
+   with, so it earns a standard animation; its job is to stop the page
+   from jumping, not to be noticed.
+
+   No script. `interpolate-size` lets a height of auto be animated and
+   `::details-content` is the box the browser makes for everything
+   under the summary, so the real content can slide open on its own.
+   Where a browser does not have them the fold still opens, just at
+   once - which is how it behaves today. */
+
+/* The one curve this stylesheet animates on. The browser's own
+   ease-out is too weak to read as deliberate. */
+:root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@supports (interpolate-size: allow-keywords) {
+
+    :root {
+        interpolate-size: allow-keywords;
+    }
+
+    .update-fold::details-content,
+    .side-fold::details-content {
+        height: 0;
+        overflow: hidden;
+        opacity: 0;
+        transition: height 220ms var(--ease-out),
+                    opacity 150ms var(--ease-out),
+                    content-visibility 220ms allow-discrete;
+    }
+
+    .update-fold[open]::details-content,
+    .side-fold[open]::details-content {
+        height: auto;
+        opacity: 1;
+    }
+}
+
+/* The arrow turns with the fold rather than snapping. */
+.update-fold > summary .cmp-chevron,
+.side-fold > summary .cmp-chevron {
+    transition: transform 220ms var(--ease-out);
+}
+
+/* The summary answers the press before the fold has finished moving,
+   which is what makes the bar feel like a button. */
+.update-fold > summary:active {
+    transform: scale(0.995);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .update-fold::details-content,
+    .side-fold::details-content {
+        transition: opacity 120ms linear;
+        height: auto;
+    }
+
+    .update-fold > summary .cmp-chevron,
+    .side-fold > summary .cmp-chevron {
+        transition: none;
+    }
+
+    .update-fold > summary:active {
+        transform: none;
+    }
+}
+
+
+/* ---------- 28. The form fills the card -----------------------------
+   The form was held to a 42rem column in the middle of a card that
+   runs the whole page, which left a hand's width of nothing down both
+   sides. It takes the width it is given now, and every box in it runs
+   the full width of the card. */
+
+.update-fold > p.muted,
+.update-fold > form {
+    max-width: none;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* ONE LONG BOX A QUESTION.
+   The page marks two of these rows `cols-2`, which puts two questions
+   side by side and leaves each box half the width of the card. Here
+   every question gets the whole line instead, so each box is one long
+   box from edge to edge and the answer has room to be read back. */
+.update-fold .row-form .form-row.cols-2 {
+    grid-template-columns: 1fr;
+}
+
+/* A question with one answer takes the whole line: a note and the
+   message to the resident are written, not picked. */
+.update-fold .row-form .form-row:not(.cols-2) .form-group {
+    width: 100%;
+}
+
+.update-fold .row-form textarea {
+    min-height: 7rem;
+}
+
+
+
+
+/* ---------- 28. The printed letterhead ------------------------------
+   includes/print_header.php and print_footer build the letterhead of a
+   printed report, and the whole block is marked `print-only`. Pages
+   mark their own screen heading `no-print` so it does not print twice.
+
+   Neither class had a single rule anywhere in this stylesheet. So the
+   letterhead - the barangay's name, the report's title again, Generated
+   on, Prepared by, Covers - was printed down the top of the screen on
+   every report page, above the page's own heading, and the screen
+   heading was printed on the paper as well. Both are what they were
+   always meant to be now. */
+
+.print-only {
+    display: none;
+}
+
+@media print {
+
+    .print-only {
+        display: block;
+    }
+
+    .no-print {
+        display: none;
+    }
+
+    /* Nothing a person can press belongs on paper. */
+    .back-link,
+    .btn,
+    .button-row,
+    .report-actions,
+    .filter-row,
+    .filter-buttons,
+    .a11y-tab,
+    .a11y-panel,
+    .to-top,
+    .cmp-chevron,
+    .side-fold > summary .cmp-chevron {
+        display: none;
+    }
+
+    /* The letterhead, set as a letterhead: the name small above a
+       title that carries the page, and the facts of the printing in a
+       quiet line under it. */
+    .print-head {
+        margin-bottom: var(--s5);
+        padding-bottom: var(--s4);
+        border-bottom: 0.0625rem solid #999999;
+    }
+
+    .print-org {
+        margin: 0;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+    }
+
+    .print-org-line {
+        margin: 0.125rem 0 0;
+        font-size: 0.75rem;
+    }
+
+    .print-title {
+        margin: var(--s3) 0 var(--s2);
+        font-size: 1.5rem;
+    }
+
+    .print-subtitle {
+        margin: 0 0 var(--s4);
+        font-size: 0.9375rem;
+    }
+
+    .print-meta {
+        display: grid;
+        grid-template-columns: repeat(3, auto);
+        justify-content: start;
+        gap: 0 var(--s6);
+        margin: 0;
+        font-size: 0.75rem;
+    }
+
+    .print-meta dt {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        font-weight: 600;
+    }
+
+    .print-meta dd {
+        margin: 0;
+        padding: 0;
+        border: 0;
+        grid-row: 2;
+    }
+
+    .print-foot {
+        margin-top: var(--s5);
+        padding-top: var(--s3);
+        border-top: 0.0625rem solid #999999;
+        font-size: 0.75rem;
+    }
+}
+
+
+/* ---------- 29. The search and filter bar ---------------------------
+   staff/accounts.php carries five things on its filter line - a search
+   box, Role, Department, Status and the button - and the bar it uses
+   was built as a grid of exactly three columns:
+
+       grid-template-columns: minmax(0, 1fr) 12.778rem 3.222rem;
+
+   The page marks itself `filters-4` to ask for more, but no rule by
+   that name exists anywhere in the file. So the fourth and fifth items
+   fell into whatever column was left: Department landed in the 3.2rem
+   slot meant for the button and shrank to an arrow with no words in
+   it, and the rest wrapped onto a second line.
+
+   The bar lays itself out now. Each filter asks for about 11rem and
+   takes an equal share of whatever is left, the search box asks for
+   more because a name is longer than a category, and the button sits
+   at the end on its own. It works for three filters or for five
+   without anybody having to count them. */
+
+.res-search,
+.ann-search,
+.post-search,
+.feed-search {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+    align-items: end;
+    gap: var(--s3);
+}
+
+.res-search .form-group,
+.ann-search .form-group,
+.post-search .form-group,
+.feed-search .form-group {
+    margin-bottom: 0;
+    min-width: 0;
+}
+
+/* The box you type in is worth two of the drop-downs beside it. */
+.res-search > .form-group:first-child,
+.ann-search > .form-group:first-child,
+.post-search > .form-group:first-child,
+.feed-search > .form-group:first-child {
+    grid-column: span 2;
+}
+
+/* The button sits INSIDE the right hand end of the search box, the
+   way a search box has looked for twenty years. Grid lets two items
+   share the same cells, so the button is placed over the search
+   group and pushed to its bottom right corner - no wrapper had to be
+   added to the page. */
+.res-search > .form-group:first-child,
+.ann-search > .form-group:first-child,
+.post-search > .form-group:first-child,
+.feed-search > .form-group:first-child {
+    position: relative;
+    grid-area: 1 / 1 / 2 / 3;
+}
+
+.res-search > .form-group:first-child input,
+.ann-search > .form-group:first-child input,
+.post-search > .form-group:first-child input,
+.feed-search > .form-group:first-child input {
+    padding-right: 3rem;
+}
+
+.res-search-btn,
+.ann-search-btn,
+.post-search-btn,
+.feed-search-btn {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-self: end;
+    align-self: end;
+    z-index: 2;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--round);
+    background: none;
+    color: var(--ink-3);
+    box-shadow: none;
+    transition: color 120ms ease, background 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .res-search-btn:hover,
+    .ann-search-btn:hover,
+    .post-search-btn:hover,
+    .feed-search-btn:hover {
+        background: var(--navy-soft);
+        color: var(--navy);
+    }
+}
+
+.res-search-btn:active,
+.ann-search-btn:active,
+.post-search-btn:active,
+.feed-search-btn:active {
+    transform: scale(0.94);
+}
+
+.res-search-btn .icon,
+.ann-search-btn .icon,
+.post-search-btn .icon,
+.feed-search-btn .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 1.9;
+}
+
+/* It is an icon in a box now, so it carries no written label. The
+   aria-label on the button is what a screen reader reads. */
+.res-search-btn[aria-label]::after,
+.ann-search-btn[aria-label]::after,
+.post-search-btn[aria-label]::after,
+.feed-search-btn[aria-label]::after {
+    content: none;
+}
+
+/* A field with suggestions behind it grows a small arrow of the
+   browser's own. The field already looks like a search box and the
+   list opens as soon as a letter is typed, so the arrow is only one
+   more mark to read. */
+input[list]::-webkit-calendar-picker-indicator {
+    display: none !important;
+}
+
+input[list] {
+    appearance: none;
+}
+
+/* Under about two filters' worth of width the bar becomes one column,
+   because half a drop-down is worse than a taller form. */
+@media (max-width: 760px) {
+
+    .res-search,
+    .ann-search,
+    .post-search,
+    .feed-search {
+        grid-template-columns: 1fr;
+    }
+
+    .res-search > .form-group:first-child,
+    .ann-search > .form-group:first-child,
+    .post-search > .form-group:first-child,
+    .feed-search > .form-group:first-child {
+        grid-area: auto;
+    }
+
+    .res-search-btn,
+    .ann-search-btn,
+    .post-search-btn,
+    .feed-search-btn {
+        grid-area: 1 / 1 / 2 / 2;
+    }
+}
+
+
+/* ---------- 30. Apply and Clear on a filter card --------------------
+   On the report pages the two buttons at the end of the filter line
+   are the action itself, not a record's controls, so they are drawn
+   small and as icons: a funnel for Apply, a cross for Clear. The
+   words are dropped; each keeps its title and its aria-label, so the
+   tooltip and the screen reader still name it.
+
+   This is the one place in the system where an icon stands without a
+   word beside it. It is allowed here because the two sit at the end of
+   a line of named fields, and because Clear undoes rather than commits
+   anything. */
+
+.filter-grid .filter-buttons .btn-icon,
+.filter-grid .filter-buttons .btn-icon-sm {
+    width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    justify-content: center;
+}
+
+.filter-grid .filter-buttons .btn-icon[aria-label]::after,
+.filter-grid .filter-buttons .btn-icon-sm[aria-label]::after {
+    content: none;
+}
+
+.filter-grid .filter-buttons .btn-icon .icon,
+.filter-grid .filter-buttons .btn-icon-sm .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 1.9;
+}
+
+@media (max-width: 640px) {
+
+    /* Under a thumb the two go back to full width with their words,
+       because there is room for them and nothing to crowd. */
+    .filter-grid .filter-buttons {
+        width: 100%;
+    }
+
+    .filter-grid .filter-buttons .btn-icon,
+    .filter-grid .filter-buttons .btn-icon-sm {
+        width: 100%;
+        gap: var(--s2);
+        padding: 0.4375rem 0.875rem;
+    }
+
+    .filter-grid .filter-buttons .btn-icon[aria-label]::after,
+    .filter-grid .filter-buttons .btn-icon-sm[aria-label]::after {
+        content: attr(aria-label);
+        font-size: 0.875rem;
+        font-weight: 650;
+    }
+}
+
+
+/* ---------- 31. Date fields on a filter card ------------------------
+   A browser draws its own date field: a grey mm/dd/yyyy, its own
+   calendar button, and a height that is its own idea rather than the
+   one every other field on the page uses. Beside two buttons it never
+   quite lined up.
+
+   The field is given the same height, border and focus ring as every
+   other field, the browser's calendar button is replaced with one
+   drawn in this system's own stroke, and the empty mm/dd/yyyy is set
+   in the same grey as a placeholder so it reads as "nothing chosen
+   yet" rather than as a value. */
+
+input[type="date"] {
+    min-height: 2.75rem;
+    padding: 0.5rem 2.5rem 0.5rem 0.75rem;
+    font-family: var(--font-main);
+    font-size: 1rem;
+    line-height: 1.2;
+
+    /* The field's own calendar, drawn in the same stroke as every
+       other icon on the page. */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235e7063' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='2'/%3E%3Cpath d='M3.5 10h17M8 3v4M16 3v4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1.125rem 1.125rem;
+}
+
+input[type="date"]::-webkit-calendar-picker-indicator {
+    width: 1.75rem;
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    opacity: 0;              /* the button is still there to press */
+    cursor: pointer;
+}
+
+/* An empty date reads as a hint, not as a value. */
+input[type="date"]:not(:focus):invalid,
+input[type="date"]:not(:focus):placeholder-shown {
+    color: #8794a2;
+}
+
+input[type="date"]::-webkit-datetime-edit {
+    padding: 0;
+}
+
+input[type="date"]::-webkit-inner-spin-button {
+    display: none;
+}
+
+/* The row: the fields and the two buttons share one baseline, and the
+   buttons keep the exact height of a field so nothing pokes above the
+   line. */
+.filter-grid {
+    align-items: end;
+}
+
+.filter-grid .form-group {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+}
+
+/* THE REASON THE BUTTONS SAT ABOVE THE LINE.
+   `.filter-buttons` is also the class on the standalone row of filter
+   pills, which carries a 1rem margin under it to separate it from the
+   list below. Inside a filter card that same margin lifted the two
+   buttons exactly 1rem - 18px - above the bottom of the fields beside
+   them. Here they need none. */
+.filter-grid .filter-buttons {
+    align-self: end;
+    margin: 0;
+    padding: 0;
+}
+
+.filter-grid .filter-buttons .btn,
+.filter-grid .filter-buttons .btn-icon,
+.filter-grid .filter-buttons .btn-icon-sm {
+    min-height: 2.75rem;
+    height: 2.75rem;
+}
+
+/* A check box under the row belongs to the whole row, not to the last
+   field above it, so it starts the next line on its own. */
+.filter-grid .check-row {
+    grid-column: 1 / -1;
+    margin: var(--s2) 0 0;
+}
+
+
+/* ---------- 32. A complaint row, a size up --------------------------
+   The row is what a clerk reads all day: the subject, where it stands,
+   and the one thing to do about it. Everything in it was set at the
+   smallest size the system has, which is for things that sit beside
+   something larger. Nothing here sits beside anything larger. */
+
+.cmp-title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+}
+
+.cmp-meta {
+    font-size: 0.875rem;
+}
+
+.cmp-summary {
+    padding: var(--s4) var(--s5);
+    row-gap: var(--s2);
+}
+
+/* The stage chip is the fastest thing to read in the row, so it is
+   read first - and the track inside it grows with it. */
+.cmp-badges .status {
+    min-height: 2rem;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+}
+
+.cmp-badges .status.pending::before,
+.cmp-badges .status.under-investigation::before,
+.cmp-badges .status.action-taken::before,
+.cmp-badges .status.resolved::before,
+.cmp-badges .status.rejected::before {
+    width: 1.75rem;
+    height: 0.25rem;
+}
+
+/* The button is the action of the row, so it matches the filter pills
+   above it rather than the smallest button in the system. */
+.cmp-controls .btn,
+.cmp-controls .btn-small {
+    min-height: 2.625rem;
+    padding: 0.5rem 1.125rem;
+    font-size: 0.9375rem;
+    font-weight: 600;
+}
+
+.cmp-chevron {
+    width: 2rem;
+    height: 2rem;
+}
+
+.cmp-chevron .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+    stroke-width: 1.9;
+}
+
+
+/* ---------- 33. A label has to look like a label --------------------
+   The label above a fact was set small and grey. Grey is how this
+   stylesheet marks text that matters less, so a reader meets "Category"
+   as faded body text and has to work out from its position that it is
+   a label at all. On a page an older resident or a clerk reads quickly,
+   that is the wrong kind of work.
+
+   The difference between a label and its value is carried by WEIGHT
+   and CASE now, not by fading: the label is small, upper case, tracked
+   and firm, in a colour dark enough to read; the value is a size up,
+   in the darkest ink, and set in plain sentence case. The two can
+   never be confused, and nothing on the card is dimmed. */
+
+.details dt,
+.cmp-field small,
+.stat-label,
+.a11y-label {
+    color: #4b5a51;
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.details dd,
+.cmp-field b {
+    color: var(--ink);
+    font-size: 1.0625rem;
+    font-weight: 450;
+    line-height: 1.5;
+}
+
+.details dt {
+    margin-bottom: 0.125rem;
+}
+
+/* The report card on the complaint page: the same rule, and the
+   description keeps the size it is read at. */
+.cv-side > section:nth-of-type(3) .details dt {
+    font-size: 0.75rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #4b5a51;
+}
+
+.cv-side > section:nth-of-type(3) .details dd {
+    font-size: 1.0625rem;
+    font-weight: 450;
+    color: var(--ink);
+}
+
+.cv-side > section:nth-of-type(3) .details dd:nth-of-type(2) {
+    font-size: 1.125rem;
+    line-height: 1.6;
+}
+
+/* The figures on a report card follow the same idea: the label names
+   the number, the number carries the page. */
+.stat-note {
+    color: #4b5a51;
+}
+
+/* A label starts a new fact, so it needs more room above it than the
+   value it names has below it. Without that, Category's answer and
+   Description's label sit on top of one another and read as one block. */
+.details dt + dd {
+    margin-bottom: var(--s4);
+}
+
+.details dt:not(:first-of-type) {
+    margin-top: var(--s3);
+}
+
+.cv-side > section:nth-of-type(3) .details dt:not(:first-of-type) {
+    margin-top: var(--s4);
+}
+
+
+/* ---------- 34. A form card takes the width it is given -------------
+   Form cards were held to 36rem, which left a wide empty strip down
+   the right of every form page. They fill the column now, and the
+   boxes inside them fill the card, so nothing on the page is empty for
+   no reason.
+
+   Register keeps its narrow column: it is the one form a person meets
+   before they are signed in, it has no page around it, and a sign-up
+   stretched across a desk reads as a wall. */
+
+.form-card {
+    max-width: none;
+}
+
+.narrow-page .form-card,
+.narrow-page {
+    max-width: 34rem;
+}
+
+/* A single question on its own line fills the line. */
+.form-card .form-group input,
+.form-card .form-group select,
+.form-card .form-group textarea,
+.card .form-group input,
+.card .form-group select,
+.card .form-group textarea {
+    width: 100%;
+}
+
+/* Two questions that belong together share the line instead of one
+   sitting under the other with a desk of space beside it. */
+.form-card .field-pair,
+.card .field-pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--s6);
+}
+
+@media (max-width: 760px) {
+    .form-card .field-pair,
+    .card .field-pair {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---------- 35. Your own name is the way to your account ------------
+   The block at the foot of the side menu - the initials, the name and
+   the email - is a link now. It is drawn as one: the whole block
+   lights under the pointer, and the log out button beside it keeps its
+   own hit area. */
+
+.nav-user {
+    gap: 0;
+}
+
+.nav-user-link {
+    display: flex;
+    align-items: center;
+    gap: var(--s3);
+    flex: 1;
+    min-width: 0;
+    padding: var(--s2);
+    border-radius: var(--round);
+    color: inherit;
+    text-decoration: none;
+    transition: background 120ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .nav-user-link:hover {
+        background: rgba(255, 255, 255, 0.1);
+    }
+}
+
+.nav-user-link:active {
+    background: rgba(255, 255, 255, 0.16);
+}
+
+.nav-user-link .nav-user-text {
+    min-width: 0;
+}
+
+.nav-user-link .nav-user-name {
+    text-decoration: none;
 }

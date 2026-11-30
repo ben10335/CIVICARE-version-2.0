@@ -51,7 +51,33 @@
             ["Announcements", "announcements.php", "file"],
             ["My profile", "citizen/profile.php", "user"],
         ];
-    }elseif($current_user["role"] === "system_admin" || $current_user["role"] === "lgu_admin"){
+    }elseif($current_user["role"] === "system_admin"){
+
+        // The System Administrator looks after accounts, the technical
+        // settings and the audit trail. Every operational page - the
+        // complaints, the feedback, the reports, the announcements, the
+        // departments and the categories - is refused to this role by
+        // RolePolicy, so those links are not put in the menu at all. A
+        // link that only answers "You do not have permission" is worse
+        // than no link.
+        $nav_links = [
+            ["Home", "staff/dashboard.php", "home"],
+            ["My account", "staff/my_account.php", "user"],
+        ];
+        $nav_groups = [
+            "Accounts" => [
+                ["Resident accounts", "staff/citizens.php"],
+                ["Staff accounts", "staff/accounts.php"],
+            ],
+            "Security and audit" => [
+                ["Activity log", "staff/activity_logs.php"],
+                ["Login monitoring", "staff/login_monitoring.php"],
+            ],
+            "Setup" => [
+                ["System settings", "staff/settings.php"],
+            ],
+        ];
+    }elseif($current_user["role"] === "lgu_admin"){
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
@@ -100,7 +126,7 @@
     ?>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Lexend:wght@300;400;500;600;700&display=swap">
 
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
 </head>
@@ -227,9 +253,13 @@
                     <summary class="menu-row" title="<?php echo htmlspecialchars($group_name);?>">
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <?php
-                                if($group_name === "People"){
+                                if($group_name === "People" || $group_name === "Accounts"){
                             ?>
                                 <circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-7 7-7s7 3 7 7M16 4c3 0 5 2 5 5s-2 5-5 5"/>
+                            <?php
+                                }elseif($group_name === "Security and audit"){
+                            ?>
+                                <path d="M12 3l7 3v6c0 4-3 7-7 9-4-2-7-5-7-9V6z"/><path d="M9 12l2 2 4-4"/>
                             <?php
                                 }elseif($group_name === "Monitor service"){
                             ?>
@@ -273,17 +303,32 @@
                 $under_name = $current_user["email"] ?? $auth->role_label($current_user["role"]);
             ?>
 
+            <?php
+                // Pressing your own name opens your account. A resident
+                // goes to their profile, a member of staff to My
+                // account.
+                if($current_user["role"] === "citizen"){
+                    $account_url = BASE_URL . "citizen/profile.php";
+                }else{
+                    $account_url = BASE_URL . "staff/my_account.php";
+                }
+            ?>
+
             <div class="menu-bottom">
                 <div class="nav-user">
 
-                    <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
+                    <a class="nav-user-link" href="<?php echo $account_url;?>">
 
-                    <span class="nav-user-text">
-                        <span class="nav-user-name">
-                            <?php echo htmlspecialchars($current_user["first_name"] . " " . $current_user["last_name"]);?>
+                        <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
+
+                        <span class="nav-user-text">
+                            <span class="nav-user-name">
+                                <?php echo htmlspecialchars($current_user["first_name"] . " " . $current_user["last_name"]);?>
+                            </span>
+                            <small><?php echo htmlspecialchars($under_name);?></small>
                         </span>
-                        <small><?php echo htmlspecialchars($under_name);?></small>
-                    </span>
+
+                    </a>
 
                     <form method="POST" action="<?php echo BASE_URL;?>logout.php">
                         <?php echo $auth->csrf_field();?>
