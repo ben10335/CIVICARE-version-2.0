@@ -1,14 +1,17 @@
 # Uploaded complaint photos contain private citizen data - never commit them
 uploads/evidence/*
 !uploads/evidence/.htaccess
- 
+
+# Resident profile photos are personal data - never commit them
+uploads/avatars/*
+!uploads/avatars/.gitkeep
+
 # Logs
 *.log
- 
+
 # Editor / OS files
 .vscode/
 .idea/
 .DS_Store
 Thumbs.db
 desktop.ini
- 
