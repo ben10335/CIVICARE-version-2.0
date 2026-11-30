@@ -23,61 +23,67 @@
     // the accounts; only the resident's name is masked.
     $show_email = $policy->can_view_account_email($user["role"]);
 
+    // Plain words for every action. Written the way a barangay staff
+    // member would say it out loud, not the way the database stores it.
     $action_words = [
-        "login"                        => "Logged in",
-        "logout"                       => "Logged out",
-        "session_timeout"              => "Was logged out after being idle",
-        "login_failed"                 => "Tried to log in with a wrong password",
+        "login"                        => "Signed in",
+        "logout"                       => "Signed out",
+        "session_timeout"              => "Signed out after being away too long",
+        "login_failed"                 => "Typed a wrong password",
+        "login_blocked"                => "Locked out after too many wrong passwords",
+        "forced_logout"                => "Signed out by the system",
+        "access_denied"                => "Tried to open a page they are not allowed to see",
+        "staff_created"                => "Made a new staff account",
+        "citizen_registered"           => "Made a new resident account",
+        "account_status_changed"       => "Turned an account on or off",
+        "password_reset"               => "Changed an account password",
+        "setting_updated"              => "Changed a system setting",
         "citizen_verification"         => "Decided on a resident's verification",
-        "citizen_registered"           => "Created a resident account",
-        "staff_created"                => "Created a staff account",
-        "account_status_changed"       => "Turned a staff account on or off",
         "department_created"           => "Added a department",
         "department_updated"           => "Changed a department",
         "department_status_changed"    => "Hid or showed a department",
         "category_created"             => "Added a complaint category",
         "category_updated"             => "Changed a complaint category",
         "category_status_changed"      => "Hid or showed a complaint category",
-        "complaint_submitted"          => "Submitted a complaint",
+        "complaint_submitted"          => "Sent a complaint",
         "complaint_department_assigned"=> "Sent a complaint to a department",
         "complaint_personnel_assigned" => "Gave a complaint to a staff member",
         "complaint_status_updated"     => "Updated the status of a complaint",
-        "feedback_sent"                => "Sent a rating",
-        "setting_updated"              => "Changed a system setting",
         "complaint_status_changed"     => "Updated the status of a complaint",
+        "feedback_sent"                => "Sent a rating",
         "report_downloaded"            => "Downloaded a report",
-        "login_blocked"                => "Was blocked from logging in",
-        "forced_logout"                => "Was logged out by the system",
-        "access_denied"                => "Opened a page they are not allowed to use",
-        "password_reset"               => "Reset an account password",
     ];
 
-    // Plain words for the group filter buttons. Each one stands for a
-    // fixed list of actions kept in ActivityLogs::log_groups().
+    // What this page is for, now that Login monitoring answers every
+    // question about signing in and out. Here the question is what
+    // somebody changed: an account made, turned off or given a new
+    // password, a setting altered, or a page they were refused.
+    // Nothing is listed in both places.
+    $log_groups = [
+        "accounts" => ["staff_created", "citizen_registered", "account_status_changed", "password_reset"],
+        "settings" => ["setting_updated"],
+        "refused"  => ["access_denied"],
+    ];
+
     $group_words = [
-        "logins"        => "Successful logins",
-        "failed_logins" => "Failed login attempts",
-        "logouts"       => "Logouts",
-        "accounts"      => "Account activities",
-        "settings"      => "Configuration changes",
-        "security"      => "Security events",
+        "accounts" => "Account changes",
+        "settings" => "Setting changes",
+        "refused"  => "Blocked pages",
     ];
 
-    // Whether the action went through or was refused. This is read from
-    // the action itself, which the system records; nothing is guessed
-    // and no new column was added to store it.
-    $refused_actions = ["login_failed", "login_blocked", "access_denied", "forced_logout"];
+    // Signing in and signing out say everything in the heading, so the
+    // line underneath them would only repeat it. The rest keep theirs,
+    // because that is where the useful part is: which page was refused,
+    // which account was changed.
+    $plain_actions = ["login", "logout", "session_timeout", "forced_logout"];
 
-    // Plain words for the part of the system an action belongs to.
-    $module_words = [
-        "users"           => "User accounts",
-        "system_settings" => "System settings",
-        "pages"           => "Page access",
-        "departments"     => "Departments",
-        "complaints"      => "Complaints",
-        "reports"         => "Reports",
-        "complaint_evidence" => "Complaint evidence",
-    ];
+    $sysadmin_actions = [];
+
+    foreach($log_groups as $group_actions){
+        foreach($group_actions as $one_action){
+            $sysadmin_actions[$one_action] = true;
+        }
+    }
 
     $rows = [];
     $actions = [];
@@ -102,11 +108,54 @@
         $totals = $logs->show_total();
 
         if($mask_residents){
-            $group_counts = $logs->show_group_counts();
-        }
 
-        if($group !== ""){
-            $rows = $logs->show_logs_by_group($group);
+            // The System Administrator's log is built here rather than
+            // asked for one filter at a time, so that the number on each
+            // button is the number of records that button will actually
+            // show. The newest hundred records are read once and the
+            // rest of this page works from them.
+            $kept = [];
+
+            foreach($logs->show_logs() as $one_row){
+
+                // Barangay work - complaints, ratings, departments,
+                // reports - is not this role's business.
+                if(!isset($sysadmin_actions[$one_row["action"]])){
+                    continue;
+                }
+
+                // A resident signing in and out is barangay business
+                // too. What is watched here is the staff: who opened
+                // the system, who could not, and who changed an
+                // account. A sign-in with no account behind it is kept,
+                // because that is somebody trying to get in.
+                if($one_row["role"] === "citizen"){
+                    continue;
+                }
+
+                $kept[] = $one_row;
+            }
+
+            $group_counts = [];
+
+            foreach($log_groups as $group_key => $group_actions){
+                $group_counts[$group_key] = 0;
+
+                foreach($kept as $one_row){
+                    if(in_array($one_row["action"], $group_actions)){
+                        $group_counts[$group_key] = $group_counts[$group_key] + 1;
+                    }
+                }
+            }
+
+            $rows = [];
+
+            foreach($kept as $one_row){
+                if($group === "" || in_array($one_row["action"], $log_groups[$group])){
+                    $rows[] = $one_row;
+                }
+            }
+
         }elseif($show === ""){
             $rows = $logs->show_logs();
         }else{
@@ -123,6 +172,12 @@
         $total = $totals[0]["total"];
     }
 
+    // The count beside "Everything" is the number of records this page
+    // will show, not the number the whole table holds.
+    if($mask_residents){
+        $total = count($kept ?? []);
+    }
+
     $page_title = "Activity Log";
 
     if($mask_residents){
@@ -131,19 +186,11 @@
     require_once "../includes/header.php";
 ?>
 
-    <?php
-        if($mask_residents){
-    ?>
-        <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Dashboard</a>
-    <?php
-        }
-    ?>
-
     <div class="page-intro">
         <?php
             if($mask_residents){
         ?>
-            <p class="eyebrow">Setup</p>
+            <p class="eyebrow">Security and audit</p>
             <h1>Activity log</h1>
         <?php
             }else{
@@ -162,7 +209,7 @@
                 if($mask_residents){
             ?>
                 <a class="btn btn-small <?php if($group === ""){ echo "btn-primary"; }else{ echo "btn-light"; } ?>" href="activity_logs.php">
-                    <?php echo htmlspecialchars("All activities (" . $total . ")");?>
+                    <?php echo htmlspecialchars("Everything (" . $total . ")");?>
                 </a>
 
                 <?php
@@ -243,59 +290,26 @@
                 ?><br>
 
                 <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
-
-                <?php
-                    // The address the action came from is NOT shown here.
-                    // This page is the record of ordinary work - who
-                    // assigned what, who changed a setting - and an
-                    // address answers no question a person asks of it. It
-                    // is still written to activity_logs.ip_address, so the
-                    // audit trail is whole, and it is still shown on
-                    // staff/login_monitoring.php, where the whole point of
-                    // the page is where a sign-in came from.
-                ?>
-
-                <?php
-                    // The part of the system and whether the action went
-                    // through. Both are read from what the log already
-                    // stores, so nothing here is invented.
-                    if($mask_residents){
-                ?>
-                    <br>
-                    <strong>Part of the system:</strong>
-                    <?php
-                        if($row["entity_type"] === null){
-                            echo "Not recorded";
-                        }elseif(isset($module_words[$row["entity_type"]])){
-                            echo htmlspecialchars($module_words[$row["entity_type"]]);
-                        }else{
-                            echo htmlspecialchars($row["entity_type"]);
-                        }
-                    ?>
-
-                    <br>
-                    <strong>Result:</strong>
-                    <?php
-                        if(in_array($row["action"], $refused_actions)){
-                            echo "Refused";
-                        }else{
-                            echo "Done";
-                        }
-                    ?>
-                <?php
-                    }
-                ?>
             </p>
 
             <?php
-                if($row["details"] !== null){
+                // A line that only repeats the heading above it is left
+                // out; there is nothing in it to read.
+                if(
+                    $row["details"] !== null
+                    && !in_array($row["action"], $plain_actions)
+                    && strcasecmp(trim($row["details"]), $what) !== 0
+                ){
                     $details = $row["details"];
 
-                    // A failed login stores the email that was typed.
-                    // That email is the whole point of the record, so it
-                    // is only masked for a role that does not look after
-                    // the accounts.
-                    if(!$show_email && $row["action"] === "login_failed"){
+                    // A failed sign-in stores the email that was
+                    // typed, and that email is the whole point of the
+                    // record: without it there is no telling which
+                    // account somebody was trying to get into. It is
+                    // masked only when the account behind it belongs to
+                    // a resident, which the System Administrator's log
+                    // no longer shows at all.
+                    if(!$show_email && $row["role"] === "citizen" && $row["action"] === "login_failed"){
                         $parts = explode(" ", $details);
                         $last = array_pop($parts);
 
@@ -305,7 +319,7 @@
                         }
                     }
             ?>
-                <p><strong>Details:</strong> <?php echo htmlspecialchars($details);?></p>
+                <p><strong>More:</strong> <?php echo htmlspecialchars($details);?></p>
             <?php
                 }
             ?>

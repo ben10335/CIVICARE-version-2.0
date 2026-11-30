@@ -181,14 +181,28 @@ class MemberAccounts
             $id = $this->pdo->lastInsertId();
 
             // Insert citizen profile information
+            //
+            // The account is made Verified straight away. Residents do
+            // not sign themselves up any more: the barangay office makes
+            // the account from the records it already holds, so the
+            // person has been identified before the row exists and there
+            // is nobody left to check them against. Leaving the row
+            // Pending would only lock out a resident the office itself
+            // vouched for.
+            //
+            // verified_by stays NULL because the office made the account
+            // rather than decided on one. Who made it is in the activity
+            // log under citizen_registered.
             $stmt = $this->pdo->prepare(
-                'INSERT INTO citizen_profiles(
+                "INSERT INTO citizen_profiles(
                     user_id,
                     birthdate,
                     house_street,
-                    purok
+                    purok,
+                    verification_status,
+                    verified_at
                 )
-                VALUES(?, ?, ?, ?)'
+                VALUES(?, ?, ?, ?, 'Verified', NOW())"
             );
 
             $stmt->execute([

@@ -11,7 +11,13 @@
             return false;
         }
 
-        if(preg_match("/(ha){2,}|(he){2,}|(hi){2,}|(ja){2,}|\\blol\\b/iu", $text) === 1){
+        // Laughter typed out, and nothing else. The test used to look
+        // for "haha" anywhere in the text, which threw out ordinary
+        // Tagalog: naghahalungkat, naghihintay, nagtatanim. It has to
+        // be the whole word now, and three syllables of it, so a
+        // resident writing in their own language is not told their
+        // report is nonsense.
+        if(preg_match("/\\b(?:ha|he|hi|ja|ja){3,}\\b|\\blol\\b|\\bhehe\\b|\\bhaha\\b/iu", $text) === 1){
             return false;
         }
 

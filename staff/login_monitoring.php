@@ -20,64 +20,95 @@
     // knowing which resident it was.
     $mask_residents = !$policy->can_view_citizen_details($user["role"]);
 
+    // The order here is the order of the buttons on the page: the way
+    // in, the way out, and then the two that went wrong, which are the
+    // ones worth stopping at.
     $action_words = [
-        "login"           => "Signed in",
-        "login_failed"    => "Wrong password",
-        "login_blocked"   => "Blocked, account is off",
-        "logout"          => "Signed out",
-        "session_timeout" => "Signed out after being idle",
-        "forced_logout"   => "Signed out by the system",
+        "login"         => "Signed in",
+        "logout"        => "Signed out",
+        "forced_logout" => "Signed out by the system",
+        "login_blocked" => "Blocked, the account is off",
+        "login_failed"  => "Wrong password",
     ];
 
-    $action_notes = [
-        "login"           => "Email and password were correct",
-        "login_failed"    => "Email or password did not match",
-        "login_blocked"   => "The account was turned off",
-        "logout"          => "Pressed the log out button",
-        "session_timeout" => "30 minutes without a page visit",
-        "forced_logout"   => "The account was turned off while signed in",
-    ];
+    // Being signed out after sitting idle is the system looking after
+    // itself, not something a person did. There is nothing to act on in
+    // it, so it is kept out of the page and out of the counts.
+    $ignored_actions = ["session_timeout"];
+
+    // A heading that already says what happened does not need a line
+    // under it repeating the stored wording. The two that are kept are
+    // the ones that name the account somebody tried to get into.
+    $plain_actions = ["login", "logout", "forced_logout"];
 
     // Which kind of record to show (?show= in the address). Anything
     // that is not a sign-in action falls back to all of them.
     $show = trim($_GET["show"] ?? "");
 
-    if(!in_array($show, $logs->login_actions())){
+    if(!isset($action_words[$show])){
         $show = "";
     }
 
     $rows = [];
-    $counts = [];
-
-    try{
-        $counts = $logs->show_login_counts();
-        $rows = $logs->show_login_logs($show);
-    }catch(PDOException $e){
-        error_log("Login monitoring error: " . $e->getMessage());
-        $message = "The sign-in records could not be loaded.";
-    }
-
-    // Turn the rows of counts into one list that is easy to read from.
     $count_by_action = [];
     $newest_by_action = [];
     $total_records = 0;
 
-    foreach($counts as $count_row){
-        $count_by_action[$count_row["action"]] = (int) $count_row["total"];
-        $newest_by_action[$count_row["action"]] = $count_row["newest"];
-        $total_records = $total_records + (int) $count_row["total"];
+    try{
+
+        // The newest hundred sign-in records are read once and the whole
+        // page is built from them, so every number on the screen is the
+        // number of records the screen will actually show.
+        $kept = [];
+
+        foreach($logs->show_login_logs("") as $one_row){
+
+            // Residents are left out. When a resident signs in and out
+            // of their own account that is barangay business; what is
+            // watched here is the staff, and anybody with no account at
+            // all, because that is somebody trying to get in.
+            if($one_row["role"] === "citizen"){
+                continue;
+            }
+
+            if(in_array($one_row["action"], $ignored_actions)){
+                continue;
+            }
+
+            $kept[] = $one_row;
+
+            $one_action = $one_row["action"];
+
+            if(!isset($count_by_action[$one_action])){
+                $count_by_action[$one_action] = 0;
+
+                // The rows arrive newest first, so the first one seen is
+                // the latest of its kind.
+                $newest_by_action[$one_action] = $one_row["created_at"];
+            }
+
+            $count_by_action[$one_action] = $count_by_action[$one_action] + 1;
+            $total_records = $total_records + 1;
+        }
+
+        foreach($kept as $one_row){
+            if($show === "" || $one_row["action"] === $show){
+                $rows[] = $one_row;
+            }
+        }
+
+    }catch(PDOException $e){
+        error_log("Login monitoring error: " . $e->getMessage());
+        $message = "The sign-in records could not be loaded.";
     }
 
     $page_title = "Login Monitoring";
     require_once "../includes/header.php";
 ?>
 
-    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Dashboard</a>
-
     <div class="page-intro">
         <p class="eyebrow">Security and audit</p>
         <h1>Login monitoring</h1>
-        <p>Who signed in, who failed, and who signed out. The newest 100 records are shown.</p>
     </div>
 
     <div class="stat-grid">
@@ -104,6 +135,24 @@
             </p>
         </div>
 
+        <div class="stat-card">
+            <p class="stat-label">Sign-outs</p>
+            <p class="stat-value">
+                <?php
+                    $sign_outs = 0;
+
+                    foreach(["logout", "forced_logout"] as $one_action){
+                        if(isset($count_by_action[$one_action])){
+                            $sign_outs = $sign_outs + $count_by_action[$one_action];
+                        }
+                    }
+
+                    echo htmlspecialchars($sign_outs);
+                ?>
+            </p>
+            <p class="stat-note">By button, or by the system</p>
+        </div>
+
         <div class="stat-card <?php if(isset($count_by_action["login_failed"])){ echo "warn"; } ?>">
             <p class="stat-label">Wrong passwords</p>
             <p class="stat-value">
@@ -126,44 +175,6 @@
             </p>
         </div>
 
-        <div class="stat-card <?php if(isset($count_by_action["login_blocked"])){ echo "warn"; } ?>">
-            <p class="stat-label">Blocked sign-ins</p>
-            <p class="stat-value">
-                <?php
-                    if(isset($count_by_action["login_blocked"])){
-                        echo htmlspecialchars($count_by_action["login_blocked"]);
-                    }else{
-                        echo "0";
-                    }
-                ?>
-            </p>
-            <p class="stat-note">Accounts that are turned off</p>
-        </div>
-
-        <div class="stat-card">
-            <p class="stat-label">Sign-outs</p>
-            <p class="stat-value">
-                <?php
-                    $sign_outs = 0;
-
-                    foreach(["logout", "session_timeout", "forced_logout"] as $one_action){
-                        if(isset($count_by_action[$one_action])){
-                            $sign_outs = $sign_outs + $count_by_action[$one_action];
-                        }
-                    }
-
-                    echo htmlspecialchars($sign_outs);
-                ?>
-            </p>
-            <p class="stat-note">By button, by idle time, or by the system</p>
-        </div>
-
-        <div class="stat-card">
-            <p class="stat-label">All sign-in records</p>
-            <p class="stat-value"><?php echo htmlspecialchars($total_records);?></p>
-            <p class="stat-note">Everything on this page</p>
-        </div>
-
     </div>
 
     <section class="card">
@@ -175,7 +186,7 @@
             </a>
 
             <?php
-                foreach($logs->login_actions() as $one_action){
+                foreach(array_keys($action_words) as $one_action){
                     // A button is only offered when there is something
                     // behind it, so no button leads to an empty page.
                     if(isset($count_by_action[$one_action])){
@@ -226,41 +237,24 @@
             <p>
                 <strong>Who:</strong> <?php echo htmlspecialchars($who);?><br>
 
-                <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?><br>
-
-                <strong>From:</strong>
-                <?php
-                    // ::1 and 127.0.0.1 are the computer talking to
-                    // itself, which is what XAMPP always shows while the
-                    // system is being tested on one machine. The number
-                    // means nothing to a clerk, so it is said in words.
-                    if($row["ip_address"] === null){
-                        echo "Not recorded";
-                    }elseif($row["ip_address"] === "::1" || $row["ip_address"] === "127.0.0.1"){
-                        echo "This computer";
-                    }else{
-                        echo htmlspecialchars($row["ip_address"]);
-                    }
-                ?><br>
-
-                <strong>What this means:</strong>
-                <?php
-                    if(isset($action_notes[$row["action"]])){
-                        echo htmlspecialchars($action_notes[$row["action"]]);
-                    }else{
-                        echo "Recorded by the system";
-                    }
-                ?>
+                <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
             </p>
 
             <?php
-                if($row["details"] !== null){
+                // Signing in and signing out are said in the heading, so
+                // the stored wording under them would only repeat it.
+                if(
+                    $row["details"] !== null
+                    && !in_array($row["action"], $plain_actions)
+                ){
                     $details = $row["details"];
 
-                    // A failed sign-in stores the email that was typed.
-                    // It is masked here, so the attempt is still visible
-                    // without handing over somebody's address.
-                    if($mask_residents && $row["action"] === "login_failed"){
+                    // A failed sign-in stores the email that was typed,
+                    // and that is the whole point of the record: without
+                    // it there is no telling which account somebody was
+                    // trying to open. It is masked only when a resident
+                    // is behind it, which this page no longer shows.
+                    if($mask_residents && $row["role"] === "citizen" && $row["action"] === "login_failed"){
                         $parts = explode(" ", $details);
                         $last = array_pop($parts);
 
@@ -270,7 +264,7 @@
                         }
                     }
             ?>
-                <p><strong>Details:</strong> <?php echo htmlspecialchars($details);?></p>
+                <p><strong>More:</strong> <?php echo htmlspecialchars($details);?></p>
             <?php
                 }
             ?>

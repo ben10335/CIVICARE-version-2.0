@@ -84,7 +84,16 @@
     require_once "../includes/header.php";
 ?>
 
-    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
+    <?php
+        // Every page of the System Administrator is one click away in
+        // the sidebar, so a link back to the dashboard only pushes the
+        // heading down. The other staff roles keep theirs.
+        if($user["role"] !== "system_admin"){
+    ?>
+        <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
+    <?php
+        }
+    ?>
 
     <?php
         if($show_form){

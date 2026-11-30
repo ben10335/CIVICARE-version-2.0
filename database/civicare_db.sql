@@ -98,7 +98,12 @@ CREATE TABLE citizen_profiles (
     birthdate            DATE         NOT NULL,
     house_street         VARCHAR(150) NOT NULL,
     purok                VARCHAR(50)  NOT NULL,
-    verification_status  ENUM('Pending','Verified','Rejected') NOT NULL DEFAULT 'Pending',
+    -- Verified by default. Residents do not sign themselves up: the
+    -- barangay office makes the account from the records it already
+    -- holds, so the person has been identified before the row exists.
+    -- Pending and Rejected are kept because an account can still be
+    -- turned away or put back under review by the LGU Administrator.
+    verification_status  ENUM('Pending','Verified','Rejected') NOT NULL DEFAULT 'Verified',
     verification_remarks VARCHAR(255) NULL,
     verified_by          INT UNSIGNED NULL,
     verified_at          DATETIME     NULL,

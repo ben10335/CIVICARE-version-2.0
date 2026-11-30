@@ -20,6 +20,16 @@
     // Administrator keeps every setting it already had.
     $policy = new RolePolicy($pdo);
 
+    // The settings are the barangay's own: what the system is called,
+    // the office details, the deadlines, and the two limits on the
+    // photos residents attach. All of them are decisions about how the
+    // barangay runs, so they belong to the LGU Administrator. The
+    // System Administrator is turned away here and not only in the
+    // menu, so typing the address does not get past it either.
+    if($policy->is_system_admin($user["role"])){
+        $policy->block($user["id"], "system settings");
+    }
+
     $visible_keys = $policy->visible_settings($user["role"]);
 
     // Plain words for every setting, the help text under its box, and

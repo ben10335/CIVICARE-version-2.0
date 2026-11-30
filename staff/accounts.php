@@ -279,7 +279,6 @@ require '../includes/header.php';
      Shown only after the button is pressed.
 ====================================== -->
 
-<a class="back-link" href="accounts.php">&larr; Back to Staff accounts</a>
 
 <div class="page-intro">
     <p class="eyebrow">Manage records</p>
@@ -307,19 +306,22 @@ require '../includes/header.php';
 
                 <label for="role">Role</label>
 
-                <div class="req-field has-icon">
+                <div class="req-field">
+
                     <select id="role" name="role" required>
+
+                        <?php if ($actor['role'] === 'system_admin'): ?>
+                            <option value="lgu_admin">LGU Administrator</option>
+                        <?php endif; ?>
+
+                        <option value="dept_head">Department Head</option>
+                        <option value="personnel">Government Personnel</option>
+
+                    </select>
+
                     <span class="req">*</span>
+
                 </div>
-
-                    <?php if ($actor['role'] === 'system_admin'): ?>
-                        <option value="lgu_admin">LGU Administrator</option>
-                    <?php endif; ?>
-
-                    <option value="dept_head">Department Head</option>
-                    <option value="personnel">Government Personnel</option>
-
-                </select>
 
             </div>
 
@@ -451,7 +453,9 @@ require '../includes/header.php';
      EXISTING STAFF
 ====================================== -->
 
-<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to <?= $actor['role'] === 'system_admin' ? 'Dashboard' : 'Home' ?></a>
+<?php if ($actor['role'] !== 'system_admin'): ?>
+    <a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
+<?php endif; ?>
 
 <div class="page-intro with-action">
     <div>

@@ -144,6 +144,56 @@ if (isset($_POST['save_details'])) {
     }
 }
 
+// Change your own password.
+//
+// The old password is asked for first, so somebody who sits down at a
+// phone that is already signed in cannot take the account over. Only
+// the hash is saved; the password itself is never stored or written to
+// the activity log.
+if (isset($_POST['change_password'])) {
+
+    $auth->check_csrf();
+
+    $current_password = $_POST['current_password'] ?? '';
+    $new_password     = $_POST['new_password'] ?? '';
+    $confirm_password = $_POST['confirm_password'] ?? '';
+
+    $rows = $people->show_update_data($id);
+
+    if (count($rows) === 0) {
+        $message = 'Your account could not be read. Please log in again.';
+    } elseif (!password_verify($current_password, $rows[0]['password_hash'])) {
+        $message = 'Your current password is not correct.';
+    } elseif (strlen($new_password) < 10 || strlen($new_password) > 72) {
+        $message = 'The new password must have 10 to 72 characters.';
+    } elseif ($new_password !== $confirm_password) {
+        $message = 'The two new passwords do not match.';
+    } elseif ($new_password === $current_password) {
+        $message = 'Please choose a password you have not used here before.';
+    } else {
+
+        try {
+
+            $people->update_password($id, password_hash($new_password, PASSWORD_DEFAULT));
+
+            (new ActivityLogs($pdo))->insert_data(
+                $id,
+                'password_reset',
+                'users',
+                $id,
+                'Changed own password'
+            );
+
+            $message = 'Your password was changed. Use it the next time you log in.';
+            $message_type = 'success';
+
+        } catch (PDOException $e) {
+            error_log('Resident password change error: ' . $e->getMessage());
+            $message = 'The password could not be saved. Please try again.';
+        }
+    }
+}
+
 // Retrieve citizen information
 $citizen = $accounts->citizen($id);
 
@@ -280,6 +330,42 @@ $standing  = $citizen['verification_status'] ?? 'Unknown';
 
         <button type="submit" name="save_details" class="btn btn-primary pro-save">
             Save changes
+        </button>
+
+    </form>
+
+    <form class="pro-form pro-pass" method="post">
+
+        <?= $auth->csrf_field() ?>
+
+        <h2>Your password</h2>
+
+        <p class="pro-note">
+            Type the password you use now, then the new one twice. It must
+            be at least 10 characters long.
+        </p>
+
+        <div class="pro-grid">
+
+            <div class="pro-field">
+                <label for="current_password">Password you use now</label>
+                <input id="current_password" name="current_password" type="password" autocomplete="current-password" required>
+            </div>
+
+            <div class="pro-field">
+                <label for="new_password">New password</label>
+                <input id="new_password" name="new_password" type="password" minlength="10" autocomplete="new-password" required>
+            </div>
+
+            <div class="pro-field">
+                <label for="confirm_password">New password again</label>
+                <input id="confirm_password" name="confirm_password" type="password" minlength="10" autocomplete="new-password" required>
+            </div>
+
+        </div>
+
+        <button type="submit" name="change_password" class="btn btn-primary pro-save">
+            Change my password
         </button>
 
     </form>

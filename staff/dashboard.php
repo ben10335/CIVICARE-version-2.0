@@ -63,7 +63,6 @@
     ];
     $failed_logins = 0;
     $role_counts = [];
-    $verification_counts = [];
     $security_rows = [];
     $technical = [];
 
@@ -108,10 +107,6 @@
 
             foreach($users->show_role_counts() as $role_row){
                 $role_counts[$role_row["role"]] = (int) $role_row["total"];
-            }
-
-            foreach($users->show_verification_counts() as $verify_row){
-                $verification_counts[$verify_row["verification_status"]] = (int) $verify_row["total"];
             }
 
             $security_rows = $logs->show_recent_security(8);
@@ -233,39 +228,6 @@
                 </table>
             </div>
 
-            <!-- Three short panels side by side. They fall into one
-                 column on a narrow screen. -->
-            <div class="panel-row">
-
-            <div class="panel">
-
-            <div class="section-heading">
-                <p class="eyebrow">Accounts</p>
-                <h2>Where the resident accounts stand</h2>
-            </div>
-
-            <section class="card">
-
-                <!-- The three counts side by side. They wrap one under
-                     the other on a narrow screen. -->
-                <div class="fact-row">
-                    <p><strong>Verified:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Verified"));?></p>
-                    <p><strong>Waiting for a decision:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Pending"));?></p>
-                    <p><strong>Rejected:</strong> <?php echo htmlspecialchars(m7_count($verification_counts, "Rejected"));?></p>
-                </div>
-
-                <p class="muted">
-                    These numbers are here so you can see that accounts are moving.
-                    Verifying a resident is the LGU Administrator's decision, and the
-                    buttons for it are not on your pages.
-                </p>
-
-            </section>
-
-            </div>
-
-            <div class="panel">
-
             <div class="section-heading">
                 <p class="eyebrow">Security</p>
                 <h2>Account and security activity</h2>
@@ -277,31 +239,6 @@
                      here was a second, worse copy of that page. -->
                 <a class="btn btn-primary" href="<?php echo BASE_URL;?>staff/activity_logs.php">Open the activity log</a>
             </section>
-
-            </div>
-
-            <div class="panel">
-
-            <div class="section-heading">
-                <p class="eyebrow">Setup</p>
-                <h2>Technical settings now in use</h2>
-            </div>
-
-            <section class="card">
-                <dl class="details">
-                    <dt>Photos a resident may attach</dt>
-                    <dd><?php echo htmlspecialchars($technical["max_evidence_files"] ?? "Not set");?></dd>
-
-                    <dt>Biggest size of one photo</dt>
-                    <dd><?php echo htmlspecialchars($technical["max_evidence_size_mb"] ?? "Not set");?> MB</dd>
-                </dl>
-
-                <a class="btn" href="<?php echo BASE_URL;?>staff/settings.php">Change these settings</a>
-            </section>
-
-            </div>
-
-            </div>
 
             <div class="section-heading">
                 <h2>What would you like to do?</h2>
@@ -323,14 +260,6 @@
                     </span>
                     <span class="action-title">Resident accounts</span>
                     <span class="action-open">Turn accounts on or off &rarr;</span>
-                </a>
-
-                <a class="action-card" href="<?php echo BASE_URL;?>staff/settings.php">
-                    <span class="action-icon">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
-                    </span>
-                    <span class="action-title">System settings</span>
-                    <span class="action-open">Change the technical settings &rarr;</span>
                 </a>
 
                 <a class="action-card" href="<?php echo BASE_URL;?>staff/activity_logs.php">

@@ -13,10 +13,10 @@ $policy = new RolePolicy($pdo);
 
 $actor = $auth->user();
 
-// Verification is a barangay decision: somebody checks the resident
-// against the barangay records. The System Administrator only keeps the
-// accounts working, so that role sees the page with the names and email
-// addresses masked and without the Verify and Reject buttons.
+// New accounts are made Verified, so the Verify and Reject buttons only
+// appear on the older rows that are still Pending or Rejected. The
+// System Administrator never sees them at all, and sees the page with
+// the names and email addresses masked.
 $can_verify = $policy->can_verify_citizens($actor['role']);
 
 $mask_details = !$policy->can_view_citizen_details($actor['role']);
@@ -33,11 +33,19 @@ $show_name = $policy->can_view_account_name($actor['role']);
 $can_reset = $policy->can_reset_password($actor['role'], 'citizen');
 
 // Residents no longer sign themselves up: the barangay office makes the
-// account for them. That is account administration, so the form lives
-// here with the System Administrator. The account is still created
-// Pending, and the LGU Administrator still decides whether to verify it,
-// so making an account does not quietly verify anybody.
-$can_create = $policy->is_system_admin($actor['role']);
+// account for them.
+//
+// That is barangay work, not system administration, so the form belongs
+// to the LGU Administrator - the same person who checks the resident
+// against the barangay records and verifies them afterwards. The
+// System Administrator keeps the accounts working and never creates a
+// resident.
+//
+// The account is created Verified. The office has already identified
+// the person from its own records before typing the row, so there is
+// nobody left to check them against; leaving it Pending would only lock
+// out a resident the office itself vouched for.
+$can_create = $policy->can_verify_citizens($actor['role']);
 
 // Which account is having its password changed, when the reset form is
 // open. Nothing is generated: the resident types their own password,
@@ -115,7 +123,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'Created a resident account for ' . $values['email']
             );
 
-            $message = 'The account was created. It is waiting for the LGU Administrator to verify it.';
+            $message = 'The account was created. The resident can log in and send a complaint right away.';
             $message_type = 'success';
 
             // Start the form empty again. The password is not among
@@ -256,7 +264,10 @@ if ($reset_id > 0) {
     $show_add = false;
 }
 
-$status = trim($_GET['status'] ?? '');
+// No verification filter on the page any more; an empty status means
+// every resident. The two list methods still take the argument, so it
+// is passed as it is.
+$status = '';
 $search = trim($_GET['search'] ?? '');
 
 // The System Administrator reads a shorter row: no contact number, no
@@ -295,7 +306,9 @@ require '../includes/header.php';
 
 ?>
 
-<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to <?= $can_verify ? 'Home' : 'Dashboard' ?></a>
+<?php if ($actor['role'] !== 'system_admin'): ?>
+    <a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
+<?php endif; ?>
 
 <div class="page-intro<?= $can_create ? ' with-action' : '' ?>">
 
@@ -545,31 +558,6 @@ foreach ($rows as $one) {
                 </datalist>
 
             <?php endif; ?>
-
-        </div>
-
-        <div class="form-group">
-
-            <label for="status">Verification</label>
-
-            <select id="status" name="status">
-
-                <option value="">All</option>
-
-                <?php foreach (
-                    ['Pending', 'Verified', 'Rejected'] as $type
-                ): ?>
-
-                    <option
-                        value="<?= m1h($type) ?>"
-                        <?= $status === $type ? 'selected' : '' ?>
-                    >
-                        <?= m1h($type) ?>
-                    </option>
-
-                <?php endforeach; ?>
-
-            </select>
 
         </div>
 

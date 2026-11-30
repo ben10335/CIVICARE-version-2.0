@@ -10294,4 +10294,513 @@ textarea,
         align-items: flex-start;
         justify-content: center;
     }
+    
+}
+
+.req-field {
+    position: relative;
+}
+
+.req-field > .req {
+    position: absolute;
+    top: auto;
+    left: auto;
+    right: 0;
+    bottom: 100%;
+    transform: none;
+    margin: 0 0 0.25rem 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.page-intro.with-action {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s5);
+}
+
+.page-intro.with-action > div {
+    min-width: 0;
+}
+
+.page-intro.with-action .btn-primary {
+    flex: none;
+    padding: 0.75rem 1.5rem;
+    border: 0;
+    border-radius: var(--round);
+    background: var(--gold);
+    color: #22301f;
+    font-size: 1rem;
+    font-weight: 700;
+    white-space: nowrap;
+    box-shadow: 0 0.1875rem 0 rgba(0, 0, 0, 0.28);
+    transition: background 120ms ease, transform 120ms ease;
+}
+
+.page-intro.with-action .btn-primary:hover,
+.page-intro.with-action .btn-primary:focus-visible {
+    background: #f3d882;
+    color: #22301f;
+    transform: translateY(-0.0625rem);
+}
+
+.page-intro.with-action .btn-primary:active {
+    transform: translateY(0.0625rem);
+    box-shadow: 0 0.0625rem 0 rgba(0, 0, 0, 0.28);
+}
+
+@media (max-width: 48rem) {
+
+    .page-intro.with-action {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+
+    .page-intro.with-action .btn-primary {
+        width: 100%;
+    }
+
+}
+
+
+/* ---------------------------------------------------------------
+   62. Breathing room between rows of a form
+   Only between one row and the next. The boxes inside a single row
+   are siblings too, so the gap is asked for on the direct children
+   of the form or they fall out of line.
+--------------------------------------------------------------- */
+
+.row-form > .form-row + .form-row,
+.row-form > .form-row + .form-group,
+.row-form > .form-group + .form-row,
+.row-form > .form-group + .form-group {
+    margin-top: 2rem;
+}
+
+.form-row > .form-group + .form-group {
+    margin-top: 0;
+}
+
+.row-form .form-group > label {
+    display: block;
+    margin-bottom: var(--s2);
+}
+
+
+/* ---------------------------------------------------------------
+   63. On paper
+   What goes to a printer is a document, not a picture of a screen.
+--------------------------------------------------------------- */
+
+@page {
+    margin: 1.6cm 1.4cm;
+}
+
+@media print {
+
+    html,
+    body {
+        background: #ffffff;
+        color: #000000;
+        font-size: 11pt;
+    }
+
+    .side-nav,
+    .top-nav,
+    .appbar,
+    .tabbar,
+    .site-footer,
+    .page-intro,
+    .welcome-block,
+    .res-search,
+    .ann-search,
+    .post-search,
+    .feed-search,
+    .rl-search,
+    .flash,
+    .alert {
+        display: none;
+    }
+
+    .main-content,
+    .main-content.resident,
+    .main-content.sysadmin {
+        display: block;
+        max-width: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .card,
+    .panel,
+    .table-wrap,
+    .form-card,
+    .stat-card,
+    .section-heading {
+        margin: 0 0 0.6cm;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .section-heading h2,
+    h2 {
+        margin: 0 0 0.25cm;
+        padding: 0 0 0.1cm;
+        border: 0;
+        border-bottom: 1pt solid #000000;
+        display: block;
+        font-size: 12pt;
+    }
+
+    .stat-grid {
+        display: block;
+        margin-bottom: 0.6cm;
+    }
+
+    .stat-card {
+        display: block;
+        margin: 0 0 0.15cm;
+    }
+
+    .stat-label,
+    .stat-value,
+    .stat-note {
+        display: inline;
+        margin: 0;
+        color: #000000;
+        font-size: 11pt;
+        font-weight: 400;
+    }
+
+    .stat-label {
+        font-weight: 700;
+    }
+
+    .stat-label::after {
+        content: ": ";
+    }
+
+    .stat-value {
+        font-weight: 700;
+    }
+
+    .stat-note {
+        color: #444444;
+        font-size: 9pt;
+    }
+
+    .stat-note::before {
+        content: "  (";
+    }
+
+    .stat-note::after {
+        content: ")";
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 9.5pt;
+    }
+
+    th,
+    td {
+        padding: 3pt 5pt;
+        border: 0.5pt solid #777777;
+        background: none;
+        color: #000000;
+        text-align: left;
+        vertical-align: top;
+    }
+
+    th {
+        font-weight: 700;
+        border-bottom: 1pt solid #000000;
+    }
+
+    thead {
+        display: table-header-group;
+    }
+
+    tr,
+    .print-head,
+    .stat-card {
+        break-inside: avoid;
+    }
+
+    a {
+        color: #000000;
+        text-decoration: none;
+    }
+
+}
+
+
+/* ---------------------------------------------------------------
+   64. How a printed report reads
+   A serif face, black rules, and no shouting capitals.
+--------------------------------------------------------------- */
+
+@media print {
+
+    body,
+    .main-content,
+    table,
+    th,
+    td,
+    p,
+    dl,
+    dt,
+    dd {
+        font-family: Georgia, "Times New Roman", Times, serif;
+        color: #000000;
+    }
+
+    h1,
+    h2,
+    h3,
+    .print-title,
+    .print-org,
+    .print-subtitle,
+    .section-heading h2 {
+        font-family: Georgia, "Times New Roman", Times, serif;
+        color: #000000;
+    }
+
+    .print-title {
+        font-size: 17pt;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+    }
+
+    .print-org {
+        font-size: 9pt;
+        letter-spacing: 0.06em;
+    }
+
+    .print-subtitle {
+        font-size: 10.5pt;
+        font-style: italic;
+    }
+
+    .print-head,
+    .print-head *,
+    .print-foot {
+        border-color: #000000;
+    }
+
+    .print-head {
+        border-bottom-width: 1.5pt;
+    }
+
+    .card,
+    .panel,
+    .stat-grid,
+    .stat-card,
+    .table-wrap,
+    .form-card {
+        border: 0;
+        border-radius: 0;
+        background: none;
+        box-shadow: none;
+    }
+
+    .stat-label {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 11pt;
+    }
+
+    .stat-note {
+        color: #333333;
+        font-style: italic;
+    }
+
+    th,
+    td {
+        border: 0.75pt solid #000000;
+        font-family: Georgia, "Times New Roman", Times, serif;
+    }
+
+    th {
+        border-bottom-width: 1.5pt;
+        font-size: 9.5pt;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .print-foot {
+        font-size: 8.5pt;
+        font-style: italic;
+    }
+
+    /* ---------------------------------------------------------------
+   65. Tables on paper
+   A table cannot be scrolled sideways on a sheet of paper, so it
+   wraps instead of running off the edge. The chips inside it are
+   white lettering on a colour, and a printer drops the colour, so
+   on paper they are set as plain black words.
+--------------------------------------------------------------- */
+
+@media print {
+
+    .table-wrap {
+        overflow: visible;
+    }
+
+    table {
+        table-layout: auto;
+        font-size: 8.5pt;
+    }
+
+    th,
+    td {
+        padding: 2.5pt 3.5pt;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .status,
+    .mark {
+        display: inline;
+        min-height: 0;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: none;
+        color: #000000;
+        font-size: 8.5pt;
+        font-weight: 700;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .status::before,
+    .mark::before {
+        content: none;
+    }
+
+    .bar,
+    .share-bar {
+        display: none;
+    }
+
+}
+
+    /* ---------------------------------------------------------------
+   66. A table closes itself on paper
+   On the screen the card around a table draws its bottom edge, so
+   the last row gives up its own. There is no card on paper, so the
+   last row keeps its line and the table is a closed box.
+--------------------------------------------------------------- */
+
+@media print {
+
+    table {
+        border: 0.75pt solid #000000;
+    }
+
+    tr:last-child td,
+    tbody tr:last-child td {
+        border-bottom: 0.75pt solid #000000;
+    }
+
+}
+
+/* ---------------------------------------------------------------
+   67. Words break between words, not inside them
+   Section 65 let a word break anywhere so a wide table would fit
+   the page. It fits, but "Infrastructure" came out in three
+   pieces. A line now breaks only at a space, and the first column
+   is given the room a department's name needs.
+--------------------------------------------------------------- */
+
+@media print {
+
+    th,
+    td {
+        overflow-wrap: normal;
+        word-break: normal;
+        hyphens: none;
+    }
+
+    th:first-child,
+    td:first-child {
+        width: 24%;
+        white-space: normal;
+    }
+
+    th:not(:first-child),
+    td:not(:first-child) {
+        white-space: nowrap;
+    }
+
+}
+
+/* ---------------------------------------------------------------
+   68. A wide table still has to fit the sheet
+   Nine columns do not fit a portrait page at reading size, and a
+   column that falls off the edge is worse than a small one. The
+   headings wrap onto two lines, the type steps down, and the
+   padding is cut to what still separates one figure from the next.
+--------------------------------------------------------------- */
+
+@media print {
+
+    table {
+        font-size: 7.5pt;
+        table-layout: fixed;
+        width: 100%;
+    }
+
+    th {
+        white-space: normal;
+        overflow-wrap: normal;
+        word-break: normal;
+        hyphens: none;
+    }
+
+    th,
+    td {
+        padding: 2pt 2.5pt;
+    }
+
+    th:first-child,
+    td:first-child {
+        width: 18%;
+    }
+
+}
+
+/* ---------------------------------------------------------------
+   69. The headings may wrap after all
+   Section 67 told every column but the first to keep its text on
+   one line, which is right for a figure and wrong for a heading
+   like "Resolution rate". The ban is lifted for the headings and
+   kept for the figures under them.
+--------------------------------------------------------------- */
+
+@media print {
+
+    th:not(:first-child) {
+        white-space: normal;
+        overflow-wrap: normal;
+        word-break: normal;
+        hyphens: none;
+        vertical-align: bottom;
+    }
+
+    td:not(:first-child) {
+        white-space: nowrap;
+    }
+
+}
+
 }

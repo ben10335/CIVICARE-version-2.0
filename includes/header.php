@@ -81,9 +81,6 @@
                 ["Activity log", "staff/activity_logs.php"],
                 ["Login monitoring", "staff/login_monitoring.php"],
             ],
-            "Setup" => [
-                ["System settings", "staff/settings.php"],
-            ],
         ];
     }elseif($current_user["role"] === "lgu_admin"){
         $nav_links = [
@@ -650,7 +647,7 @@
 
 
 
-    <main class="main-content<?php if($current_user === null){ echo " public"; } ?><?php if($current_user !== null && $current_user["role"] === "citizen"){ echo " resident"; } ?><?php if(isset($is_home)){ echo " home"; } ?>">
+    <main class="main-content<?php if($current_user === null){ echo " public"; } ?><?php if($current_user !== null && $current_user["role"] === "citizen"){ echo " resident"; } ?><?php if(isset($is_home)){ echo " home"; } ?><?php if($current_user !== null && $current_user["role"] === "system_admin"){ echo " sysadmin"; } ?>">
         <?php
             if($message !== "" && !isset($hide_message)){
         ?>
