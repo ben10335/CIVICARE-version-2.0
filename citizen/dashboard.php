@@ -165,7 +165,7 @@
                         <span class="post-who">
                             <span class="post-author">You reported this</span>
                             <span class="post-time">
-                                <?php echo htmlspecialchars(date("M d, Y g:i A", strtotime($one_complaint["created_at"])));?>
+                                <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($one_complaint["created_at"])));?>
                                 &middot;
                                 <?php echo htmlspecialchars($one_complaint["reference_no"]);?>
                             </span>
@@ -223,7 +223,7 @@
 
                         <span class="post-who">
                             <span class="post-author"><?php echo htmlspecialchars($lgu_name);?></span>
-                            <span class="post-time"><?php echo htmlspecialchars(date("M d, Y g:i A", strtotime($one_news["publish_at"])));?></span>
+                            <span class="post-time"><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($one_news["publish_at"])));?></span>
                         </span>
 
                         <span class="post-type"><?php echo htmlspecialchars($one_news["announcement_type"]);?></span>

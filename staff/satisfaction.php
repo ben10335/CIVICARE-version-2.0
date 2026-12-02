@@ -39,6 +39,22 @@
         $date_to = "";
     }
 
+    // The boxes are typed as MM/DD/YYYY, the format this system shows
+    // everywhere. The database keeps a date as YYYY-MM-DD, so each one
+    // is turned round here: the typed text stays for the boxes and for
+    // the line that says what the report covers, and the turned-round
+    // copy is what the queries and the CSV link are given.
+    if($date_from !== ""){
+        $date_from = date("m/d/Y", strtotime($date_from));
+    }
+
+    if($date_to !== ""){
+        $date_to = date("m/d/Y", strtotime($date_to));
+    }
+
+    $date_from_db = $date_from === "" ? "" : date("Y-m-d", strtotime($date_from));
+    $date_to_db   = $date_to === "" ? "" : date("Y-m-d", strtotime($date_to));
+
     $summary = [
         "responses" => 0, "overall" => null, "timeliness" => null,
         "courtesy" => null, "quality" => null, "satisfied" => 0, "unhappy" => 0
@@ -47,8 +63,8 @@
     $comments = [];
 
     try{
-        $summary       = $reports->satisfaction_summary($date_from, $date_to);
-        $by_department = $reports->satisfaction_by_department($date_from, $date_to);
+        $summary       = $reports->satisfaction_summary($date_from_db, $date_to_db);
+        $by_department = $reports->satisfaction_by_department($date_from_db, $date_to_db);
         $comments      = $reports->recent_comments(10);
     }catch(PDOException $e){
         error_log("Satisfaction report error: " . $e->getMessage());
@@ -78,7 +94,7 @@
     </div>
 
     <div class="button-row report-actions">
-        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "satisfaction", "date_from" => $date_from, "date_to" => $date_to]);?>">Download CSV</a>
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "satisfaction", "date_from" => $date_from_db, "date_to" => $date_to_db]);?>">Download CSV</a>
         <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
     </div>
 
@@ -124,12 +140,18 @@
 
                 <div class="form-group">
                     <label for="date_from">Feedback from</label>
-                    <input type="date" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>">
+                    <input type="text" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>"
+                           class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                           maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                           title="Type the date as MM/DD/YYYY">
                 </div>
 
                 <div class="form-group">
                     <label for="date_to">Feedback to</label>
-                    <input type="date" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>">
+                    <input type="text" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>"
+                           class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                           maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                           title="Type the date as MM/DD/YYYY">
                 </div>
 
                 <div class="filter-buttons">
@@ -196,14 +218,14 @@
     ?>
 
     <div class="section-heading">
-        <h2>By department</h2>
+        <h2>By committee</h2>
     </div>
 
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th>Department</th>
+                    <th>Committee</th>
                     <th>Responses</th>
                     <th>Overall</th>
                     <th>Timeliness</th>
@@ -215,7 +237,7 @@
                 <?php
                     if(count($by_department) === 0){
                 ?>
-                    <tr><td colspan="6" class="muted">There are no active departments yet.</td></tr>
+                    <tr><td colspan="6" class="muted">There are no active committees yet.</td></tr>
                 <?php
                     }
 
@@ -274,9 +296,9 @@
             </div>
 
             <p class="muted">
-                <?php echo m1h($comment["department_name"] ?? "No department");?>
+                <?php echo m1h($comment["department_name"] ?? "No committee");?>
                 &middot;
-                <?php echo m1h(date("M d, Y", strtotime($comment["created_at"])));?>
+                <?php echo m1h(date("m/d/Y", strtotime($comment["created_at"])));?>
 
                 <?php
                     if($comment["reference_no"] !== null){

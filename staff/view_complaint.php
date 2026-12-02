@@ -63,7 +63,7 @@
     // -----------------------------------------------------------------
     // BEFORE AND AFTER PHOTOS OF THE WORK
     //
-    // The Department Head the complaint is with, and the member of
+    // The Committee Head the complaint is with, and the member of
     // personnel it is assigned to, can show what the place looked like
     // before the work and what it looks like after. The photos go to
     // the same table and the same folder as the resident's, told apart
@@ -127,7 +127,7 @@
         }
 
         if(!$can_add_photos){
-            $message = "Only the department handling this complaint can add photos of the work.";
+            $message = "Only the committee handling this complaint can add photos of the work.";
         }elseif($photo_stage !== "Before" && $photo_stage !== "After"){
             $message = "Please say whether the photos are from before or after the work.";
         }elseif(count($photos) === 0){
@@ -193,7 +193,7 @@
         $assigning_personnel = $can_assign_personnel && $personnel_id !== "";
 
         if($can_assign_department && !filter_var($department_id, FILTER_VALIDATE_INT)){
-            $message = "Please choose a department.";
+            $message = "Please choose a committee.";
         }elseif($assigning_personnel && !filter_var($personnel_id, FILTER_VALIDATE_INT)){
             $message = "Please choose a staff member.";
         }elseif(($can_assign_department || $assigning_personnel) && !in_array($priority, $priorities)){
@@ -203,7 +203,7 @@
         }elseif($new_status !== "" && !in_array($new_status, $allowed_statuses, true)){
             $message = "Please choose a stage you are allowed to set.";
         }elseif($new_status !== "" && !$can_record){
-            $message = "This complaint needs a department before its stage can be changed.";
+            $message = "This complaint needs a committee before its stage can be changed.";
         }elseif($new_status !== "" && $public_remarks === ""){
             $message = "Please write what the resident should be told.";
         }elseif(mb_strlen($public_remarks) > 1000 || mb_strlen($internal_notes) > 1000){
@@ -218,7 +218,7 @@
                     $department = $complaints->show_department($department_id);
 
                     if(count($department) === 0 || $department[0]["is_active"] != 1){
-                        throw new InvalidArgumentException("Please choose an active department.");
+                        throw new InvalidArgumentException("Please choose an active committee.");
                     }
 
                     $days = $settings->get("deadline_days_" . strtolower($priority), "7");
@@ -237,7 +237,7 @@
                     $person = $complaints->show_department_person($personnel_id, $user["department_id"]);
 
                     if(count($person) === 0){
-                        throw new InvalidArgumentException("Please choose a staff member from your department.");
+                        throw new InvalidArgumentException("Please choose a staff member from your committee.");
                     }
 
                     $days = $settings->get("deadline_days_" . strtolower($priority), "7");
@@ -338,17 +338,17 @@
         $next_step = "This complaint is closed. It can no longer be assigned.";
     }elseif($complaint["department_id"] === null){
         if($user["role"] === "lgu_admin"){
-            $next_step = "Next step: choose a department and a priority level in the form below.";
+            $next_step = "Next step: choose a committee and a priority level in the form below.";
             $next_step_type = "warning";
         }else{
-            $next_step = "Waiting for the LGU Administrator to assign a department.";
+            $next_step = "Waiting for the LGU Administrator to assign a committee.";
         }
     }elseif($complaint["assigned_personnel_id"] === null){
         if($user["role"] === "dept_head"){
             $next_step = "Next step: choose a staff member below, or record the stage yourself if you are handling it.";
             $next_step_type = "warning";
         }else{
-            $next_step = "Waiting for the Department Head of " . $complaint["department_name"] . " to assign a staff member.";
+            $next_step = "Waiting for the Committee Head of " . $complaint["department_name"] . " to assign a staff member.";
         }
     }else{
         $next_step = "Assigned to " . $complaint["personnel_first_name"] . " " . $complaint["personnel_last_name"] . " of " . $complaint["department_name"] . ".";
@@ -415,11 +415,11 @@
                     <p class="muted">
                         <?php
                             if($user["role"] === "personnel"){
-                                echo "Report your progress. Your Department Head marks the complaint Resolved once the work is checked.";
+                                echo "Report your progress. Your Committee Head marks the complaint Resolved once the work is checked.";
                             }elseif($user["role"] === "dept_head"){
                                 echo "Choose who handles this and say what has happened. Both are saved together.";
                             }elseif($user["role"] === "lgu_admin"){
-                                echo "Send this to a department and record its stage. Both are saved together.";
+                                echo "Send this to a committee and record its stage. Both are saved together.";
                             }
                         ?>
                     </p>
@@ -437,12 +437,12 @@
                                     if($can_assign_department){
                                 ?>
                                     <div class="form-group">
-                                        <label for="department_id">Which department should handle this?</label>
+                                        <label for="department_id">Which committee should handle this?</label>
                                         <div class="req-field has-icon">
                                             <select id="department_id" name="department_id" required>
                                             <span class="req">*</span>
                                         </div>
-                                            <option value="">Choose a department</option>
+                                            <option value="">Choose a committee</option>
                                             <?php
                                                 $chosen = $complaint["department_id"];
 
@@ -463,7 +463,7 @@
                                         <?php
                                             if($complaint["department_id"] !== null){
                                         ?>
-                                            <span class="form-hint">Choosing a different department removes the assigned staff member.</span>
+                                            <span class="form-hint">Choosing a different committee removes the assigned staff member.</span>
                                         <?php
                                             }
                                         ?>
@@ -497,7 +497,7 @@
                                         <?php
                                             if(count($personnel) === 0){
                                         ?>
-                                            <span class="form-hint">Your department has no active staff accounts yet. You can still record the stage below.</span>
+                                            <span class="form-hint">Your committee has no active staff accounts yet. You can still record the stage below.</span>
                                         <?php
                                             }else{
                                         ?>
@@ -620,7 +620,7 @@
                             if($is_closed){
                                 echo "This complaint is closed. Only the LGU Administrator can change it now.";
                             }elseif($complaint["department_id"] === null){
-                                echo "This complaint is waiting for the LGU Administrator to give it a department.";
+                                echo "This complaint is waiting for the LGU Administrator to give it a committee.";
                             }else{
                                 echo $processing->why_not($user["role"]);
                             }
@@ -667,7 +667,7 @@
                             ?>
 
                             <span class="muted">
-                                <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($update["created_at"])));?>
+                                <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($update["created_at"])));?>
                                 &middot;
                                 <?php echo htmlspecialchars($update["updated_by_name"]);?>
                             </span>
@@ -698,7 +698,7 @@
                 <h2>Assignment</h2>
 
                 <dl class="details">
-                    <dt>Department</dt>
+                    <dt>Committee</dt>
                     <dd><?php echo htmlspecialchars($complaint["department_name"] ?? "Not assigned yet");?></dd>
 
                     <dt>Staff member</dt>
@@ -729,7 +729,7 @@
                             if($complaint["deadline_at"] === null){
                                 echo "Not set";
                             }else{
-                                echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["deadline_at"])));
+                                echo htmlspecialchars(date("m/d/Y g:i A", strtotime($complaint["deadline_at"])));
                             }
                         ?>
                     </dd>
@@ -800,7 +800,7 @@
                     </dd>
 
                     <dt>Submitted on</dt>
-                    <dd><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($complaint["created_at"])));?></dd>
+                    <dd><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($complaint["created_at"])));?></dd>
                 </dl>
 
                 </details>
@@ -946,7 +946,7 @@
                     if(!$can_add_photos){
                 ?>
                     <p class="muted">
-                        Only the department this complaint is with can add photos of the work.
+                        Only the committee this complaint is with can add photos of the work.
                     </p>
                 <?php
                     }
@@ -978,20 +978,20 @@
                             foreach($assignments as $assignment){
                         ?>
                             <li>
-                                <strong><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($assignment["created_at"])));?></strong>
+                                <strong><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($assignment["created_at"])));?></strong>
 
                                 <p>
                                     <?php echo htmlspecialchars($assignment["assigner_first_name"] . " " . $assignment["assigner_last_name"]);?>
                                     assigned this to
                                     <?php
-                                        if($assignment["assignment_type"] === "Department"){
+                                        if($assignment["assignment_type"] === "Committee"){
                                             echo htmlspecialchars($assignment["department_name"]);
                                         }else{
                                             echo htmlspecialchars($assignment["personnel_first_name"] . " " . $assignment["personnel_last_name"]);
                                         }
                                     ?>.
                                     Priority: <?php echo htmlspecialchars($assignment["priority"] ?? "");?>,
-                                    deadline <?php echo htmlspecialchars(date("M j, Y", strtotime($assignment["deadline_at"])));?>.
+                                    deadline <?php echo htmlspecialchars(date("m/d/Y", strtotime($assignment["deadline_at"])));?>.
                                 </p>
 
                                 <?php

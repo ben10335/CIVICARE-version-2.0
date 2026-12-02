@@ -376,8 +376,8 @@
                         <span class="action-icon">
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/></svg>
                         </span>
-                        <span class="action-title">Departments</span>
-                        <span class="action-open">Add or edit departments &rarr;</span>
+                        <span class="action-title">Committees</span>
+                        <span class="action-open">Add or edit committees &rarr;</span>
                     </a>
 
                     <a class="action-card" href="<?php echo BASE_URL;?>staff/categories.php">
@@ -401,7 +401,7 @@
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5"/><path d="M8 17v-3M12 17v-6M16 17v-4"/></svg>
                         </span>
                         <span class="action-title">Reports and analytics</span>
-                        <span class="action-open">Counts by category and department &rarr;</span>
+                        <span class="action-open">Counts by category and committee &rarr;</span>
                     </a>
 
                     <a class="action-card" href="<?php echo BASE_URL;?>staff/announcements.php">

@@ -2,7 +2,7 @@
 
 // Module 1: Citizen Account Management
 // Handles citizen registration, profiles, verification,
-// departments, and staff accounts using PHP OOP and PDO.
+// committees, and staff accounts using PHP OOP and PDO.
 
 class MemberAccounts
 {
@@ -15,7 +15,7 @@ class MemberAccounts
     // DEPARTMENT MANAGEMENT
     // ==========================================
 
-    // Get all departments or active departments only
+    // Get all committees or active committees only
     public function departments(bool $activeOnly = false): array
     {
         $sql = "SELECT * FROM departments"
@@ -25,7 +25,7 @@ class MemberAccounts
         return $this->pdo->query($sql)->fetchAll();
     }
 
-    // Add a new department or update an existing one
+    // Add a new committee or update an existing one
     public function departmentSave(
         ?int $id,
         string $name,
@@ -33,12 +33,12 @@ class MemberAccounts
     ): void {
         if ($name === '' || mb_strlen($name) > 100) {
             throw new InvalidArgumentException(
-                'Enter a department name (max 100 characters).'
+                'Enter a committee name (max 100 characters).'
             );
         }
 
         if ($id) {
-            // Update existing department
+            // Update existing committee
             $stmt = $this->pdo->prepare(
                 'UPDATE departments
                  SET name=?, description=?
@@ -48,7 +48,7 @@ class MemberAccounts
             $stmt->execute([$name, $description, $id]);
 
         } else {
-            // Add new department
+            // Add new committee
             $stmt = $this->pdo->prepare(
                 'INSERT INTO departments(name, description)
                  VALUES(?, ?)'
@@ -58,10 +58,10 @@ class MemberAccounts
         }
     }
 
-    // Activate or deactivate a department
+    // Activate or deactivate a committee
     public function departmentToggle(int $id): void
     {
-        // Check if active staff members belong to the department
+        // Check if active staff members belong to the committee
         $stmt = $this->pdo->prepare(
             "SELECT COUNT(*)
              FROM users
@@ -71,7 +71,7 @@ class MemberAccounts
 
         $stmt->execute([$id]);
 
-        // Check department status
+        // Check committee status
         $stmt2 = $this->pdo->prepare(
             'SELECT is_active
              FROM departments
@@ -84,7 +84,7 @@ class MemberAccounts
 
         if ($active === false) {
             throw new InvalidArgumentException(
-                'Department not found.'
+                'Committee not found.'
             );
         }
 
@@ -98,7 +98,7 @@ class MemberAccounts
             );
         }
 
-        // Toggle department status
+        // Toggle committee status
         $stmt = $this->pdo->prepare(
             'UPDATE departments
              SET is_active=1-is_active
@@ -106,6 +106,102 @@ class MemberAccounts
         );
 
         $stmt->execute([$id]);
+    }
+
+    // ==========================================
+    // DELETE A DEPARTMENT
+    // ==========================================
+
+    // How many records point at each committee.
+    //
+    // Only the four that are a record of something that happened: the
+    // staff posted to it, the complaints given to it, the assignment
+    // history, and the ratings residents left about its service.
+    // Deleting a committee named by any of those would take a piece
+    // of the barangay's record with it.
+    //
+    // The complaint categories are NOT counted. A category's
+    // committee is a suggestion about where a new complaint should
+    // go, not a record of anything, and the column is allowed to be
+    // empty - Others already is. The suggestion is cleared when the
+    // committee goes.
+    public function departmentUsage(): array
+    {
+        $fetch = 'SELECT d.id,
+                      (SELECT COUNT(*) FROM users u
+                        WHERE u.department_id = d.id)
+                    + (SELECT COUNT(*) FROM complaints k
+                        WHERE k.department_id = d.id)
+                    + (SELECT COUNT(*) FROM complaint_assignments a
+                        WHERE a.department_id = d.id)
+                    + (SELECT COUNT(*) FROM feedback f
+                        WHERE f.department_id = d.id) AS used
+                  FROM departments d';
+
+        $stmt = $this->pdo->query($fetch);
+
+        $counts = [];
+
+        foreach ($stmt->fetchAll() as $row) {
+            $counts[(int) $row['id']] = (int) $row['used'];
+        }
+
+        return $counts;
+    }
+
+    // Delete a committee, but only one nothing is pointing at.
+    //
+    // The check is made here and not left to the database, so the
+    // person is told in words what is in the way instead of being
+    // shown a foreign key error.
+    public function departmentDelete($id): void
+    {
+        $id = (int) $id;
+
+        $counts = $this->departmentUsage();
+
+        if (!isset($counts[$id])) {
+            throw new InvalidArgumentException(
+                'That committee no longer exists.'
+            );
+        }
+
+        if ($counts[$id] > 0) {
+            throw new InvalidArgumentException(
+                'This committee already has staff, complaints or ratings attached to it, so it cannot be deleted. Deactivate it instead and it will stop taking new work.'
+            );
+        }
+
+        // The two steps go together: a category left pointing at a
+        // committee that no longer exists would break the next time
+        // somebody opened the categories page.
+        $this->pdo->beginTransaction();
+
+        try {
+
+            $stmt = $this->pdo->prepare(
+                'UPDATE complaint_categories
+                 SET default_department_id = NULL
+                 WHERE default_department_id = ?'
+            );
+
+            $stmt->execute([$id]);
+
+            $stmt = $this->pdo->prepare(
+                'DELETE FROM departments
+                 WHERE id=?'
+            );
+
+            $stmt->execute([$id]);
+
+            $this->pdo->commit();
+
+        } catch (Throwable $e) {
+
+            $this->pdo->rollBack();
+
+            throw $e;
+        }
     }
 
     // ==========================================
@@ -736,7 +832,7 @@ class MemberAccounts
         return $role;
     }
 
-    // Create LGU Administrator, Department Head,
+    // Create LGU Administrator, Committee Head,
     // or Government Personnel accounts
     public function createStaff(
         array $v,
@@ -759,7 +855,7 @@ class MemberAccounts
 
         $department = null;
 
-        // Department Heads and Personnel need a department
+        // Committee Heads and Personnel need a committee
         if (
             in_array(
                 $v['role'],
@@ -769,7 +865,7 @@ class MemberAccounts
         ) {
             $department = (int) ($v['department_id'] ?? 0);
 
-            // Check if the selected department is active
+            // Check if the selected committee is active
             $stmt = $this->pdo->prepare(
                 'SELECT COUNT(*)
                  FROM departments
@@ -781,7 +877,7 @@ class MemberAccounts
 
             if ((int) $stmt->fetchColumn() !== 1) {
                 throw new InvalidArgumentException(
-                    'Select an active department.'
+                    'Select an active committee.'
                 );
             }
         }

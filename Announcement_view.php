@@ -74,7 +74,7 @@
 
                     <p class="ann-meta">
                         Posted by <?php echo m1h($row["posted_by"]);?>
-                        on <?php echo m1h(date("F d, Y g:i A", strtotime($row["publish_at"])));?>
+                        on <?php echo m1h(date("m/d/Y g:i A", strtotime($row["publish_at"])));?>
                     </p>
                 </div>
 
@@ -113,7 +113,7 @@
                         </h2>
 
                         <p class="ann-meta">
-                            <?php echo m1h(date("M d, Y g:i A", strtotime($other["publish_at"])));?>
+                            <?php echo m1h(date("m/d/Y g:i A", strtotime($other["publish_at"])));?>
                         </p>
                     </div>
 

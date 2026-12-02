@@ -40,7 +40,7 @@
         }
 
         if($e instanceof PDOException && $e->getCode() === "23000"){
-            return "That email or department name already exists, or the record is in use.";
+            return "That email or committee name already exists, or the record is in use.";
         }
 
         error_log("Account error: " . $e->getMessage());

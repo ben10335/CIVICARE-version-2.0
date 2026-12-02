@@ -160,7 +160,7 @@
 
                 <div class="post-who">
                     <span class="post-author"><?php echo htmlspecialchars($lgu_name);?></span>
-                    <span class="post-time"><?php echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));?></span>
+                    <span class="post-time"><?php echo m1h(date("m/d/Y g:i A", strtotime($row["publish_at"])));?></span>
                 </div>
 
                 <span class="post-type"><?php echo m1h($row["announcement_type"]);?></span>

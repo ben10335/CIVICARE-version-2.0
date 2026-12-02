@@ -127,7 +127,7 @@
             <p class="stat-note">
                 <?php
                     if(isset($newest_by_action["login"])){
-                        echo "Last: " . htmlspecialchars(date("M j, Y g:i A", strtotime($newest_by_action["login"])));
+                        echo "Last: " . htmlspecialchars(date("m/d/Y g:i A", strtotime($newest_by_action["login"])));
                     }else{
                         echo "None recorded yet";
                     }
@@ -167,7 +167,7 @@
             <p class="stat-note">
                 <?php
                     if(isset($newest_by_action["login_failed"])){
-                        echo "Last: " . htmlspecialchars(date("M j, Y g:i A", strtotime($newest_by_action["login_failed"])));
+                        echo "Last: " . htmlspecialchars(date("m/d/Y g:i A", strtotime($newest_by_action["login_failed"])));
                     }else{
                         echo "None recorded yet";
                     }
@@ -237,7 +237,7 @@
             <p>
                 <strong>Who:</strong> <?php echo htmlspecialchars($who);?><br>
 
-                <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
+                <strong>When:</strong> <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["created_at"])));?>
             </p>
 
             <?php

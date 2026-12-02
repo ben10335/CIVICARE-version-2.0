@@ -12,7 +12,7 @@
     //                         and the audit trail. Nothing else.
     //
     //   LGU Administrator     runs the barangay. Complaints, residents,
-    //                         departments, categories, announcements,
+    //                         committees, categories, announcements,
     //                         monitoring, reports, and satisfaction.
     //
     // Barangay work is closed to the System Administrator completely:
@@ -48,9 +48,9 @@
         //
         // One question covers every operational page, because the answer
         // is the same for all of them: complaints and their details,
-        // evidence, feedback, service monitoring, department
+        // evidence, feedback, service monitoring, committee
         // performance, unresolved complaints, reports and analytics,
-        // resident satisfaction, announcements, departments, and
+        // resident satisfaction, announcements, committees, and
         // complaint categories. Summaries of these count as operational
         // information too, so there is no softer "summary only" answer.
         // ---------------------------------------------------------------
@@ -101,35 +101,31 @@
             return $role === "lgu_admin";
         }
 
-        // Seeing a resident's real name and contact number.
+        // Seeing a resident's real name, contact number and address.
+        //
+        // Both administrators make resident accounts, and whoever fills
+        // in the form has already read the name, the birthdate and the
+        // address off the barangay's own records. Masking the same
+        // facts back to them afterwards would hide nothing; it would
+        // only make the page harder to use while looking careful.
+        //
+        // What still separates the two roles is the work itself: the
+        // LGU Administrator decides about residents and complaints,
+        // and the System Administrator keeps the accounts and the log.
         public function can_view_citizen_details($role){
-            return $role === "lgu_admin";
+            return $this->can_manage_accounts($role);
         }
 
-        // Seeing the email address on a resident's account.
-        //
-        // The email is what a resident signs in with, so the barangay
-        // office needs it: to tell two residents apart, and to reach the
-        // person about a verification. The System Administrator does
-        // not. Turning an account off, giving it a new password, and
-        // reading the log are all done by account number and by role,
-        // and none of that needs to know whose account it is.
+        // Seeing the email address on a resident's account. It is what
+        // a resident signs in with, and the only thing that tells two
+        // accounts apart, so whoever looks after accounts needs it.
         public function can_view_account_email($role){
-            return $role === "lgu_admin";
+            return $this->can_manage_accounts($role);
         }
 
         // Seeing the name on a resident's account.
-        //
-        // Same reasoning as the email. Making the account moved to the
-        // LGU Administrator, who already verifies it, so nothing the
-        // System Administrator still does needs a real name attached.
-        // That role sees "x*** l***" and a status, which is enough for
-        // the technical work, and the rest of the resident's record
-        // stays closed to it: the contact number, the birthdate, the
-        // address, the verification papers, their complaints and their
-        // photos.
         public function can_view_account_name($role){
-            return $role === "lgu_admin";
+            return $this->can_manage_accounts($role);
         }
 
         // ---------------------------------------------------------------
@@ -152,12 +148,28 @@
         // so this refusal is the safeguard. See the delivered notes:
         // an LGU Administrator who is locked out has to be helped
         // directly in the database.
+        // Who may give somebody else a new password.
+        //
+        // A password reset is the strongest thing either administrator
+        // can do to an account: whoever sets the password can sign in
+        // as that person. So it is split by who the account belongs to.
+        //
+        // A resident goes to the barangay office when they are locked
+        // out, and the office is the only place that can tell it is
+        // really them standing there, so the LGU Administrator does it.
+        //
+        // Staff accounts stay with the System Administrator, who makes
+        // them in the first place.
         public function can_reset_password($actor_role, $target_role){
+            if($target_role === "citizen"){
+                return $actor_role === "lgu_admin";
+            }
+
             if($actor_role !== "system_admin"){
                 return false;
             }
 
-            return in_array($target_role, ["citizen", "dept_head", "personnel"]);
+            return in_array($target_role, ["dept_head", "personnel"]);
         }
 
         // The System Administrator may change the two photo limits only.

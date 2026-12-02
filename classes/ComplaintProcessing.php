@@ -38,7 +38,7 @@
         //
         //   Personnel      do the work, so they report progress only.
         //                  They cannot close their own complaint.
-        //   Department Head checks the work and closes it as Resolved.
+        //   Committee Head checks the work and closes it as Resolved.
         //   LGU Admin      can do either, and is the only one who can
         //                  reject a complaint as invalid.
         //   System Admin   watches; the work is done by the others.
@@ -64,7 +64,7 @@
         public function why_not($role){
 
             if($role === "system_admin"){
-                return "System Administrators watch over the system. The work is recorded by the department.";
+                return "System Administrators watch over the system. The work is recorded by the committee.";
             }
 
             return "You are not allowed to change the status of this complaint.";

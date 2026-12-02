@@ -323,7 +323,7 @@ $standing  = $citizen['verification_status'] ?? 'Unknown';
 
             <div class="pro-field">
                 <label>Birthdate</label>
-                <p class="pro-fixed"><?= m1h($citizen['birthdate']) ?></p>
+                <p class="pro-fixed"><?= m1h($citizen['birthdate'] === null ? '' : date('m/d/Y', strtotime($citizen['birthdate']))) ?></p>
             </div>
 
         </div>

@@ -7,7 +7,7 @@
         const ROLE_LABELS = [
             "system_admin" => "System Administrator",
             "lgu_admin"    => "LGU Administrator",
-            "dept_head"    => "Department Head",
+            "dept_head"    => "Committee Head",
             "personnel"    => "Government Personnel",
             "citizen"      => "Resident",
         ];

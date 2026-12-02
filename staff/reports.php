@@ -45,6 +45,22 @@
         $date_to = "";
     }
 
+    // The boxes are typed as MM/DD/YYYY, the format this system shows
+    // everywhere. The database keeps a date as YYYY-MM-DD, so each one
+    // is turned round here: the typed text stays for the boxes and for
+    // the line that says what the report covers, and the turned-round
+    // copy is what the queries and the CSV link are given.
+    if($date_from !== ""){
+        $date_from = date("m/d/Y", strtotime($date_from));
+    }
+
+    if($date_to !== ""){
+        $date_to = date("m/d/Y", strtotime($date_to));
+    }
+
+    $date_from_db = $date_from === "" ? "" : date("Y-m-d", strtotime($date_from));
+    $date_to_db   = $date_to === "" ? "" : date("Y-m-d", strtotime($date_to));
+
     $departments = [];
     $summary = [
         "total" => 0, "resolved" => 0, "rejected" => 0, "open_complaints" => 0,
@@ -56,10 +72,10 @@
 
     try{
         $departments   = $reports->show_departments();
-        $summary       = $reports->summary($date_from, $date_to, $department_id);
-        $categories    = $reports->by_category($date_from, $date_to, $department_id);
-        $by_department = $reports->by_department($date_from, $date_to);
-        $by_status     = $reports->by_status($date_from, $date_to, $department_id);
+        $summary       = $reports->summary($date_from_db, $date_to_db, $department_id);
+        $categories    = $reports->by_category($date_from_db, $date_to_db, $department_id);
+        $by_department = $reports->by_department($date_from_db, $date_to_db);
+        $by_status     = $reports->by_status($date_from_db, $date_to_db, $department_id);
     }catch(PDOException $e){
         error_log("Reports error: " . $e->getMessage());
         $message = "The report could not be built.";
@@ -78,7 +94,7 @@
     $page_title = "Reports and Analytics";
 
     $print_title = "Complaint Reports and Analytics";
-    $print_subtitle = "Complaint counts and resolution rates, by status, by category, and by department.";
+    $print_subtitle = "Complaint counts and resolution rates, by status, by category, and by committee.";
     $print_orientation = "landscape";
 
     $print_department_name = "";
@@ -90,7 +106,7 @@
     }
 
     $print_filters = [
-        "Department"    => $print_department_name,
+        "Committee"    => $print_department_name,
         "Reported from" => $date_from,
         "Reported to"   => $date_to,
     ];
@@ -107,7 +123,7 @@
     </div>
 
     <div class="button-row report-actions">
-        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "reports", "date_from" => $date_from, "date_to" => $date_to, "department_id" => $department_id]);?>">Download CSV</a>
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "reports", "date_from" => $date_from_db, "date_to" => $date_to_db, "department_id" => $department_id]);?>">Download CSV</a>
         <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
     </div>
 
@@ -152,9 +168,9 @@
             <div class="filter-grid">
 
                 <div class="form-group wide">
-                    <label for="department_id">Department</label>
+                    <label for="department_id">Committee</label>
                     <select id="department_id" name="department_id">
-                        <option value="">All departments</option>
+                        <option value="">All committees</option>
                         <?php
                             foreach($departments as $department){
                         ?>
@@ -169,12 +185,18 @@
 
                 <div class="form-group">
                     <label for="date_from">Reported from</label>
-                    <input type="date" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>">
+                    <input type="text" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>"
+                           class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                           maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                           title="Type the date as MM/DD/YYYY">
                 </div>
 
                 <div class="form-group">
                     <label for="date_to">Reported to</label>
-                    <input type="date" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>">
+                    <input type="text" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>"
+                           class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                           maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                           title="Type the date as MM/DD/YYYY">
                 </div>
 
                 <div class="filter-buttons">
@@ -285,14 +307,14 @@
     </div>
 
     <div class="section-heading">
-        <h2>By department</h2>
+        <h2>By committee</h2>
     </div>
 
     <div class="table-wrap">
         <table>
             <thead>
                 <tr>
-                    <th>Department</th>
+                    <th>Committee</th>
                     <th>Complaints</th>
                     <th>Resolved</th>
                     <th>Still open</th>
@@ -305,7 +327,7 @@
                 <?php
                     if(count($by_department) === 0){
                 ?>
-                    <tr><td colspan="7" class="muted">There are no active departments yet.</td></tr>
+                    <tr><td colspan="7" class="muted">There are no active committees yet.</td></tr>
                 <?php
                     }
 

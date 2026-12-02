@@ -10,7 +10,7 @@
     //                     still not Resolved or Rejected
     //
     // Rejected complaints are left out of the averages. They were never
-    // worked on, so counting them would make a department look fast.
+    // worked on, so counting them would make a committee look fast.
     // =================================================================
 
     class ServiceMonitoring{
@@ -26,7 +26,7 @@
             return ["Pending", "Under Investigation", "Action Taken"];
         }
 
-        // Departments, for the filter drop-downs.
+        // Committees, for the filter drop-downs.
         public function show_departments(){
 
             $sql = "SELECT id, name
@@ -185,7 +185,7 @@
 
         // =============================================================
         // PER DEPARTMENT
-        // The performance table. One row for each department.
+        // The performance table. One row for each committee.
         // =============================================================
 
         public function show_department_performance($date_from = "", $date_to = ""){
@@ -242,7 +242,7 @@
                     FROM departments d
                     LEFT JOIN complaints c
                         -- The date filter belongs in the JOIN, not the WHERE,
-                        -- so a department with no complaints still shows a row.
+                        -- so a committee with no complaints still shows a row.
                         ON c.department_id = d.id" . $filter["sql"] . "
                     WHERE d.is_active = 1
                     GROUP BY d.id, d.name

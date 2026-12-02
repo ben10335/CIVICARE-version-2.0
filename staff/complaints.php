@@ -45,16 +45,16 @@
 
     if($user["role"] === "lgu_admin"){
         $has_todo = true;
-        $todo_label = "Needs a department";
-        $todo_button = "Assign department";
-        $intro = "Your task: give each new complaint a department and a priority level.";
+        $todo_label = "Needs a committee";
+        $todo_button = "Assign committee";
+        $intro = "Your task: give each new complaint a committee and a priority level.";
     }elseif($user["role"] === "dept_head"){
         $has_todo = true;
         $todo_label = "Needs a staff member";
         $todo_button = "Assign staff member";
-        $intro = "Your task: choose a staff member for each complaint sent to your department.";
+        $intro = "Your task: choose a staff member for each complaint sent to your committee.";
     }elseif($user["role"] === "system_admin"){
-        $intro = "You can view all complaints. Assigning is done by the LGU Administrator and the Department Heads.";
+        $intro = "You can view all complaints. Assigning is done by the LGU Administrator and the Committee Heads.";
     }
 
     // What to show: "todo", "all", "overdue", or one status (from ?show= in the address).
@@ -94,12 +94,25 @@
 
     $now = date("Y-m-d H:i:s");
 
+    // How many complaints sit at each stage, so the list on the filter
+    // says what is behind every choice before it is made.
+    $status_counts = [];
+
+    foreach($statuses as $one_status){
+        $status_counts[$one_status] = 0;
+    }
+
     // Find the complaints that wait for this user's action, and the
     // complaints that are past their deadline and still open.
     $todo_ids = [];
     $overdue_ids = [];
 
     foreach($all_rows as $row){
+
+        if(isset($status_counts[$row["status"]])){
+            $status_counts[$row["status"]] = $status_counts[$row["status"]] + 1;
+        }
+
         if(!in_array($row["status"], $closed_statuses)){
             if($user["role"] === "lgu_admin" && $row["department_id"] === null){
                 $todo_ids[] = $row["id"];
@@ -145,41 +158,74 @@
         <h1>Complaints</h1>
     </div>
 
-    <!-- Filter buttons. The chosen one is yellow. -->
-    <div class="button-row filter-row">
-        <?php
-            if($has_todo){
-        ?>
-            <a href="complaints.php?show=todo" class="btn btn-small <?php if($show === "todo"){ echo "btn-primary"; } ?>">
-                <?php echo htmlspecialchars($todo_label);?> (<?php echo count($todo_ids);?>)
-            </a>
-        <?php
-            }
-        ?>
+    <!-- One list instead of eight buttons.
+         Eight buttons across a line are read one by one before the
+         right one is found, and on a narrow screen they wrapped into
+         four ragged rows. The order is the order a person thinks in:
+         everything first, then the two lists that are asking for
+         something, then the stages of a complaint in the order they
+         happen. -->
+    <form method="get" class="card filter-card">
 
-        <a href="complaints.php?show=all" class="btn btn-small <?php if($show === "all"){ echo "btn-primary"; } ?>">
-            All (<?php echo count($all_rows);?>)
-        </a>
+        <div class="filter-grid">
 
-        <a href="complaints.php?show=overdue" class="btn btn-small <?php if($show === "overdue"){ echo "btn-primary"; } ?>">
-            Overdue (<?php echo count($overdue_ids);?>)
-        </a>
+            <div class="form-group wide">
 
-        <?php
-            foreach($statuses as $type){
-                $type_label = $type;
+                <label for="show">Show</label>
 
-                if($type === "Rejected"){
-                    $type_label = "Rejected / Invalid";
-                }
-        ?>
-            <a href="complaints.php?show=<?php echo urlencode($type);?>" class="btn btn-small <?php if($show === $type){ echo "btn-primary"; } ?>">
-                <?php echo htmlspecialchars($type_label);?>
-            </a>
-        <?php
-            }
-        ?>
-    </div>
+                <select id="show" name="show" onchange="this.form.submit()">
+
+                    <optgroup label="Everything">
+                        <option value="all" <?php if($show === "all"){ echo "selected"; } ?>>
+                            All complaints (<?php echo count($all_rows);?>)
+                        </option>
+                    </optgroup>
+
+                    <optgroup label="Waiting for someone">
+                        <?php
+                            if($has_todo){
+                        ?>
+                            <option value="todo" <?php if($show === "todo"){ echo "selected"; } ?>>
+                                <?php echo htmlspecialchars($todo_label);?> (<?php echo count($todo_ids);?>)
+                            </option>
+                        <?php
+                            }
+                        ?>
+                        <option value="overdue" <?php if($show === "overdue"){ echo "selected"; } ?>>
+                            Past the deadline (<?php echo count($overdue_ids);?>)
+                        </option>
+                    </optgroup>
+
+                    <optgroup label="By stage">
+                        <?php
+                            foreach($statuses as $type){
+                                $type_label = $type;
+
+                                if($type === "Rejected"){
+                                    $type_label = "Rejected / Invalid";
+                                }
+                        ?>
+                            <option value="<?php echo m1h($type);?>" <?php if($show === $type){ echo "selected"; } ?>>
+                                <?php echo htmlspecialchars($type_label);?> (<?php echo htmlspecialchars($status_counts[$type]);?>)
+                            </option>
+                        <?php
+                            }
+                        ?>
+                    </optgroup>
+
+                </select>
+
+            </div>
+
+            <div class="filter-buttons">
+                <!-- For a browser with no script. The list submits
+                     itself everywhere else. -->
+                <button class="btn btn-primary">Show</button>
+            </div>
+
+        </div>
+
+    </form>
 
     <?php
         if(count($rows) === 0){
@@ -212,14 +258,17 @@
                     $status_text = "Rejected / Invalid";
                 }
         ?>
-            <!-- One row for each complaint. The details open underneath
-                 when the row is pressed; <details> does this on its own,
-                 so no JavaScript is needed. -->
+            <!-- One row for each complaint, open from the start.
+                 A clerk reading this list wants to know what was
+                 reported, and hiding it behind an arrow made them
+                 press once on every row to find out. The arrow is
+                 still there to fold a row away once it is dealt
+                 with. -->
             <div class="cmp-row">
 
-                <details class="cmp-fold">
+                <div class="cmp-fold">
 
-                    <summary class="cmp-summary">
+                    <div class="cmp-summary">
 
                         <!-- First line, left: what the complaint is about -->
                         <span class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></span>
@@ -243,45 +292,72 @@
                             &middot;
                             <?php echo htmlspecialchars($row["category_name"]);?>
                             &middot;
-                            Submitted <?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?>
+                            Submitted <?php echo htmlspecialchars(date("m/d/Y", strtotime($row["created_at"])));?>
                         </span>
 
                         <!-- Second line, right: the arrow and the button -->
                         <span class="cmp-controls">
 
-                            <span class="cmp-chevron" aria-hidden="true">
-                                <svg class="icon" viewBox="0 0 24 24">
-                                    <path d="M6 9l6 6 6-6"/>
-                                </svg>
-                            </span>
 
                             <?php
-                                // The link sits inside the summary, so a press
-                                // on it must not also fold the row open.
-                                if($needs_action){
-                            ?>
-                                <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
-                                   class="btn btn-small btn-primary"
-                                   onclick="event.stopPropagation();"><?php echo htmlspecialchars($todo_button);?></a>
-                            <?php
-                                }else{
-                            ?>
-                                <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
-                                   class="btn btn-small"
-                                   onclick="event.stopPropagation();">View complaint</a>
-                            <?php
+                                // The button says the job, not the page. A
+                                // clerk opening this list is here to give a
+                                // complaint its committee, so that is what
+                                // the button offers; the row above already
+                                // shows everything "View complaint" used to
+                                // be opened for.
+                                //
+                                // The row no longer folds, so the link needs no
+                                // guard against opening it.
+                                $go_label = "Open complaint";
+
+                                if($has_todo){
+                                    $go_label = $todo_button;
                                 }
                             ?>
+                            <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
+                               class="btn btn-small <?php if($needs_action){ echo "btn-primary"; } ?>"
+                               ><?php echo htmlspecialchars($go_label);?></a>
 
                         </span>
 
-                    </summary>
+                    </div>
 
-                    <!-- What is hidden until the row is opened -->
+                    <!-- What is hidden until the row is opened.
+                         What the resident actually wrote comes first
+                         and runs the whole width: it is the thing a
+                         clerk is deciding about, and opening a second
+                         page to read it was a click for nothing. -->
                     <div class="cmp-details">
 
+                        <div class="cmp-field wide">
+                            <small>What the resident reported</small>
+                            <b class="cmp-said"><?php echo nl2br(htmlspecialchars($row["description"]));?></b>
+                        </div>
+
+                        <div class="cmp-field wide">
+                            <small>Where it is</small>
+                            <b>
+                                <?php
+                                    $place = [];
+
+                                    if(($row["street"] ?? "") !== ""){
+                                        $place[] = $row["street"];
+                                    }
+
+                                    $place[] = "Purok " . $row["purok"];
+
+                                    if(($row["landmark"] ?? "") !== ""){
+                                        $place[] = "near " . $row["landmark"];
+                                    }
+
+                                    echo htmlspecialchars(implode(", ", $place));
+                                ?>
+                            </b>
+                        </div>
+
                         <div class="cmp-field">
-                            <small>Department</small>
+                            <small>Committee</small>
                             <b><?php echo htmlspecialchars($row["department_name"] ?? "Not assigned yet");?></b>
                         </div>
 
@@ -319,7 +395,7 @@
                                     if($row["deadline_at"] === null){
                                         echo "Not set";
                                     }else{
-                                        echo htmlspecialchars(date("M j, Y", strtotime($row["deadline_at"])));
+                                        echo htmlspecialchars(date("m/d/Y", strtotime($row["deadline_at"])));
                                     }
                                 ?>
                             </b>
@@ -327,7 +403,7 @@
 
                     </div>
 
-                </details>
+                </div>
 
             </div>
         <?php

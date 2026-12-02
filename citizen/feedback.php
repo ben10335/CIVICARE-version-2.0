@@ -233,7 +233,7 @@
                             if($row["resolved_at"] === null){
                                 echo "- not recorded";
                             }else{
-                                echo htmlspecialchars(date("M j, Y", strtotime($row["resolved_at"])));
+                                echo htmlspecialchars(date("m/d/Y", strtotime($row["resolved_at"])));
                             }
                         ?>
                     </span>
@@ -289,7 +289,7 @@
                         }
                     ?>
 
-                    <span class="rl-meta">Sent <?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?></span>
+                    <span class="rl-meta">Sent <?php echo htmlspecialchars(date("m/d/Y", strtotime($row["created_at"])));?></span>
                 </span>
 
             </div>

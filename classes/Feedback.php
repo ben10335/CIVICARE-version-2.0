@@ -103,7 +103,7 @@
             return $prep->fetchAll();
         }
 
-        // Ratings of the complaints of one department, for the Department Head.
+        // Ratings of the complaints of one committee, for the Committee Head.
         public function show_department_feedback($department_id){
             $fetch = "SELECT feedback.*, complaints.reference_no, complaints.subject,
                         departments.name AS department_name,

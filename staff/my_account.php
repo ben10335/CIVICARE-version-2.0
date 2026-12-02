@@ -178,7 +178,7 @@
                             if($row["last_login_at"] === null){
                                 echo "Never";
                             }else{
-                                echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["last_login_at"])));
+                                echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["last_login_at"])));
                             }
                         ?>
                     </dd>

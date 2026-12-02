@@ -120,9 +120,9 @@
             </dd>
 
             <dt>Submitted</dt>
-            <dd><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?></dd>
+            <dd><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["created_at"])));?></dd>
 
-            <dt>Department</dt>
+            <dt>Committee</dt>
             <dd><?php echo htmlspecialchars($row["department_name"] ?? "Not yet assigned");?></dd>
 
             <?php
@@ -177,7 +177,7 @@
             ?>
                 <li>
                     <span class="status <?php echo htmlspecialchars($update_class);?>"><?php echo htmlspecialchars($update["new_status"]);?></span>
-                    <span class="muted"><?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($update["created_at"])));?></span>
+                    <span class="muted"><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($update["created_at"])));?></span>
                     <p><?php echo nl2br(htmlspecialchars($update["public_remarks"] ?? ""));?></p>
                 </li>
             <?php
@@ -262,7 +262,7 @@
                         &middot;
                         <?php echo htmlspecialchars($row["purok"]);?>
                         &middot;
-                        <?php echo htmlspecialchars(date("M j, Y", strtotime($row["created_at"])));?>
+                        <?php echo htmlspecialchars(date("m/d/Y", strtotime($row["created_at"])));?>
                     </span>
                 </span>
 

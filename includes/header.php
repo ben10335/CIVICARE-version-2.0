@@ -64,7 +64,7 @@
         // The System Administrator looks after accounts, the technical
         // settings and the audit trail. Every operational page - the
         // complaints, the feedback, the reports, the announcements, the
-        // departments and the categories - is refused to this role by
+        // committees and the categories - is refused to this role by
         // RolePolicy, so those links are not put in the menu at all. A
         // link that only answers "You do not have permission" is worse
         // than no link.
@@ -86,6 +86,7 @@
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
+            ["Announcements", "staff/announcements.php", "megaphone"],
             ["Feedback", "staff/feedback.php", "file"],
         ];
         $nav_groups = [
@@ -93,19 +94,18 @@
                 ["Residents", "staff/citizens.php"],
                 ["Staff accounts", "staff/accounts.php"],
             ],
+            // Posting a notice is not watching a service, so
+            // Announcements sits on its own above, under Complaints.
             "Monitor service" => [
                 ["Service monitoring", "staff/monitoring.php"],
-                ["Department performance", "staff/performance.php"],
+                ["Committee performance", "staff/performance.php"],
                 ["Unresolved complaints", "staff/unresolved.php"],
                 ["Reports and analytics", "staff/reports.php"],
                 ["Resident satisfaction", "staff/satisfaction.php"],
-                ["Announcements", "staff/announcements.php"],
             ],
             "Setup" => [
-                ["Departments", "staff/departments.php"],
+                ["Committees", "staff/departments.php"],
                 ["Complaint categories", "staff/categories.php"],
-                ["System settings", "staff/settings.php"],
-                ["Activity log", "staff/activity_logs.php"],
             ],
         ];
     }else{

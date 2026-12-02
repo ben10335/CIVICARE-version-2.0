@@ -236,9 +236,9 @@
 
         // Who may add one.
         //
-        // The Department Head of the department the complaint is with,
+        // The Committee Head of the committee the complaint is with,
         // and the member of personnel it is assigned to. Nobody else:
-        // not the other departments, and not the two administrators,
+        // not the other committees, and not the two administrators,
         // who do not do the work and should not be able to say what it
         // looked like. A complaint that has been thrown out takes no
         // more photos.
@@ -291,6 +291,7 @@
 
         public function show_complaints(){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
+                        complaints.description, complaints.purok, complaints.street, complaints.landmark,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
                         complaints.department_id, complaints.assigned_personnel_id,
                         complaint_categories.name AS category_name, departments.name AS department_name,
@@ -307,6 +308,7 @@
 
         public function show_department_complaints($department_id){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
+                        complaints.description, complaints.purok, complaints.street, complaints.landmark,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
                         complaints.department_id, complaints.assigned_personnel_id,
                         complaint_categories.name AS category_name, departments.name AS department_name,
@@ -326,6 +328,7 @@
 
         public function show_personnel_complaints($personnel_id){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
+                        complaints.description, complaints.purok, complaints.street, complaints.landmark,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
                         complaints.department_id, complaints.assigned_personnel_id,
                         complaint_categories.name AS category_name, departments.name AS department_name,
@@ -413,7 +416,7 @@
                     WHERE id = :id AND first_response_at IS NULL";
 
             $insert = "INSERT INTO complaint_assignments(complaint_id, assignment_type, department_id, priority, deadline_at, remarks, assigned_by)
-                    VALUES(:complaint_id, 'Department', :department_id, :priority, :deadline_at, :remarks, :assigned_by)";
+                    VALUES(:complaint_id, 'Committee', :department_id, :priority, :deadline_at, :remarks, :assigned_by)";
 
             try{
                 $this->pdo->beginTransaction();

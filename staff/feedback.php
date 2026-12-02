@@ -33,8 +33,8 @@
     $rows = [];
 
     try{
-        // Administrators see every rating, a Department Head only the
-        // ratings of their department, and Personnel only their own.
+        // Administrators see every rating, a Committee Head only the
+        // ratings of their committee, and Personnel only their own.
         if($user["role"] === "system_admin" || $user["role"] === "lgu_admin"){
             $rows = $feedback->show_all_feedback();
         }elseif($user["role"] === "dept_head"){
@@ -93,8 +93,8 @@
             <p>
                 <strong>Reference No.:</strong> <?php echo htmlspecialchars($row["reference_no"]);?><br>
                 <strong>Resident:</strong> <?php echo htmlspecialchars($row["citizen_first_name"] . " " . $row["citizen_last_name"]);?><br>
-                <strong>Department:</strong> <?php echo htmlspecialchars($row["department_name"] ?? "Not recorded");?><br>
-                <strong>Sent on:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
+                <strong>Committee:</strong> <?php echo htmlspecialchars($row["department_name"] ?? "Not recorded");?><br>
+                <strong>Sent on:</strong> <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["created_at"])));?>
             </p>
 
             <p>

@@ -13,7 +13,7 @@
     $user = $auth->user();
 
     // The System Administrator keeps the system running, so it sees and
-    // changes the technical settings only. The days a department is
+    // changes the technical settings only. The days a committee is
     // given to finish a complaint, and the name, address and contact of
     // the barangay, are operational decisions: they are not shown to
     // that role at all, not even as read-only rows. The LGU
@@ -243,7 +243,7 @@
                         echo htmlspecialchars($row["setting_value"]);
                     }
                 ?><br>
-                <strong>Last changed:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["updated_at"])));?>
+                <strong>Last changed:</strong> <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["updated_at"])));?>
             </p>
 
             <a class="btn btn-primary btn-block" href="settings.php?key=<?php echo urlencode($row["setting_key"]);?>">Change this</a>

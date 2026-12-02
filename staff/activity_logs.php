@@ -3,7 +3,10 @@
     require_once "../civicare_functions.php";
 
     $auth = new Auth($pdo);
-    $auth->require_role(["system_admin", "lgu_admin"]);
+    // The audit trail belongs to the System Administrator. It is
+    // the record of who opened the system and what was changed in
+    // the accounts, which is that role's work and nobody else's.
+    $auth->require_role(["system_admin"]);
 
     $logs = new ActivityLogs($pdo);
     $message = "";
@@ -39,14 +42,14 @@
         "password_reset"               => "Changed an account password",
         "setting_updated"              => "Changed a system setting",
         "citizen_verification"         => "Decided on a resident's verification",
-        "department_created"           => "Added a department",
-        "department_updated"           => "Changed a department",
-        "department_status_changed"    => "Hid or showed a department",
+        "department_created"           => "Added a committee",
+        "department_updated"           => "Changed a committee",
+        "department_status_changed"    => "Hid or showed a committee",
         "category_created"             => "Added a complaint category",
         "category_updated"             => "Changed a complaint category",
         "category_status_changed"      => "Hid or showed a complaint category",
         "complaint_submitted"          => "Sent a complaint",
-        "complaint_department_assigned"=> "Sent a complaint to a department",
+        "complaint_department_assigned"=> "Sent a complaint to a committee",
         "complaint_personnel_assigned" => "Gave a complaint to a staff member",
         "complaint_status_updated"     => "Updated the status of a complaint",
         "complaint_status_changed"     => "Updated the status of a complaint",
@@ -118,7 +121,7 @@
 
             foreach($logs->show_logs() as $one_row){
 
-                // Barangay work - complaints, ratings, departments,
+                // Barangay work - complaints, ratings, committees,
                 // reports - is not this role's business.
                 if(!isset($sysadmin_actions[$one_row["action"]])){
                     continue;
@@ -289,7 +292,7 @@
                     }
                 ?><br>
 
-                <strong>When:</strong> <?php echo htmlspecialchars(date("M j, Y g:i A", strtotime($row["created_at"])));?>
+                <strong>When:</strong> <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["created_at"])));?>
             </p>
 
             <?php

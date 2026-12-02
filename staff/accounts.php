@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // RESET A STAFF PASSWORD
         //
         // Only the System Administrator may do this, and only for a
-        // Department Head or Government Personnel. An LGU Administrator
+        // Committee Head or Government Personnel. An LGU Administrator
         // password cannot be reset here: that would be a way into the
         // complaints and the residents' records through the front door,
         // which is what the role separation is meant to prevent.
@@ -200,14 +200,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // RETRIEVE STAFF AND DEPARTMENTS
 // ==========================================
 
-// Get active departments, used both for the new-account form and for
-// the department filter. This is a list of names and ids only; it does
-// not open department management.
+// Get active committees, used both for the new-account form and for
+// the committee filter. This is a list of names and ids only; it does
+// not open committee management.
 $departments = $accounts->departments(true);
 
 // ==========================================
 // SEARCH AND FILTER
-// The narrowing is done in the query now, so role and department can
+// The narrowing is done in the query now, so role and committee can
 // be filtered as well as status and the search words.
 // ==========================================
 
@@ -289,7 +289,7 @@ require '../includes/header.php';
 
     <p class="muted">
         System Administrators can create LGU Administrator accounts.
-        Both administrative roles can create Department Head
+        Both administrative roles can create Committee Head
         and Personnel accounts.
     </p>
 
@@ -314,7 +314,7 @@ require '../includes/header.php';
                             <option value="lgu_admin">LGU Administrator</option>
                         <?php endif; ?>
 
-                        <option value="dept_head">Department Head</option>
+                        <option value="dept_head">Committee Head</option>
                         <option value="personnel">Government Personnel</option>
 
                     </select>
@@ -376,11 +376,11 @@ require '../includes/header.php';
 
             <div class="form-group">
 
-                <label for="department_id">Department</label>
+                <label for="department_id">Committee</label>
 
                 <select id="department_id" name="department_id">
 
-                    <option value="">No department (LGU Admin)</option>
+                    <option value="">No committee (LGU Admin)</option>
 
                     <?php foreach ($departments as $department): ?>
                         <option value="<?= m1h($department['id']) ?>">
@@ -390,7 +390,7 @@ require '../includes/header.php';
 
                 </select>
 
-                <span class="form-hint">Required for department heads and personnel.</span>
+                <span class="form-hint">Required for committee heads and personnel.</span>
 
             </div>
 
@@ -523,11 +523,11 @@ require '../includes/header.php';
 
         <div class="form-group">
 
-            <label for="department_filter">Department</label>
+            <label for="department_filter">Committee</label>
 
             <select id="department_filter" name="department_filter">
 
-                <option value="">All departments</option>
+                <option value="">All committees</option>
 
                 <?php foreach ($departments as $one_department): ?>
 
@@ -618,7 +618,7 @@ require '../includes/header.php';
                     $staff_member['role'] === 'lgu_admin'
                 );
 
-            // Only a Department Head or Personnel password may be reset
+            // Only a Committee Head or Personnel password may be reset
             // from here, and only by the System Administrator.
             $can_reset = $policy->can_reset_password(
                 $actor['role'],
@@ -651,18 +651,18 @@ require '../includes/header.php';
                     <p class="res-email">
                         <?= m1h($auth->role_label($staff_member['role'])) ?>
                         &middot;
-                        <?= m1h($staff_member['department_name'] ?? 'No department') ?>
+                        <?= m1h($staff_member['department_name'] ?? 'No committee') ?>
                         &middot;
                         <?= m1h($staff_member['email']) ?>
                     </p>
 
                     <p class="res-email muted">
-                        Created <?= m1h(date('M j, Y', strtotime($staff_member['created_at']))) ?>
+                        Created <?= m1h(date('m/d/Y', strtotime($staff_member['created_at']))) ?>
                         &middot;
                         Last login:
                         <?= $staff_member['last_login_at'] === null
                             ? 'Never'
-                            : m1h(date('M j, Y', strtotime($staff_member['last_login_at']))) ?>
+                            : m1h(date('m/d/Y', strtotime($staff_member['last_login_at']))) ?>
                     </p>
 
                 </div>

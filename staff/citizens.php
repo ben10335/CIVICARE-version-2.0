@@ -14,9 +14,9 @@ $policy = new RolePolicy($pdo);
 $actor = $auth->user();
 
 // New accounts are made Verified, so the Verify and Reject buttons only
-// appear on the older rows that are still Pending or Rejected. The
-// System Administrator never sees them at all, and sees the page with
-// the names and email addresses masked.
+// appear on the older rows that are still Pending or Rejected, and only
+// for the LGU Administrator. Deciding whether somebody really lives in
+// the barangay is barangay work.
 $can_verify = $policy->can_verify_citizens($actor['role']);
 
 $mask_details = !$policy->can_view_citizen_details($actor['role']);
@@ -33,19 +33,15 @@ $show_name = $policy->can_view_account_name($actor['role']);
 $can_reset = $policy->can_reset_password($actor['role'], 'citizen');
 
 // Residents no longer sign themselves up: the barangay office makes the
-// account for them.
+// account for them. Both administrators can do it, because both sit in
+// that office and both already hold the records the form is copied
+// from.
 //
-// That is barangay work, not system administration, so the form belongs
-// to the LGU Administrator - the same person who checks the resident
-// against the barangay records and verifies them afterwards. The
-// System Administrator keeps the accounts working and never creates a
-// resident.
-//
-// The account is created Verified. The office has already identified
-// the person from its own records before typing the row, so there is
-// nobody left to check them against; leaving it Pending would only lock
-// out a resident the office itself vouched for.
-$can_create = $policy->can_verify_citizens($actor['role']);
+// The account is created Verified. Whoever fills in the form has
+// already identified the person from the barangay's own records, so
+// there is nobody left to check them against; leaving it Pending would
+// only lock out a resident the office itself vouched for.
+$can_create = $policy->can_manage_accounts($actor['role']);
 
 // Which account is having its password changed, when the reset form is
 // open. Nothing is generated: the resident types their own password,
@@ -113,7 +109,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 );
             }
 
-            $accounts->register($values);
+            // The box is typed as MM/DD/YYYY, which is how this system
+            // shows a date. The database keeps YYYY-MM-DD, so it is
+            // turned round before the account is made. The typed text
+            // is left alone, so the form comes back as the person wrote
+            // it if anything else is wrong.
+            $to_save = $values;
+
+            if ($to_save['birthdate'] !== '' && strtotime($to_save['birthdate']) !== false) {
+                $to_save['birthdate'] = date('Y-m-d', strtotime($to_save['birthdate']));
+            }
+
+            $accounts->register($to_save);
 
             (new ActivityLogs($pdo))->insert_data(
                 $actor['id'],
@@ -480,7 +487,10 @@ foreach ($rows as $one) {
         <div class="form-group">
             <label for="birthdate">8. Birthdate</label>
             <div class="req-field has-icon">
-                <input type="date" id="birthdate" name="birthdate" required
+                <input type="text" id="birthdate" name="birthdate" required
+                       class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                       maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                       title="Type the date as MM/DD/YYYY"
                        value="<?= m1h($values['birthdate']) ?>">
                 <span class="req">*</span>
             </div>
@@ -635,12 +645,12 @@ foreach ($rows as $one) {
                         <p class="res-email muted">
                             Account no. <?= m1h($citizen['id']) ?>
                             &middot;
-                            Created <?= m1h(date('M j, Y', strtotime($citizen['created_at']))) ?>
+                            Created <?= m1h(date('m/d/Y', strtotime($citizen['created_at']))) ?>
                             &middot;
                             Last login:
                             <?= $citizen['last_login_at'] === null
                                 ? 'Never'
-                                : m1h(date('M j, Y', strtotime($citizen['last_login_at']))) ?>
+                                : m1h(date('m/d/Y', strtotime($citizen['last_login_at']))) ?>
                         </p>
 
                     <?php endif; ?>

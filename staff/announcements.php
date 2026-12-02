@@ -515,7 +515,7 @@
                                 if($row["publish_at"] === null){
                                     echo "No publish date yet";
                                 }else{
-                                    echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));
+                                    echo m1h(date("m/d/Y g:i A", strtotime($row["publish_at"])));
                                 }
                             ?>
                             &middot;

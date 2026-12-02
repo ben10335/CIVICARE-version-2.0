@@ -39,12 +39,28 @@
         $date_to = "";
     }
 
+    // The boxes are typed as MM/DD/YYYY, the format this system shows
+    // everywhere. The database keeps a date as YYYY-MM-DD, so each one
+    // is turned round here: the typed text stays for the boxes and for
+    // the line that says what the report covers, and the turned-round
+    // copy is what the queries and the CSV link are given.
+    if($date_from !== ""){
+        $date_from = date("m/d/Y", strtotime($date_from));
+    }
+
+    if($date_to !== ""){
+        $date_to = date("m/d/Y", strtotime($date_to));
+    }
+
+    $date_from_db = $date_from === "" ? "" : date("Y-m-d", strtotime($date_from));
+    $date_to_db   = $date_to === "" ? "" : date("Y-m-d", strtotime($date_to));
+
     $rows = [];
 
     try{
-        $rows = $monitoring->show_department_performance($date_from, $date_to);
+        $rows = $monitoring->show_department_performance($date_from_db, $date_to_db);
     }catch(PDOException $e){
-        error_log("Department performance error: " . $e->getMessage());
+        error_log("Committee performance error: " . $e->getMessage());
         $message = "The performance figures could not be loaded.";
     }
 
@@ -58,10 +74,10 @@
         $all_overdue = $all_overdue + (int) $row["overdue"];
     }
 
-    $page_title = "Department Performance";
+    $page_title = "Committee Performance";
 
-    $print_title = "Department Performance Report";
-    $print_subtitle = "How each department is doing on the complaints sent to it.";
+    $print_title = "Committee Performance Report";
+    $print_subtitle = "How each committee is doing on the complaints sent to it.";
     $print_orientation = "landscape";
 
     $print_filters = [
@@ -77,18 +93,18 @@
 
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
-        <h1>Department performance</h1>
+        <h1>Committee performance</h1>
     </div>
 
     <div class="button-row report-actions">
-        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "performance", "date_from" => $date_from, "date_to" => $date_to]);?>">Download CSV</a>
+        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "performance", "date_from" => $date_from_db, "date_to" => $date_to_db]);?>">Download CSV</a>
         <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
     </div>
 
     <div class="stat-grid">
 
         <div class="stat-card">
-            <p class="stat-label">Departments</p>
+            <p class="stat-label">Committees</p>
             <p class="stat-value"><?php echo m1h(count($rows));?></p>
             <p class="stat-note">Active right now</p>
         </div>
@@ -96,7 +112,7 @@
         <div class="stat-card">
             <p class="stat-label">Complaints handled</p>
             <p class="stat-value"><?php echo m1h($all_total);?></p>
-            <p class="stat-note">Across every department</p>
+            <p class="stat-note">Across every committee</p>
         </div>
 
         <div class="stat-card">
@@ -129,12 +145,18 @@
 
                 <div class="form-group">
                     <label for="date_from">Reported from</label>
-                    <input type="date" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>">
+                    <input type="text" id="date_from" name="date_from" value="<?php echo m1h($date_from);?>"
+                           class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                           maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                           title="Type the date as MM/DD/YYYY">
                 </div>
 
                 <div class="form-group">
                     <label for="date_to">Reported to</label>
-                    <input type="date" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>">
+                    <input type="text" id="date_to" name="date_to" value="<?php echo m1h($date_to);?>"
+                           class="date-box" placeholder="MM/DD/YYYY" inputmode="numeric"
+                           maxlength="10" pattern="(0[1-9]|1[0-2])/(0[1-9]|[12][0-9]|3[01])/[0-9]{4}"
+                           title="Type the date as MM/DD/YYYY">
                 </div>
 
                 <div class="filter-buttons">
@@ -160,14 +182,14 @@
     </section>
 
     <div class="section-heading">
-        <h2>By department</h2>
+        <h2>By committee</h2>
     </div>
 
     <?php
         if(count($rows) === 0){
     ?>
         <section class="card">
-            <p class="muted">There are no active departments yet.</p>
+            <p class="muted">There are no active committees yet.</p>
         </section>
     <?php
         }else{
@@ -176,7 +198,7 @@
             <table>
                 <thead>
                     <tr>
-                        <th>Department</th>
+                        <th>Committee</th>
                         <th class="mid">Complaints</th>
                         <th class="mid">Resolved</th>
                         <th class="mid">Still open</th>

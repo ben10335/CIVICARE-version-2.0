@@ -9,10 +9,10 @@
     // Two things worth knowing before reading the queries:
     //   - Rejected complaints are left out of resolution rates. They
     //     were never worked on, so counting them would flatter a
-    //     department that rejects a lot.
+    //     committee that rejects a lot.
     //   - Feedback comes in two kinds. 'Complaint' feedback is tied to
-    //     one complaint, so its department is read through that
-    //     complaint. 'Service' feedback names a department straight
+    //     one complaint, so its committee is read through that
+    //     complaint. 'Service' feedback names a committee straight
     //     away. COALESCE puts the two together.
     // =================================================================
 
@@ -280,9 +280,9 @@
 
             $range = $this->dates($date_from, $date_to, "f.created_at");
 
-            // Feedback about one complaint finds its department through
+            // Feedback about one complaint finds its committee through
             // that complaint; feedback about a service names the
-            // department itself.
+            // committee itself.
             $sql = "SELECT
                         d.id,
                         d.name,

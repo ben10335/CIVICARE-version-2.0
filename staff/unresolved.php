@@ -77,7 +77,7 @@
     }
 
     $print_filters = [
-        "Department"       => $print_department_name,
+        "Committee"       => $print_department_name,
         "Waiting at least" => $print_waited,
         "Narrowed to"      => $print_late_only,
     ];
@@ -121,7 +121,7 @@
         <div class="stat-card">
             <p class="stat-label">Not assigned</p>
             <p class="stat-value"><?php echo m1h($summary["unassigned"]);?></p>
-            <p class="stat-note">Waiting for a department</p>
+            <p class="stat-note">Waiting for a committee</p>
         </div>
 
         <div class="stat-card">
@@ -139,9 +139,9 @@
             <div class="filter-grid">
 
                 <div class="form-group wide">
-                    <label for="department_id">Department</label>
+                    <label for="department_id">Committee</label>
                     <select id="department_id" name="department_id">
-                        <option value="">All departments</option>
+                        <option value="">All committees</option>
                         <?php
                             foreach($departments as $department){
                         ?>
@@ -211,7 +211,7 @@
                     <tr>
                         <th>Reference</th>
                         <th>Complaint</th>
-                        <th>Department</th>
+                        <th>Committee</th>
                         <th>Status</th>
                         <th>Waiting</th>
                         <th>Deadline</th>
@@ -226,7 +226,7 @@
                             <td>
                                 <strong><?php echo m1h($row["reference_no"] ?? "—");?></strong>
                                 <br>
-                                <small class="muted"><?php echo m1h(date("M d, Y", strtotime($row["created_at"])));?></small>
+                                <small class="muted"><?php echo m1h(date("m/d/Y", strtotime($row["created_at"])));?></small>
                             </td>
 
                             <td>
@@ -275,7 +275,7 @@
                                            . m1h(m5_hours($row["past_deadline_hours"]))
                                            . ' late</span>';
                                     }else{
-                                        echo m1h(date("M d, Y", strtotime($row["deadline_at"])));
+                                        echo m1h(date("m/d/Y", strtotime($row["deadline_at"])));
                                     }
                                 ?>
                             </td>

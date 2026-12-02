@@ -115,8 +115,8 @@
 
             $lines[] = [];
 
-            $lines[] = ["By department"];
-            $lines[] = ["Department", "Complaints", "Resolved", "Still open", "Rejected", "Resolution rate (%)", "Average resolution (hours)"];
+            $lines[] = ["By committee"];
+            $lines[] = ["Committee", "Complaints", "Resolved", "Still open", "Rejected", "Resolution rate (%)", "Average resolution (hours)"];
 
             foreach($by_department as $row){
                 $lines[] = [
@@ -142,7 +142,7 @@
             $lines[] = [];
 
             $lines[] = ["Complaint by complaint"];
-            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Department", "Staff member", "Status", "Response (hours)", "Resolution (hours)", "Age (hours)", "Deadline", "Past deadline"];
+            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Committee", "Staff member", "Status", "Response (hours)", "Resolution (hours)", "Age (hours)", "Deadline", "Past deadline"];
 
             foreach($rows as $row){
                 $lines[] = [
@@ -163,11 +163,11 @@
 
         }elseif($report === "performance"){
 
-            $title = "Department Performance";
+            $title = "Committee Performance";
 
             $rows = $monitoring->show_department_performance($date_from, $date_to);
 
-            $lines[] = ["Department", "Complaints", "Resolved", "Still open", "Past deadline", "Resolution rate (%)", "Average response (hours)", "Average resolution (hours)", "On time (%)"];
+            $lines[] = ["Committee", "Complaints", "Resolved", "Still open", "Past deadline", "Resolution rate (%)", "Average response (hours)", "Average resolution (hours)", "On time (%)"];
 
             foreach($rows as $row){
                 $lines[] = [
@@ -195,8 +195,8 @@
             $lines[] = ["Unhappy (1 or 2)", $summary["unhappy"]];
             $lines[] = [];
 
-            $lines[] = ["By department"];
-            $lines[] = ["Department", "Responses", "Overall", "Timeliness", "Courtesy", "Quality"];
+            $lines[] = ["By committee"];
+            $lines[] = ["Committee", "Responses", "Overall", "Timeliness", "Courtesy", "Quality"];
 
             foreach($by_department as $row){
                 $lines[] = [
@@ -208,7 +208,7 @@
             $lines[] = [];
 
             $lines[] = ["What residents wrote"];
-            $lines[] = ["Date", "Reference", "Department", "Overall", "Comment"];
+            $lines[] = ["Date", "Reference", "Committee", "Overall", "Comment"];
 
             foreach($comments as $row){
                 $lines[] = [
@@ -236,7 +236,7 @@
             $lines[] = [];
 
             $lines[] = ["Oldest first"];
-            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Department", "Staff member", "Status", "Waiting (hours)", "Deadline", "Past deadline"];
+            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Committee", "Staff member", "Status", "Waiting (hours)", "Deadline", "Past deadline"];
 
             foreach($rows as $row){
                 $lines[] = [
@@ -279,7 +279,7 @@
     fputcsv($out, [$title]);
     fputcsv($out, [$policy->csv_safe($lgu_name)]);
     fputcsv($out, ["Date range", $range]);
-    fputcsv($out, ["Downloaded on", date("Y-m-d H:i")]);
+    fputcsv($out, ["Downloaded on", date("m/d/Y g:i A")]);
     fputcsv($out, []);
 
     foreach($lines as $line){

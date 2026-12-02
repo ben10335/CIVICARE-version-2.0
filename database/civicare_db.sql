@@ -400,23 +400,32 @@ CREATE TABLE activity_logs (
 -- =====================================================================
 
 -- Departments (generic barangay; edit or add more in the system)
+-- The seven standing committees of the barangay council. The table is
+-- still called departments: renaming a table means renaming it in
+-- every class, every page and every foreign key, and the word a person
+-- reads on the screen is set by the pages, not by the schema.
 INSERT INTO departments (name, description) VALUES
-('Sanitation and Waste Management', 'Garbage collection, cleanliness, and waste segregation'),
-('Peace and Order',                 'Barangay tanod, disturbances, and public safety'),
-('Engineering and Infrastructure',  'Roads, drainage, streetlights, and public facilities'),
-('Health Services',                 'Barangay health center, sanitation health risks, and stray animals');
+('Education and Tourism',     'Schools, scholarships, youth programs, and local tourism'),
+('Peace and Order',           'Barangay tanod, disturbances, and public safety'),
+('Appropriation and Finance', 'Barangay budget, spending, and financial records'),
+('Social Services',           'Assistance for families, senior citizens, and persons with disabilities'),
+('Health and Nutrition',      'Barangay health center, feeding programs, and medical concerns'),
+('Health and Sanitation',     'Garbage collection, cleanliness, drainage health risks, and stray animals'),
+('Infrastructure',            'Roads, sidewalks, streetlights, and public facilities');
 
--- Complaint categories, each with a suggested department
+-- Each category carries the committee a complaint of that kind should
+-- normally go to. It is a suggestion the LGU Administrator can change
+-- on any single complaint, which is why Others is allowed to have none.
 INSERT INTO complaint_categories (name, description, default_department_id) VALUES
-('Uncollected Garbage',          'Missed garbage collection or overflowing bins',      1),
-('Illegal Dumping',              'Trash dumped in vacant lots, rivers, or streets',    1),
-('Clogged Drainage or Flooding', 'Blocked canals and flooding after rain',             3),
-('Road or Sidewalk Damage',      'Potholes, cracks, and unsafe walkways',              3),
-('Broken Streetlight',           'Streetlights that are off or damaged',               3),
+('Uncollected Garbage',          'Missed garbage collection or overflowing bins',      6),
+('Illegal Dumping',              'Trash dumped in vacant lots, rivers, or streets',    6),
+('Clogged Drainage or Flooding', 'Blocked canals and flooding after rain',             7),
+('Road or Sidewalk Damage',      'Potholes, cracks, and unsafe walkways',              7),
+('Broken Streetlight',           'Streetlights that are off or damaged',               7),
 ('Noise Disturbance',            'Loud music, karaoke, or other noise at night',       2),
 ('Illegal Parking or Obstruction','Vehicles or items blocking roads and sidewalks',    2),
-('Stray Animals',                'Stray dogs or cats causing danger or nuisance',      4),
-('Public Health Concern',        'Stagnant water, pests, or other health risks',       4),
+('Stray Animals',                'Stray dogs or cats causing danger or nuisance',      6),
+('Public Health Concern',        'Stagnant water, pests, or other health risks',       5),
 ('Others',                       'Concerns that do not fit the categories above',      NULL);
 
 -- First System Administrator

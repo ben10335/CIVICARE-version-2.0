@@ -10,13 +10,13 @@ $auth = new Auth($pdo);
 // Only System Admin and LGU Admin can access this page
 $auth->require_role(['system_admin', 'lgu_admin']);
 
-// Initialize department management
+// Initialize committee management
 $accounts = new MemberAccounts($pdo);
 
-// Department management is barangay work. The System Administrator is
+// Committee management is barangay work. The System Administrator is
 // refused the whole page, and the attempt is written to the activity
-// log. It still gets the department NAMES it needs when it assigns a
-// staff account to a department: that comes from the staff accounts
+// log. It still gets the committee NAMES it needs when it assigns a
+// staff account to a committee: that comes from the staff accounts
 // page, which is a list of options and not this management screen.
 $policy = new RolePolicy($pdo);
 
@@ -50,19 +50,25 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($action === 'save') {
 
-            // Get department information
+            // Get committee information
             $id = (int) ($_POST['id'] ?? 0);
             $name = trim($_POST['name'] ?? '');
             $description = trim($_POST['description'] ?? '');
 
-            // Save the new or updated department
+            // Save the new or updated committee
             $accounts->departmentSave(
                 $id ?: null,
                 $name,
                 $description
             );
 
-            $message = 'Department saved.';
+            $message = 'Committee saved.';
+
+            // The row closes itself once it is saved. The address
+            // still carries ?edit=, because the form posts back to
+            // the page it came from, and without this the same row
+            // would open again with the work already done.
+            $saved_ok = true;
 
         }
 
@@ -70,15 +76,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // ACTIVATE / DEACTIVATE DEPARTMENT
         // ======================================
 
-        elseif ($action === 'toggle') {
+        // ======================================
+        // DELETE A DEPARTMENT
+        // ======================================
+        //
+        // Only one that nothing points at. A committee named by a
+        // complaint, a rating, a category or a member of staff is
+        // refused, and the message says to deactivate it instead.
 
-            // Get department ID
+        elseif ($action === 'delete') {
+
             $id = (int) ($_POST['id'] ?? 0);
 
-            // Change department status
+            $accounts->departmentDelete($id);
+
+            $message = 'Committee deleted.';
+
+        }
+
+        elseif ($action === 'toggle') {
+
+            // Get committee ID
+            $id = (int) ($_POST['id'] ?? 0);
+
+            // Change committee status
             $accounts->departmentToggle($id);
 
-            $message = 'Department saved.';
+            $message = 'Committee updated.';
 
         }
 
@@ -103,8 +127,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // RETRIEVE DEPARTMENTS
 // ==========================================
 
-// Get all departments
+// Get all committees
 $rows = $accounts->departments();
+
+// How many records point at each committee. A committee nothing
+// points at can be deleted outright; one that is already part of the
+// barangay's record can only be deactivated.
+$usage = $accounts->departmentUsage();
 
 // One row at a time can be opened for editing (?edit= in the address).
 $edit_id = $_GET['edit'] ?? '';
@@ -113,8 +142,12 @@ if (!filter_var($edit_id, FILTER_VALIDATE_INT)) {
     $edit_id = '';
 }
 
+if (isset($saved_ok)) {
+    $edit_id = '';
+}
+
 // Set page title
-$page_title = 'Departments';
+$page_title = 'Committees';
 
 // Include shared header
 require '../includes/header.php';
@@ -125,7 +158,7 @@ require '../includes/header.php';
 
 <div class="page-intro">
     <p class="eyebrow">Manage records</p>
-    <h1>Departments</h1>
+    <h1>Committees</h1>
 </div>
 
 <!-- ======================================
@@ -134,7 +167,7 @@ require '../includes/header.php';
 ====================================== -->
 
 <div class="section-heading">
-    <h2>Add a department</h2>
+    <h2>Add a committee</h2>
 </div>
 
 <section class="card">
@@ -148,7 +181,7 @@ require '../includes/header.php';
         <div class="filter-grid">
 
             <div class="form-group">
-                <label for="new_name">Department name</label>
+                <label for="new_name">Committee name</label>
                 <div class="req-field">
                     <input id="new_name" name="name" maxlength="100" required>
                     <span class="req">*</span>
@@ -163,8 +196,8 @@ require '../includes/header.php';
             <div class="filter-buttons">
 
                 <button class="btn btn-primary btn-icon"
-                        title="Add department" aria-label="Add department"
-                        data-confirm="Add this department?"
+                        title="Add committee" aria-label="Add committee"
+                        data-confirm="Add this committee?"
                         data-confirm-note="It will appear in the list when a complaint is assigned."
                         data-confirm-yes="Yes, add it">
                     <!-- Plus -->
@@ -186,7 +219,7 @@ require '../includes/header.php';
 ====================================== -->
 
 <div class="section-heading">
-    <h2>Existing departments</h2>
+    <h2>Existing committees</h2>
 </div>
 
 <?php if ($rows): ?>
@@ -216,7 +249,7 @@ require '../includes/header.php';
                     <div class="dept-fields">
 
                         <div class="form-group">
-                            <label for="name-<?= m1h($department['id']) ?>">Department name</label>
+                            <label for="name-<?= m1h($department['id']) ?>">Committee name</label>
                             <input id="name-<?= m1h($department['id']) ?>" name="name"
                                    maxlength="100" value="<?= m1h($department['name']) ?>" required>
                         </div>
@@ -234,7 +267,7 @@ require '../includes/header.php';
                         <button class="btn btn-primary btn-icon-sm"
                                 title="Save changes" aria-label="Save changes"
                                 data-confirm="Save these changes?"
-                                data-confirm-note="The new name will show everywhere this department appears."
+                                data-confirm-note="The new name will show everywhere this committee appears."
                                 data-confirm-yes="Yes, save">
                             <!-- Tick -->
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -258,7 +291,7 @@ require '../includes/header.php';
 
                 <div class="res-row">
 
-                    <!-- Green when the department is active, red when it is not -->
+                    <!-- Green when the committee is active, red when it is not -->
                     <span class="res-dot <?= $is_active ? '' : 'inactive' ?>"
                           title="<?= $is_active ? 'Active' : 'Not active' ?>"></span>
 
@@ -267,9 +300,9 @@ require '../includes/header.php';
                         <div class="res-line">
                             <span class="res-name"><?= m1h($department['name']) ?></span>
 
-                            <span class="status <?= $is_active ? '' : 'inactive' ?>">
-                                <?= $is_active ? 'Active' : 'Not active' ?>
-                            </span>
+                            <?php if (!$is_active): ?>
+                                <span class="status inactive">Not active</span>
+                            <?php endif; ?>
                         </div>
 
                         <p class="res-email">
@@ -294,21 +327,45 @@ require '../includes/header.php';
 
                             <?= $auth->csrf_field() ?>
 
-                            <input type="hidden" name="action" value="toggle">
-                            <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
+                            <?php if (($usage[(int) $department['id']] ?? 0) === 0): ?>
 
-                            <button class="btn btn-icon-sm <?= $is_active ? 'btn-danger' : '' ?>"
-                                    title="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
-                                    aria-label="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
-                                    data-confirm="<?= $is_active ? 'Deactivate this department?' : 'Activate this department?' ?>"
-                                    data-confirm-note="<?= m1h($department['name']) ?><?= $is_active
-                                        ? ' will no longer be offered when a complaint is assigned. Complaints already with it are kept.'
-                                        : ' will be offered again when a complaint is assigned.' ?>">
-                                <!-- Power -->
-                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                    <path d="M12 4v8"/><path d="M7.5 7a7 7 0 1 0 9 0"/>
-                                </svg>
-                            </button>
+                                <!-- Nothing points at it, so it can go for good. -->
+                                <input type="hidden" name="action" value="delete">
+                                <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
+
+                                <button class="btn btn-icon-sm btn-danger"
+                                        title="Delete" aria-label="Delete"
+                                        data-confirm="Delete this committee?"
+                                        data-confirm-note="<?= m1h($department['name']) ?> will be removed for good. Nothing is using it, so nothing else will change."
+                                        data-confirm-yes="Yes, delete it">
+                                    <!-- Bin -->
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M4 7h16"/><path d="M10 11v6M14 11v6"/>
+                                        <path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>
+                                    </svg>
+                                </button>
+
+                            <?php else: ?>
+
+                                <!-- It is already part of the record, so it is
+                                     retired rather than removed. -->
+                                <input type="hidden" name="action" value="toggle">
+                                <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
+
+                                <button class="btn btn-icon-sm <?= $is_active ? 'btn-danger' : '' ?>"
+                                        title="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
+                                        aria-label="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
+                                        data-confirm="<?= $is_active ? 'Deactivate this committee?' : 'Activate this committee?' ?>"
+                                        data-confirm-note="<?= m1h($department['name']) ?><?= $is_active
+                                            ? ' will no longer be offered when a complaint is assigned. Complaints already with it are kept.'
+                                            : ' will be offered again when a complaint is assigned.' ?>">
+                                    <!-- Power -->
+                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path d="M12 4v8"/><path d="M7.5 7a7 7 0 1 0 9 0"/>
+                                    </svg>
+                                </button>
+
+                            <?php endif; ?>
 
                         </form>
 
@@ -325,7 +382,7 @@ require '../includes/header.php';
 <?php else: ?>
 
     <section class="card">
-        <p class="muted">There are no departments yet. Add the first one above.</p>
+        <p class="muted">There are no committees yet. Add the first one above.</p>
     </section>
 
 <?php endif; ?>

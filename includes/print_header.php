@@ -11,7 +11,7 @@
     //   $print_title        the report name, for example "Service Monitoring"
     //   $print_subtitle     one line saying what the report covers
     //   $print_orientation  "portrait" or "landscape"  (default portrait)
-    //   $print_filters      ["Department" => "Peace and Order", ...]
+    //   $print_filters      ["Committee" => "Peace and Order", ...]
     //                       the filters the user actually chose, so the
     //                       paper says what it is a report of
     //
@@ -48,7 +48,7 @@
     $print_user = $auth->user();
 
     // Filters with nothing chosen are left off the paper, so the header
-    // does not fill up with "All departments, all statuses, all dates".
+    // does not fill up with "All committees, all statuses, all dates".
     $print_shown_filters = [];
 
     foreach($print_filters as $filter_label => $filter_value){
@@ -104,7 +104,7 @@
     <dl class="print-meta">
 
         <dt>Generated on</dt>
-        <dd><?php echo htmlspecialchars(date("F j, Y g:i A"));?></dd>
+        <dd><?php echo htmlspecialchars(date("m/d/Y g:i A"));?></dd>
 
         <dt>Prepared by</dt>
         <dd>

@@ -127,7 +127,7 @@
                     <div class="post-who">
                         <span class="post-author"><?php echo m1h($lgu_label);?></span>
                         <span class="post-time">
-                            <?php echo m1h(date("M d, Y g:i A", strtotime($row["publish_at"])));?>
+                            <?php echo m1h(date("m/d/Y g:i A", strtotime($row["publish_at"])));?>
                             &middot;
                             <?php echo m1h($row["posted_by"]);?>
                         </span>

@@ -44,12 +44,12 @@
         }elseif(mb_strlen($description) > 255){
             $message = "The description must be 255 characters or fewer.";
         }elseif($department_id !== "" && !filter_var($department_id, FILTER_VALIDATE_INT)){
-            $message = "Please choose a department from the list.";
+            $message = "Please choose a committee from the list.";
         }else{
             try{
                 $rows = $complaints->show_category_by_name($name);
 
-                // The department is optional. When one is chosen, it must exist.
+                // The committee is optional. When one is chosen, it must exist.
                 $department_ok = true;
                 $save_department_id = null;
 
@@ -66,7 +66,7 @@
                 if(count($rows) > 0){
                     $message = "A category with that name already exists.";
                 }elseif($department_ok === false){
-                    $message = "Please choose a department from the list.";
+                    $message = "Please choose a committee from the list.";
                 }else{
                     $complaints->insert_category($name, $description, $save_department_id);
 
@@ -102,7 +102,7 @@
         }elseif(mb_strlen($new_description) > 255){
             $message = "The description must be 255 characters or fewer.";
         }elseif($new_department_id !== "" && !filter_var($new_department_id, FILTER_VALIDATE_INT)){
-            $message = "Please choose a department from the list.";
+            $message = "Please choose a committee from the list.";
         }else{
             try{
                 $rows = $complaints->show_category($id);
@@ -126,7 +126,7 @@
                 }elseif(count($same_name) > 0 && $same_name[0]["id"] != $id){
                     $message = "A category with that name already exists.";
                 }elseif($department_ok === false){
-                    $message = "Please choose a department from the list.";
+                    $message = "Please choose a committee from the list.";
                 }else{
                     $complaints->update_category($new_name, $new_description, $save_department_id, $id);
 
@@ -248,9 +248,9 @@
                 <div class="form-row">
 
                 <div class="form-group">
-                    <label for="department_id">3. Which department usually handles it? <span class="optional">Optional</span></label>
+                    <label for="department_id">3. Which committee usually handles it? <span class="optional">Optional</span></label>
                     <select id="department_id" name="department_id">
-                        <option value="">No usual department</option>
+                        <option value="">No usual committee</option>
                         <?php
                             foreach($departments as $department){
                         ?>
@@ -308,9 +308,9 @@
                 <div class="form-row">
 
                 <div class="form-group">
-                    <label for="department_id">3. Which department usually handles it? <span class="optional">Optional</span></label>
+                    <label for="department_id">3. Which committee usually handles it? <span class="optional">Optional</span></label>
                     <select id="department_id" name="department_id">
-                        <option value="">No usual department</option>
+                        <option value="">No usual committee</option>
                         <?php
                             foreach($departments as $department){
                         ?>
@@ -449,7 +449,7 @@
 
                     <!-- Third line: where it usually goes -->
                     <span class="cat-dept">
-                        Usual department:
+                        Usual committee:
                         <span class="cat-dept-name"><?php echo htmlspecialchars($row["department_name"] ?? "None set");?></span>
                     </span>
 
