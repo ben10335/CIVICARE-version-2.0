@@ -27,6 +27,7 @@
     $overview = null;
     $satisfaction = null;
     $latest_announcements = [];
+    $population = null;
 
     // How many complaints are sitting on the Punong Barangay's desk and
     // still open. Counted for that role only.
@@ -59,6 +60,14 @@
         }catch(PDOException $e){
             error_log("Dashboard summary error: " . $e->getMessage());
             $overview = null;
+        }
+    }
+
+    if($policy->can_manage_census($user["role"])){
+        try{
+            $population = (new Census($pdo))->show_counts();
+        }catch(PDOException $e){
+            error_log("Dashboard census summary unavailable: " . $e->getMessage());
         }
     }
 
@@ -161,6 +170,7 @@
         <div class="welcome-block">
             <p class="eyebrow"><?php echo htmlspecialchars($auth->role_label($row["role"]));?></p>
             <h1>Welcome, <?php echo htmlspecialchars($row["first_name"]);?></h1>
+            <p class="cc-welcome-note">Your Civicare workspace &middot; <?php echo htmlspecialchars(date("F j, Y"));?></p>
         </div>
 
         <hr class="home-divider">
@@ -260,8 +270,29 @@
 
             </div>
 
+            <?php if($is_admin){ ?>
+                <section class="cc-dashboard-panel" aria-labelledby="cc-pop-title">
+                    <div class="cc-panel-heading"><h2 id="cc-pop-title">Population overview</h2><a href="<?php echo BASE_URL;?>staff/census.php">Open census &rarr;</a></div>
+                    <?php if($population !== null){ ?>
+                    <div class="cc-pop-grid">
+                        <?php foreach(["total" => "Active inhabitants", "Male" => "Male", "Female" => "Female"] as $key => $label){ ?>
+                        <div><span><?php echo htmlspecialchars($label);?></span><strong><?php echo number_format($population[$key]);?></strong></div>
+                        <?php } ?>
+                    </div>
+                    <?php }else{ ?><p class="muted">Census figures are currently unavailable.</p><?php } ?>
+                </section>
+                <?php if($overview !== null){ ?>
+                <section class="cc-dashboard-panel" aria-labelledby="cc-status-title">
+                    <div class="cc-panel-heading"><h2 id="cc-status-title">Complaint status breakdown</h2><a href="<?php echo BASE_URL;?>staff/reports.php">View reports &rarr;</a></div>
+                    <?php foreach(["resolved" => "Resolved", "open_complaints" => "Open", "rejected" => "Rejected"] as $key => $label){ $count = $overview[$key]; $percent = $overview["total"] > 0 ? min(100, max(0, 100 * $count / $overview["total"])) : 0; ?>
+                    <div class="cc-meter-row"><span><?php echo htmlspecialchars($label);?></span><meter min="0" max="100" value="<?php echo $percent;?>" aria-label="<?php echo htmlspecialchars($label);?> share of all complaints"></meter><strong><?php echo number_format($count);?></strong></div>
+                    <?php } ?>
+                </section>
+                <?php } ?>
+            <?php } ?>
+
             <div class="section-heading">
-                <h2>What would you like to do?</h2>
+                <h2>Quick actions</h2>
             </div>
 
             <div class="action-grid no-icon">
@@ -294,7 +325,7 @@
                 if($overview !== null){
             ?>
                 <div class="section-heading">
-                    <h2>How the barangay is doing</h2>
+                    <h2>Service overview</h2>
                 </div>
 
                 <div class="stat-grid three">
@@ -344,8 +375,29 @@
                 }
             ?>
 
+            <?php if($is_admin){ ?>
+                <section class="cc-dashboard-panel" aria-labelledby="cc-pop-title">
+                    <div class="cc-panel-heading"><h2 id="cc-pop-title">Population overview</h2><a href="<?php echo BASE_URL;?>staff/census.php">Open census &rarr;</a></div>
+                    <?php if($population !== null){ ?>
+                    <div class="cc-pop-grid">
+                        <?php foreach(["total" => "Active inhabitants", "Male" => "Male", "Female" => "Female"] as $key => $label){ ?>
+                        <div><span><?php echo htmlspecialchars($label);?></span><strong><?php echo number_format($population[$key]);?></strong></div>
+                        <?php } ?>
+                    </div>
+                    <?php }else{ ?><p class="muted">Census figures are currently unavailable.</p><?php } ?>
+                </section>
+                <?php if($overview !== null){ ?>
+                <section class="cc-dashboard-panel" aria-labelledby="cc-status-title">
+                    <div class="cc-panel-heading"><h2 id="cc-status-title">Complaint status breakdown</h2><a href="<?php echo BASE_URL;?>staff/reports.php">View reports &rarr;</a></div>
+                    <?php foreach(["resolved" => "Resolved", "open_complaints" => "Open", "rejected" => "Rejected"] as $key => $label){ $count = $overview[$key]; $percent = $overview["total"] > 0 ? min(100, max(0, 100 * $count / $overview["total"])) : 0; ?>
+                    <div class="cc-meter-row"><span><?php echo htmlspecialchars($label);?></span><meter min="0" max="100" value="<?php echo $percent;?>" aria-label="<?php echo htmlspecialchars($label);?> share of all complaints"></meter><strong><?php echo number_format($count);?></strong></div>
+                    <?php } ?>
+                </section>
+                <?php } ?>
+            <?php } ?>
+
             <div class="section-heading">
-                <h2>What would you like to do?</h2>
+                <h2>Quick actions</h2>
             </div>
 
             <div class="action-grid">

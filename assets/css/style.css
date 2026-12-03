@@ -13719,3 +13719,98 @@ body:has(.profile-page) {
 .cmp-title > a:focus-visible {
     text-decoration: underline;
 }
+
+/* Census listing only: scoped to avoid affecting other modules. */
+.main-content > .census-page {
+    width: 100%; max-width: 72rem; min-width: 0; margin: 0 auto 2rem;
+    display: grid; gap: 1.5rem; color: var(--text);
+}
+.census-page .census-heading {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: 1rem; padding: 1.6rem; background: var(--green); color: #fff;
+    border-bottom: 4px solid var(--yellow); border-radius: 12px;
+}
+.census-page .census-heading > div { flex: 1 1 24rem; min-width: 0; }
+.census-page .census-heading h1 { color: #fff; font-size: 2rem; margin: 0 0 .45rem; }
+.census-page .census-heading p { color: #e4eee4; margin: 0; }
+.census-page .census-heading .btn { background: #fff; color: #24502f; border: 1px solid #fff; }
+.census-page h2 { font-size: 1.25rem; margin: 0 0 .8rem; }
+.census-page .census-stats { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 1rem; }
+.census-page .census-stat, .census-page .census-panel {
+    background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 1.25rem; min-width: 0; box-shadow: 0 2px 8px rgba(22,51,29,.04);
+}
+.census-page .census-stat { display: grid; gap: .3rem; border-top: 3px solid var(--green); }
+.census-page .census-stat:first-child { border-top-color: var(--yellow); }
+.census-page .census-stat span { font-weight: 600; }
+.census-page .census-stat strong { font-size: 2.2rem; line-height: 1.2; color: var(--green); }
+.census-page .census-stat small, .census-page .census-note { color: var(--muted); font-size: .9rem; }
+.census-page .census-note { margin: .65rem 0 0; }
+.census-page .census-section-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .8rem; margin-bottom: 1rem; }
+.census-page .census-section-head h2, .census-page .census-section-head .census-note { margin: 0; }
+.census-page .census-filter-form { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 1rem; margin: 0; width: 100%; max-width: none; }
+.census-page .census-search, .census-page .census-filter-actions { grid-column: 1 / -1; }
+.census-page .census-field { display: grid; gap: .35rem; min-width: 0; }
+.census-page .census-field label { font-weight: 600; margin: 0; }
+.census-page .census-field input, .census-page .census-field select { width: 100%; min-width: 0; max-width: 100%; margin: 0; border-radius: 7px; min-height: 2.8rem; }
+.census-page .census-filter-actions { display: flex; justify-content: flex-end; }
+.census-page .btn { border-radius: 7px; white-space: normal; }
+.census-page .table-wrap { width: 100%; max-width: 100%; overflow-x: auto; margin: 0; }
+.census-page .table-wrap table { min-width: 48rem; }
+.census-page .census-empty { text-align: center; padding: 2.5rem 1rem; background: #f5f7f3; border: 1px dashed var(--line); border-radius: 9px; }
+.census-page .census-empty svg { color: var(--green); margin-bottom: .7rem; }
+.census-page .census-empty p { color: var(--muted); }
+@media (max-width: 600px) {
+    .census-page .census-stats, .census-page .census-filter-form { grid-template-columns: minmax(0,1fr); }
+    .census-page .census-heading, .census-page .census-panel { padding: 1rem; }
+    .census-page .census-filter-actions .btn { width: 100%; }
+}
+
+/* Civicare staff workspace refresh — scoped, screen-only, no print changes. */
+@media screen {
+.cc-staff .main-content { background:#f3f6f2; }
+.cc-staff .side-nav { background:#183e2b; color:#eef5ee; }
+.cc-staff .side-nav a, .cc-staff .menu-row { color:#e0ece2; }
+.cc-staff .side-nav .brand-name { color:#fff; }
+.cc-staff .side-nav .brand-lgu, .cc-staff .nav-user-text small { color:#e3c77d; }
+.cc-staff .menu-links { padding:1rem .75rem; }
+.cc-staff .cc-nav-label { color:#c6d8ca; font-size:.72rem; font-weight:700; text-transform:uppercase; letter-spacing:.12em; margin:.25rem .75rem .65rem; }
+.cc-staff .menu-row { border-radius:.55rem; margin-bottom:.2rem; min-height:2.65rem; }
+.cc-staff .side-nav a.menu-row.active { background:#386047; color:#fff; box-shadow:inset 3px 0 #e3c77d; }
+.cc-staff .menu-row.active .icon { color:#e3c77d; }
+.cc-staff .menu-row:hover { background:#31543d; color:#fff; }
+.cc-staff .nav-avatar { background:#e3c77d; color:#183e2b; }
+.cc-staff .mobile-header { background:#183e2b; }
+.cc-staff .main-content :is(.card,.form-card,.table-wrap) { border-radius:.75rem; }
+.cc-staff .main-content .table-wrap { overflow-x:auto; }
+.cc-staff .main-content :is(input:not([type]),input[type=text],input[type=email],input[type=search],input[type=number],input[type=date],input[type=password],select,textarea) { border-radius:.45rem; max-width:100%; }
+.cc-staff .main-content :is(.btn,.btn-primary,.btn-secondary) { border-radius:.45rem; }
+.cc-staff .main-content.home .welcome-block { background:#fff; border:1px solid #d7e2d7; border-left:4px solid #c8a52e; border-radius:.85rem; padding:1.4rem 1.6rem; }
+.cc-staff .cc-welcome-note { color:#566b57; margin:.5rem 0 0; }
+.cc-staff .main-content.home .stat-grid { gap:.8rem; background:transparent; border:0; box-shadow:none; }
+.cc-staff .main-content.home .stat-grid .stat-card { background:#fff; border:1px solid #d7e2d7; border-radius:.75rem; padding:1.15rem; min-width:0; }
+.cc-staff .main-content.home .action-grid { gap:.8rem; background:transparent; border:0; box-shadow:none; }
+.cc-staff .main-content.home .action-grid .action-card { border:1px solid #d7e2d7; border-radius:.75rem; background:#fff; padding:1rem; }
+.cc-staff .main-content.home .action-grid .action-card:hover { border-color:#79977e; background:#f7faf6; }
+.cc-staff .main-content.home .action-grid .action-card.primary-action { background:#e7f0e6; }
+.cc-staff .cc-dashboard-panel { width:100%; max-width:68rem; margin:1.25rem auto; padding:1.2rem; background:#fff; border:1px solid #d7e2d7; border-radius:.75rem; }
+.cc-staff .cc-panel-heading { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:1rem; }
+.cc-staff .cc-panel-heading h2 { margin:0; font-size:1.15rem; }
+.cc-staff .cc-pop-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.75rem; }
+.cc-staff .cc-pop-grid > div { background:#f2f6f0; border-radius:.5rem; padding:.85rem; }
+.cc-staff .cc-pop-grid span,.cc-staff .cc-pop-grid strong { display:block; }
+.cc-staff .cc-pop-grid strong { font-size:1.7rem; color:#24502f; }
+.cc-staff .cc-meter-row { display:grid; grid-template-columns:minmax(5rem,1fr) minmax(0,3fr) minmax(2rem,auto); gap:.65rem; align-items:center; margin:.7rem 0; }
+.cc-staff .cc-meter-row meter { width:100%; height:1rem; accent-color:#386047; }
+.cc-staff .cc-meter-row strong { text-align:right; }
+@media (min-width:901px) { .cc-staff .nav-collapse:checked ~ .side-nav .cc-nav-label { display:none; } }
+@media (max-width:600px) { .cc-staff .cc-pop-grid { grid-template-columns:1fr; } .cc-staff .main-content.home .stat-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+html[data-contrast="high"] .cc-staff :is(.cc-dashboard-panel,.cc-pop-grid > div,.main-content.home .stat-card,.main-content.home .action-card,.main-content.home .welcome-block) { background:#fff; color:#000; border-color:#000; }
+}
+@media screen {
+.cc-staff .main-content.home .action-grid .action-card.primary-action { background:#24502f; }
+.cc-staff .main-content.home .action-grid .action-card.primary-action:hover { background:#183e2b; }
+html[data-contrast="high"] .cc-staff .main-content.home .action-grid .action-card.primary-action { background:#000; }
+.cc-staff .main-content .table-wrap th { background:#24502f; color:#fff; }
+.cc-staff .main-content .form-card > h2 { padding-bottom:.65rem; border-bottom:1px solid #d7e2d7; }
+}

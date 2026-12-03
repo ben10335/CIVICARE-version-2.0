@@ -84,181 +84,95 @@
         $message = "The census could not be loaded. Please try again.";
     }
 
-    // Everything except the one filter being drawn, so a link can change
-    // that one filter and leave the rest alone.
-    function census_query($sex, $category, $purok, $search, $include_inactive, $replace_key, $replace_value){
-        $parts = [
-            "sex"      => $sex,
-            "category" => $category,
-            "purok"    => $purok,
-            "search"   => $search,
-            "inactive" => $include_inactive ? "1" : "",
-        ];
-
-        $parts[$replace_key] = $replace_value;
-
-        $query = [];
-
-        foreach($parts as $key => $value){
-            if($value !== ""){
-                $query[] = $key . "=" . rawurlencode($value);
-            }
-        }
-
-        if(count($query) === 0){
-            return "?";
-        }
-
-        return "?" . implode("&amp;", $query);
-    }
-
     $page_title = "Census";
     require_once "../includes/header.php";
 ?>
 
-    <div class="page-intro">
-        <h1>Census</h1>
-        <p>Every inhabitant of the barangay, from RBI Form B. A person does not need a Civicare account to be recorded here.</p>
-    </div>
+    <div class="census-page">
+        <header class="census-heading">
+            <div><h1>Census Management</h1>
+            <p>Manage barangay inhabitant records from RBI Form B. A Civicare account is not required.</p></div>
+            <a class="btn btn-primary" href="census_record.php">+ Add Inhabitant</a>
+        </header>
 
-    <?php
-        if(count($counts) > 0){
-    ?>
-        <section class="card">
-
-            <h2>How many people are recorded</h2>
-
-            <div class="form-row cols-3">
-
-                <div class="details">
-                    <small>Total</small>
-                    <b><?php echo htmlspecialchars($counts["total"]);?></b>
-                </div>
-
-                <div class="details">
-                    <small>Male</small>
-                    <b><?php echo htmlspecialchars($counts["Male"]);?></b>
-                </div>
-
-                <div class="details">
-                    <small>Female</small>
-                    <b><?php echo htmlspecialchars($counts["Female"]);?></b>
-                </div>
-
+        <?php if(count($counts) > 0){ ?>
+        <section aria-labelledby="population-heading">
+            <h2 id="population-heading">Population Overview</h2>
+            <div class="census-stats">
+                <?php foreach(["total" => "Total Population", "Male" => "Male", "Female" => "Female"] as $stat => $label){ ?>
+                    <div class="census-stat">
+                        <span><?php echo htmlspecialchars($label);?></span>
+                        <strong><?php echo htmlspecialchars($counts[$stat]);?></strong>
+                        <small>Active records</small>
+                    </div>
+                <?php } ?>
             </div>
-
-            <p class="muted">Switched-off records are left out of these numbers.</p>
-
+            <p class="census-note">Inactive records are excluded from these totals.</p>
         </section>
-    <?php
-        }
-    ?>
+        <?php } ?>
 
-    <!-- Sex. Two buttons and an All, because there are only ever three
-         answers and a dropdown for three answers is a wasted click. -->
-    <nav class="cmp-filters" aria-label="Filter by sex">
-
-        <a href="<?php echo census_query($sex, $category, $purok, $search, $include_inactive, "sex", "");?>"
-           class="btn btn-small" <?php if($sex === ""){ echo 'aria-current="page"'; } ?>>
-            Everyone (<?php echo htmlspecialchars($counts["total"] ?? 0);?>)
-        </a>
-
-        <?php
-            foreach($census->sexes() as $one_sex){
-        ?>
-            <a href="<?php echo census_query($sex, $category, $purok, $search, $include_inactive, "sex", $one_sex);?>"
-               class="btn btn-small" <?php if($sex === $one_sex){ echo 'aria-current="page"'; } ?>>
-                <?php echo htmlspecialchars($one_sex);?> (<?php echo htmlspecialchars($counts[$one_sex] ?? 0);?>)
-            </a>
-        <?php
-            }
-        ?>
-
-    </nav>
-
-    <!-- Age group. The five the barangay asked for, plus Infant for the
-         children under one year old that the five would otherwise
-         leave out of the census entirely. -->
-    <nav class="cmp-filters" aria-label="Filter by age group">
-
-        <a href="<?php echo census_query($sex, $category, $purok, $search, $include_inactive, "category", "");?>"
-           class="btn btn-small" <?php if($category === ""){ echo 'aria-current="page"'; } ?>>
-            All ages
-        </a>
-
-        <?php
-            foreach($categories as $key => $row){
-        ?>
-            <a href="<?php echo census_query($sex, $category, $purok, $search, $include_inactive, "category", $key);?>"
-               class="btn btn-small" <?php if($category === $key){ echo 'aria-current="page"'; } ?>>
-                <?php echo htmlspecialchars($row[0]);?> (<?php echo htmlspecialchars($counts[$key] ?? 0);?>)
-            </a>
-        <?php
-            }
-        ?>
-
-    </nav>
-
-    <form method="get" class="res-search filters-4">
-
-        <div class="form-group">
-            <label for="search">Search</label>
-            <input id="search" name="search" value="<?php echo htmlspecialchars($search);?>"
-                   maxlength="100" placeholder="Name or address" autocomplete="off">
-        </div>
-
-        <div class="form-group">
-            <label for="purok">Purok</label>
-            <select id="purok" name="purok">
-                <option value="">All puroks</option>
-                <?php
-                    foreach($puroks as $one_purok){
-                ?>
-                    <option value="<?php echo htmlspecialchars($one_purok["purok"]);?>" <?php if($purok === $one_purok["purok"]){ echo "selected"; } ?>>
-                        <?php echo htmlspecialchars($one_purok["purok"]);?>
-                    </option>
-                <?php
-                    }
-                ?>
-            </select>
-        </div>
-
-        <div class="form-group">
-            <label for="inactive">Switched-off records</label>
-            <select id="inactive" name="inactive">
-                <option value="">Hide them</option>
-                <option value="1" <?php if($include_inactive){ echo "selected"; } ?>>Show them too</option>
-            </select>
-        </div>
-
-        <!-- The two button filters above live in the address bar, so
-             they are carried through this form rather than reset by it. -->
-        <input type="hidden" name="sex" value="<?php echo htmlspecialchars($sex);?>">
-        <input type="hidden" name="category" value="<?php echo htmlspecialchars($category);?>">
-
-        <div class="form-group">
-            <button class="btn btn-primary">Apply</button>
-        </div>
-
-    </form>
-
-    <div class="button-row">
-        <a class="btn btn-primary" href="census_record.php">Add an inhabitant</a>
-        <a class="btn btn-light" href="census_print.php" target="_blank">Print a blank RBI Form B</a>
-    </div>
-
-    <?php
-        if(count($rows) === 0){
-    ?>
-        <section class="card">
-            <p class="muted">No record matches what you are looking for. Try clearing the filters, or add the inhabitant.</p>
+        <section class="census-panel" aria-labelledby="filter-heading">
+            <div class="census-section-head">
+                <h2 id="filter-heading">Filter Records</h2>
+                <a href="census.php">Clear filters</a>
+            </div>
+            <form method="get" class="census-filter-form">
+                <div class="census-field census-search">
+                    <label for="search">Search</label>
+                    <input id="search" name="search" value="<?php echo htmlspecialchars($search);?>" maxlength="100" placeholder="Search by name or address" autocomplete="off">
+                </div>
+                <div class="census-field">
+                    <label for="sex">Sex</label>
+                    <select id="sex" name="sex">
+                        <option value="">All sexes (<?php echo htmlspecialchars($counts["total"] ?? 0);?>)</option>
+                        <?php foreach($census->sexes() as $one_sex){ ?>
+                        <option value="<?php echo htmlspecialchars($one_sex);?>" <?php if($sex === $one_sex){ echo "selected"; } ?>><?php echo htmlspecialchars($one_sex);?> (<?php echo htmlspecialchars($counts[$one_sex] ?? 0);?>)</option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="census-field">
+                    <label for="category">Age group</label>
+                    <select id="category" name="category">
+                        <option value="">All ages</option>
+                        <?php foreach($categories as $key => $row){ ?>
+                        <option value="<?php echo htmlspecialchars($key);?>" <?php if($category === $key){ echo "selected"; } ?>><?php echo htmlspecialchars($row[0]);?> (<?php echo htmlspecialchars($counts[$key] ?? 0);?>)</option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="census-field">
+                    <label for="purok">Purok</label>
+                    <select id="purok" name="purok">
+                        <option value="">All puroks</option>
+                        <?php foreach($puroks as $one_purok){ ?>
+                        <option value="<?php echo htmlspecialchars($one_purok["purok"]);?>" <?php if($purok === $one_purok["purok"]){ echo "selected"; } ?>><?php echo htmlspecialchars($one_purok["purok"]);?></option>
+                        <?php } ?>
+                    </select>
+                </div>
+                <div class="census-field">
+                    <label for="inactive">Record status</label>
+                    <select id="inactive" name="inactive">
+                        <option value="">Active records only</option>
+                        <option value="1" <?php if($include_inactive){ echo "selected"; } ?>>Include inactive records</option>
+                    </select>
+                </div>
+                <div class="census-filter-actions"><button type="submit" class="btn btn-primary">Apply Filters</button></div>
+            </form>
         </section>
-    <?php
-        }else{
-    ?>
 
-        <p class="muted"><?php echo count($rows);?> record<?php echo count($rows) === 1 ? "" : "s";?> shown.</p>
-
+        <section class="census-panel" aria-labelledby="records-heading">
+            <div class="census-section-head">
+                <div><h2 id="records-heading">Inhabitant Records</h2>
+                <p class="census-note"><?php echo count($rows);?> record<?php echo count($rows) === 1 ? "" : "s";?> shown</p></div>
+                <a class="btn btn-light" href="census_print.php" target="_blank" rel="noopener">Print blank RBI Form B</a>
+            </div>
+            <?php if(count($rows) === 0){ ?>
+                <div class="census-empty">
+                    <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2h6v2M9 10h6M9 14h6M9 18h4"/></svg>
+                    <h3>No matching inhabitants</h3>
+                    <p>Try clearing the filters or add an inhabitant.</p>
+                    <a class="btn btn-primary" href="census_record.php">+ Add Inhabitant</a>
+                </div>
+            <?php }else{ ?>
         <div class="table-wrap">
 
             <table>
@@ -271,7 +185,7 @@
                         <th>Sex</th>
                         <th>Address</th>
                         <th>Purok</th>
-                        <th></th>
+                        <th>Actions</th>
                     </tr>
                 </thead>
 
@@ -336,5 +250,8 @@
     <?php
         }
     ?>
+
+        </section>
+    </div>
 
 <?php require_once "../includes/footer.php"; ?>

@@ -1,0 +1,9 @@
+warning: in the working copy of 'assets/css/style.css', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'includes/header.php', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'staff/census.php', LF will be replaced by CRLF the next time Git touches it
+warning: in the working copy of 'staff/dashboard.php', LF will be replaced by CRLF the next time Git touches it
+ assets/css/style.css |  95 [32m++++++++++++++++++++[m
+ includes/header.php  |  27 [32m+++[m[31m---[m
+ staff/census.php     | 249 [32m+++++++++++++++++[m[31m----------------------------------[m
+ staff/dashboard.php  |  58 [32m+++++++++++[m[31m-[m
+ 4 files changed, 248 insertions(+), 181 deletions(-)

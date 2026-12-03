@@ -39,7 +39,7 @@
     if($current_user === null){
         $nav_links = [
             ["Home", "index.php", "home"],
-            ["Announcements", "announcements.php", "file"],
+            ["Announcements", "Announcements.php", "file"],
         ];
     }elseif($current_user["role"] === "citizen"){
         $nav_links = [
@@ -60,7 +60,7 @@
         ];
     }elseif($current_user["role"] === "system_admin"){
         $nav_links = [
-            ["Home", "staff/dashboard.php", "home"],
+            ["Dashboard", "staff/dashboard.php", "home"],
             ["My account", "staff/my_account.php", "user"],
         ];
         $nav_groups = [
@@ -74,10 +74,10 @@
         ];
     }elseif($current_user["role"] === "secretary"){
         $nav_links = [
-            ["Home", "staff/dashboard.php", "home"],
+            ["Dashboard", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
             ["Announcements", "staff/announcements.php", "megaphone"],
-            ["Census", "staff/census.php", "file"],
+            ["Census", "staff/census.php", "users"],
         ];
         $nav_groups = [
             "People" => [
@@ -105,16 +105,16 @@
         // resident accounts - belongs to the Secretary's desk and is
         // refused to this role by RolePolicy, so it is not in the menu.
         $nav_links = [
-            ["Home", "staff/dashboard.php", "home"],
+            ["Dashboard", "staff/dashboard.php", "home"],
             ["For my signature", "staff/complaints.php", "file"],
-            ["Announcements", "announcements.php", "file"],
+            ["Announcements", "Announcements.php", "file"],
         ];
     }else{
         $nav_links = [
-            ["Home", "staff/dashboard.php", "home"],
+            ["Dashboard", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
             ["Feedback", "staff/feedback.php", "file"],
-            ["Announcements", "announcements.php", "file"],
+            ["Announcements", "Announcements.php", "file"],
         ];
     }
 
@@ -136,7 +136,7 @@
 
     <link rel="stylesheet" href="<?php echo BASE_URL;?>assets/css/style.css?v=<?php echo $style_version;?>">
 </head>
-<body>
+<body<?php if($current_user !== null && $current_user["role"] !== "citizen"){ echo ' class="cc-staff"'; } ?>>
 
     <?php
         require_once __DIR__ . "/accessibility.php";
@@ -270,10 +270,13 @@
             </label>
         </div>
 
-        <nav class="menu-links">
+        <nav class="menu-links" aria-label="Staff navigation">
+            <?php if($current_user["role"] !== "citizen"){ ?><p class="cc-nav-label">Workspace</p><?php } ?>
             <?php
                 foreach($nav_links as $link){
-                    $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1]);
+                    $is_active = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $link[1])
+                        || ($link[1] === "staff/census.php" && str_ends_with($_SERVER["SCRIPT_NAME"], "/staff/census_record.php"))
+                        || ($link[1] === "staff/complaints.php" && str_ends_with($_SERVER["SCRIPT_NAME"], "/staff/view_complaint.php"));
             ?>
                 <a class="menu-row<?php if($is_active){ echo " active"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($link[1]);?>" title="<?php echo htmlspecialchars($link[0]);?>" <?php if($is_active){ echo 'aria-current="page"'; } ?>>
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -378,7 +381,7 @@
                 $initials = mb_strtoupper(mb_substr($current_user["first_name"], 0, 1)
                                         . mb_substr($current_user["last_name"], 0, 1));
 
-                $under_name = $current_user["email"] ?? $auth->role_label($current_user["role"]);
+                $under_name = $auth->role_label($current_user["role"]);
             ?>
 
             <?php
