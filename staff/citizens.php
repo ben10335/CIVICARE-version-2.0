@@ -13,12 +13,6 @@ $policy = new RolePolicy($pdo);
 
 $actor = $auth->user();
 
-// New accounts are made Verified, so the Verify and Reject buttons only
-// appear on the older rows that are still Pending or Rejected, and only
-// for the LGU Administrator. Deciding whether somebody really lives in
-// the barangay is barangay work.
-$can_verify = $policy->can_verify_citizens($actor['role']);
-
 $mask_details = !$policy->can_view_citizen_details($actor['role']);
 
 // The name and the email are shown in full to whoever manages the
@@ -142,32 +136,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
-        elseif ($action === 'verify') {
-
-            // Checked on the server, so a hand-made POST cannot slip a
-            // verification decision past the hidden buttons.
-            if (!$can_verify) {
-                $policy->block($actor['id'], 'resident verification');
-            }
-
-            $accounts->verify(
-                $id,
-                (int) $actor['id'],
-                $_POST['status'] ?? '',
-                trim($_POST['remarks'] ?? '')
-            );
-
-            (new ActivityLogs($pdo))->insert_data(
-                $actor['id'],
-                'citizen_verification',
-                'users',
-                $id,
-                'Verification decision: ' .
-                ($_POST['status'] ?? '')
-            );
-
-        }
-
         elseif ($action === 'reset') {
 
             if (!$can_reset) {
@@ -204,6 +172,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             );
 
             $message = 'The password was changed. The resident can use it the next time they log in.';
+            $message_type = 'success';
+
+        }
+
+        elseif ($action === 'delete') {
+
+            $accounts->deleteUser(
+                $id,
+                (int) $actor['id'],
+                $actor['role']
+            );
+
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'account_deleted',
+                'users',
+                $id,
+                'Resident account deleted'
+            );
+
+            $message = 'The account was deleted.';
             $message_type = 'success';
 
         }
@@ -307,20 +296,17 @@ if ($show_name) {
     $search_suggestions = array_values(array_unique($search_suggestions));
 }
 
-$page_title = $can_verify ? 'Citizen Accounts' : 'Resident Accounts';
+$page_title = 'Citizen Accounts';
 
 require '../includes/header.php';
 
 ?>
 
-<?php if ($actor['role'] !== 'system_admin'): ?>
-    <a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
-<?php endif; ?>
 
 <div class="page-intro<?= $can_create ? ' with-action' : '' ?>">
 
     <div>
-        <p class="eyebrow"><?= $can_verify ? 'Manage records' : 'Account management' ?></p>
+        <p class="eyebrow">Manage records</p>
         <h1>Resident accounts</h1>
     </div>
 
@@ -592,9 +578,7 @@ foreach ($rows as $one) {
 
             <?php
             $is_active   = $citizen['account_status'] === 'Active';
-            $is_verified = $citizen['verification_status'] === 'Verified';
             $full_name   = $citizen['first_name'] . ' ' . $citizen['last_name'];
-            $dialog_id   = 'reject-' . (int) $citizen['id'];
 
             // What is printed on the page. For the System Administrator
             // the masking happens here, on the server, so the real name
@@ -612,13 +596,9 @@ foreach ($rows as $one) {
 
                 <?php if ($show_name): ?>
 
-                    <?php if (($citizen['avatar'] ?? null) !== null): ?>
-                        <img class="res-face" src="<?= BASE_URL ?>uploads/avatars/<?= m1h($citizen['avatar']) ?>" alt="">
-                    <?php else: ?>
-                        <span class="res-face as-text">
-                            <?= m1h(mb_strtoupper(mb_substr($citizen['first_name'], 0, 1) . mb_substr($citizen['last_name'], 0, 1))) ?>
-                        </span>
-                    <?php endif; ?>
+                    <span class="res-face as-text">
+                        <?= m1h(mb_strtoupper(mb_substr($citizen['first_name'], 0, 1) . mb_substr($citizen['last_name'], 0, 1))) ?>
+                    </span>
 
                 <?php endif; ?>
 
@@ -630,9 +610,6 @@ foreach ($rows as $one) {
                             <?= m1h($shown_name) ?>
                         </span>
 
-                        <span class="status <?= m1h(strtolower($citizen['verification_status'])) ?>">
-                            <?= m1h($citizen['verification_status']) ?>
-                        </span>
 
                     </div>
 
@@ -659,34 +636,6 @@ foreach ($rows as $one) {
 
                 <div class="res-actions">
 
-                    <?php if ($can_verify && !$is_verified): ?>
-
-                        <form method="post">
-
-                            <?= $auth->csrf_field() ?>
-
-                            <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
-                            <input type="hidden" name="action" value="verify">
-                            <input type="hidden" name="status" value="Verified">
-                            <input type="hidden" name="remarks" value="">
-
-                            <button class="btn btn-primary"
-                                    data-confirm="Verify this resident?"
-                                    data-confirm-note="<?= m1h($full_name) ?> will be able to submit complaints."
-                                    data-confirm-yes="Yes, verify">Verify</button>
-
-                        </form>
-
-                        <button
-                            type="button"
-                            class="btn btn-danger"
-                            onclick="document.getElementById('<?= $dialog_id ?>').showModal()"
-                        >
-                            Reject
-                        </button>
-
-                    <?php endif; ?>
-
                     <?php if ($can_reset): ?>
 
                         <a class="btn" href="citizens.php?reset=<?= m1h($citizen['id']) ?>">Reset password</a>
@@ -710,70 +659,25 @@ foreach ($rows as $one) {
 
                     </form>
 
+                    <form method="post">
+
+                        <?= $auth->csrf_field() ?>
+
+                        <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
+                        <input type="hidden" name="action" value="delete">
+
+                        <button class="btn btn-danger"
+                                data-confirm="Delete this account?"
+                                data-confirm-note="<?= m1h($shown_name) ?> will be removed from the list and can never log in again. Their complaints and ratings are kept."
+                                data-confirm-yes="Yes, delete it">
+                            Delete
+                        </button>
+
+                    </form>
+
                 </div>
 
             </div>
-
-            <?php if ($can_verify && !$is_verified): ?>
-
-                <dialog id="<?= $dialog_id ?>" class="res-dialog">
-
-                    <div class="res-dialog-body">
-
-                        <h2>Reject this account</h2>
-
-                        <p class="muted">
-                            <?= m1h($full_name) ?> will see this reason, so please
-                            say plainly what is missing or wrong.
-                        </p>
-
-                        <form method="post">
-
-                            <?= $auth->csrf_field() ?>
-
-                            <input type="hidden" name="id" value="<?= m1h($citizen['id']) ?>">
-                            <input type="hidden" name="action" value="verify">
-                            <input type="hidden" name="status" value="Rejected">
-
-                            <div class="form-group">
-
-                                <label for="remarks-<?= m1h($citizen['id']) ?>">
-                                    Reason for rejecting
-                                </label>
-
-                                <textarea
-                                    id="remarks-<?= m1h($citizen['id']) ?>"
-                                    name="remarks"
-                                    maxlength="255"
-                                    required
-                                    placeholder="Example: The purok and street address do not match our records."
-                                ></textarea>
-
-                                <span class="form-hint">Up to 255 characters.</span>
-
-                            </div>
-
-                            <div class="button-row">
-
-                                <button class="btn btn-danger">Reject account</button>
-
-                                <button
-                                    type="button"
-                                    class="btn"
-                                    onclick="document.getElementById('<?= $dialog_id ?>').close()"
-                                >
-                                    Cancel
-                                </button>
-
-                            </div>
-
-                        </form>
-
-                    </div>
-
-                </dialog>
-
-            <?php endif; ?>
 
         <?php endforeach; ?>
 

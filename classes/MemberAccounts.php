@@ -48,6 +48,21 @@ class MemberAccounts
             $stmt->execute([$name, $description, $id]);
 
         } else {
+            // A committee deleted earlier but kept for old complaints
+            // still holds its name. Adding the same name again brings
+            // that one back instead of failing on the duplicate.
+            $stmt = $this->pdo->prepare(
+                'UPDATE departments
+                 SET is_active=1, description=?
+                 WHERE name=? AND is_active=0'
+            );
+
+            $stmt->execute([$description, $name]);
+
+            if ($stmt->rowCount() > 0) {
+                return;
+            }
+
             // Add new committee
             $stmt = $this->pdo->prepare(
                 'INSERT INTO departments(name, description)
@@ -149,7 +164,7 @@ class MemberAccounts
         return $counts;
     }
 
-    // Delete a committee, but only one nothing is pointing at.
+    // Delete a committee.
     //
     // The check is made here and not left to the database, so the
     // person is told in words what is in the way instead of being
@@ -166,10 +181,27 @@ class MemberAccounts
             );
         }
 
-        if ($counts[$id] > 0) {
-            throw new InvalidArgumentException(
-                'This committee already has staff, complaints or ratings attached to it, so it cannot be deleted. Deactivate it instead and it will stop taking new work.'
+        // A committee already named by staff, complaints or ratings
+        // cannot leave the database without taking that record with
+        // it. It is taken off the list and out of every choice
+        // instead, and old complaints still show its name.
+        $in_use = $counts[$id] > 0;
+
+        if ($in_use) {
+            $stmt = $this->pdo->prepare(
+                "SELECT COUNT(*)
+                 FROM users
+                 WHERE department_id=?
+                 AND account_status='Active'"
             );
+
+            $stmt->execute([$id]);
+
+            if ((int) $stmt->fetchColumn() > 0) {
+                throw new InvalidArgumentException(
+                    'Move or deactivate the active staff in this committee first.'
+                );
+            }
         }
 
         // The two steps go together: a category left pointing at a
@@ -188,8 +220,9 @@ class MemberAccounts
             $stmt->execute([$id]);
 
             $stmt = $this->pdo->prepare(
-                'DELETE FROM departments
-                 WHERE id=?'
+                $in_use
+                    ? 'UPDATE departments SET is_active=0 WHERE id=?'
+                    : 'DELETE FROM departments WHERE id=?'
             );
 
             $stmt->execute([$id]);
@@ -490,14 +523,14 @@ class MemberAccounts
                     u.last_name,
                     u.email,
                     u.contact_number,
-                    u.avatar,
                     u.account_status,
                     c.verification_status,
                     c.created_at
                 FROM users u
                 JOIN citizen_profiles c
                     ON c.user_id = u.id
-                WHERE u.role='citizen'";
+                WHERE u.role='citizen'
+                AND u.account_status <> 'Deleted'";
 
         $params = [];
 
@@ -562,7 +595,8 @@ class MemberAccounts
                 FROM users u
                 JOIN citizen_profiles c
                     ON c.user_id = u.id
-                WHERE u.role='citizen'";
+                WHERE u.role='citizen'
+                AND u.account_status <> 'Deleted'";
 
         $params = [];
 
@@ -602,81 +636,6 @@ class MemberAccounts
         return $stmt->fetchAll();
     }
 
-    // Verify or reject a citizen account
-    public function verify(
-        int $id,
-        int $admin,
-        string $status,
-        string $remarks
-    ): void {
-        // Validate verification decision
-        if (
-            !in_array(
-                $status,
-                ['Verified', 'Rejected'],
-                true
-            )
-        ) {
-            throw new InvalidArgumentException(
-                'Invalid decision.'
-            );
-        }
-
-        // Rejection requires a reason
-        if ($status === 'Rejected' && $remarks === '') {
-            throw new InvalidArgumentException(
-                'Please enter a rejection reason.'
-            );
-        }
-
-        // Validate remarks length
-        if (mb_strlen($remarks) > 255) {
-            throw new InvalidArgumentException(
-                'Remarks must be 255 characters or fewer.'
-            );
-        }
-
-        // Update citizen verification details
-        $stmt = $this->pdo->prepare(
-            'UPDATE citizen_profiles
-             SET
-                verification_status=?,
-                verification_remarks=?,
-                verified_by=?,
-                verified_at=NOW()
-             WHERE user_id=?'
-        );
-
-        $stmt->execute([
-            $status,
-            $remarks ?: null,
-            $admin,
-            $id
-        ]);
-
-        // Check if an account was updated
-        if ($stmt->rowCount() === 0) {
-            throw new InvalidArgumentException(
-                'No citizen record updated.'
-            );
-        }
-    }
-
-    // Check if a citizen account is verified
-    public function requireVerified(int $id): bool
-    {
-        $stmt = $this->pdo->prepare(
-            "SELECT COUNT(*)
-             FROM citizen_profiles
-             WHERE user_id=?
-             AND verification_status='Verified'"
-        );
-
-        $stmt->execute([$id]);
-
-        return (int) $stmt->fetchColumn() === 1;
-    }
-
     // ==========================================
     // STAFF ACCOUNT MANAGEMENT
     // ==========================================
@@ -706,14 +665,15 @@ class MemberAccounts
                 FROM users u
                 LEFT JOIN departments d
                     ON u.department_id = d.id
-                WHERE u.role <> 'citizen'";
+                WHERE u.role <> 'citizen'
+                AND u.account_status <> 'Deleted'";
 
         $params = [];
 
         if (
             in_array(
                 $role,
-                ['system_admin', 'lgu_admin', 'dept_head', 'personnel'],
+                ['system_admin', 'lgu_admin', 'dept_head'],
                 true
             )
         ) {
@@ -809,7 +769,7 @@ class MemberAccounts
         if (
             !in_array(
                 $role,
-                ['citizen', 'dept_head', 'personnel'],
+                ['citizen', 'dept_head'],
                 true
             )
         ) {
@@ -832,16 +792,15 @@ class MemberAccounts
         return $role;
     }
 
-    // Create LGU Administrator, Committee Head,
-    // or Government Personnel accounts
+    // Create LGU Administrator or Committee Head accounts
     public function createStaff(
         array $v,
         string $actorRole
     ): void {
         // Determine roles the administrator can create
         $allowed = $actorRole === 'system_admin'
-            ? ['lgu_admin', 'dept_head', 'personnel']
-            : ['dept_head', 'personnel'];
+            ? ['lgu_admin', 'dept_head']
+            : ['dept_head'];
 
         // Check allowed role
         if (!in_array($v['role'] ?? '', $allowed, true)) {
@@ -855,14 +814,8 @@ class MemberAccounts
 
         $department = null;
 
-        // Committee Heads and Personnel need a committee
-        if (
-            in_array(
-                $v['role'],
-                ['dept_head', 'personnel'],
-                true
-            )
-        ) {
+        // Committee Heads need a committee
+        if ($v['role'] === 'dept_head') {
             $department = (int) ($v['department_id'] ?? 0);
 
             // Check if the selected committee is active
@@ -958,6 +911,57 @@ class MemberAccounts
             "UPDATE users
              SET account_status =
                 IF(account_status='Active', 'Inactive', 'Active')
+             WHERE id=? AND account_status <> 'Deleted'"
+        );
+
+        $stmt->execute([$id]);
+    }
+
+    // ==========================================
+    // DELETE AN ACCOUNT
+    // ==========================================
+
+    // Delete an account. The same people who may turn an account off
+    // may delete it. The row itself stays, marked Deleted, because the
+    // complaints, ratings and sign-in records it made still name it;
+    // it leaves every list and can never log in again.
+    public function deleteUser(
+        int $id,
+        int $actor,
+        string $actorRole
+    ): void {
+        if ($id === $actor) {
+            throw new InvalidArgumentException(
+                'You cannot delete your own account.'
+            );
+        }
+
+        $stmt = $this->pdo->prepare(
+            'SELECT role
+             FROM users
+             WHERE id=?'
+        );
+
+        $stmt->execute([$id]);
+
+        $role = $stmt->fetchColumn();
+
+        if (
+            $role === false ||
+            $role === 'system_admin' ||
+            (
+                $actorRole !== 'system_admin' &&
+                $role === 'lgu_admin'
+            )
+        ) {
+            throw new InvalidArgumentException(
+                'You cannot delete this account.'
+            );
+        }
+
+        $stmt = $this->pdo->prepare(
+            "UPDATE users
+             SET account_status = 'Deleted'
              WHERE id=?"
         );
 

@@ -6970,7 +6970,7 @@ summary {
 /* A word after the heading telling the clerk what is behind it, so the
    bar is not a mystery before it is pressed. */
 .update-fold > summary h2::after {
-    content: "  \2014  open to assign a department or record the stage";
+    content: "  \2014  open to make changes";
     color: #cfe0cd;
     font-size: 0.875rem;
     font-weight: 400;
@@ -11072,11 +11072,658 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /* ---------------------------------------------------------------
-   74. The complaint row does not fold
-   It used to open and shut, so the whole row was a button. It is
-   a plain row now and only the link inside it is pressed.
+   74. The complaint row folds
+   The whole row opens and shuts like a dropdown, so it shows the
+   pointer. The link inside it does not fold the row.
 --------------------------------------------------------------- */
 
 .cmp-summary {
-    cursor: default;
+    cursor: pointer;
+}
+
+/* ---------------------------------------------------------------
+   75. Photo viewer
+   A photo of the complaint opens over the page, fitted inside the
+   screen with space around it, with Previous, Next and Close.
+--------------------------------------------------------------- */
+
+.photo-viewer {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 5rem;
+    background: rgba(10, 20, 12, 0.88);
+}
+
+.photo-viewer[hidden] {
+    display: none;
+}
+
+.photo-viewer img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    object-fit: contain;
+    border-radius: 0.25rem;
+    background: var(--white);
+}
+
+.pv-close,
+.pv-nav {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: var(--white);
+    color: var(--green);
+    cursor: pointer;
+}
+
+.pv-close:hover,
+.pv-nav:hover {
+    background: var(--green);
+    color: var(--white);
+}
+
+.pv-close {
+    top: 1rem;
+    right: 1rem;
+}
+
+.pv-prev {
+    left: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.pv-next {
+    right: 1rem;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.pv-nav[hidden] {
+    display: none;
+}
+
+.pv-count {
+    position: absolute;
+    bottom: 1rem;
+    left: 0;
+    right: 0;
+    margin: 0;
+    text-align: center;
+    color: var(--white);
+    font-size: 0.875rem;
+}
+
+@media (max-width: 700px) {
+    .photo-viewer {
+        padding: 4rem 1rem;
+    }
+
+    .pv-prev,
+    .pv-next {
+        top: auto;
+        bottom: 0.75rem;
+        transform: none;
+    }
+}
+
+/* ---------------------------------------------------------------
+   76. Staff accounts search on one line
+   The search box, Role, Committee and Status sit on one line, with
+   the Clear button at the end.
+--------------------------------------------------------------- */
+
+.res-search.filters-4 {
+    grid-template-columns: minmax(0, 2fr) repeat(3, minmax(0, 1fr)) auto;
+}
+
+.res-search.filters-4 > .form-group:first-child {
+    grid-area: 1 / 1 / 2 / 2;
+}
+
+.res-search.filters-4 > .res-search-btn {
+    grid-area: 1 / 1 / 2 / 2;
+}
+
+.res-clear-btn {
+    align-self: end;
+    width: 2.75rem;
+    min-height: 2.75rem;
+    padding: 0;
+    justify-content: center;
+}
+
+.res-clear-btn[aria-label]::after {
+    content: none;
+}
+
+.res-clear-btn .icon {
+    width: 1.25rem;
+    height: 1.25rem;
+}
+
+@media (max-width: 760px) {
+    .res-search.filters-4 {
+        grid-template-columns: 1fr;
+    }
+
+    .res-clear-btn {
+        justify-self: start;
+    }
+}
+
+/* ---------------------------------------------------------------
+   77. Photos chosen on the complaint form
+   A small picture of each photo, so the resident sees what they
+   attached before sending.
+--------------------------------------------------------------- */
+
+.photo-previews {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.photo-previews:empty {
+    display: none;
+}
+
+.photo-previews img {
+    width: 5.5rem;
+    height: 5.5rem;
+    object-fit: cover;
+    border: 0.0625rem solid var(--line);
+    border-radius: 0.25rem;
+    background: var(--white);
+}
+
+/* ---------------------------------------------------------------
+   78. Six figures in two even rows
+   The System Administrator's six account figures sit three by
+   three, so none is left alone on a line of its own.
+--------------------------------------------------------------- */
+
+@media (min-width: 1101px) {
+    .stat-grid.three {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .stat-grid.three .stat-card:nth-child(3n + 1) {
+        border-left: 0;
+    }
+
+    .stat-grid.three .stat-card:nth-child(n + 4) {
+        border-top: 0.0625rem solid var(--hair);
+    }
+}
+
+/* ---------------------------------------------------------------
+   79. Activity log and Login monitoring
+   One line for each record, in a table, 25 to a page.
+--------------------------------------------------------------- */
+
+.log-table td {
+    vertical-align: top;
+}
+
+.log-table td:nth-child(2),
+.log-table td:nth-child(3),
+.log-table .log-when {
+    white-space: nowrap;
+}
+
+.log-table .log-details {
+    color: var(--muted);
+    overflow-wrap: anywhere;
+}
+
+.pager {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--s2);
+    margin: var(--s4) 0;
+}
+
+.pager .btn {
+    min-width: 2.5rem;
+    justify-content: center;
+}
+
+/* ---------------------------------------------------------------
+   80. Assign a committee
+   The LGU Administrator's short form sits at the top of the
+   complaint page, before what was reported.
+--------------------------------------------------------------- */
+
+.cv-layout > .assign-card {
+    order: 0;
+    margin-bottom: 0;
+}
+
+.assign-card h2 {
+    margin-top: 0;
+}
+
+/* ---------------------------------------------------------------
+   81. The printed report as an official barangay paper
+   A letterhead with the seal, plain white paper, nothing of the
+   website on it, headings kept with their tables, and room to
+   sign at the end.
+--------------------------------------------------------------- */
+
+.print-letterhead,
+.print-sign {
+    display: none;
+}
+
+@media print {
+
+    /* Nothing of the website itself goes on the paper. */
+    .mobile-header,
+    .menu-overlay,
+    .nav-toggle,
+    .nav-collapse,
+    .back-link,
+    .report-actions,
+    .filter-card,
+    .a11y-tab,
+    .a11y-panel,
+    .no-print {
+        display: none !important;
+    }
+
+    /* White paper, with no coloured panels behind the text. */
+    html,
+    body,
+    body * {
+        background-color: transparent !important;
+        background-image: none !important;
+        box-shadow: none !important;
+    }
+
+    html,
+    body {
+        background: #ffffff !important;
+    }
+
+    /* Nothing is stretched to the height of a screen, so no empty
+       page is left at the end. */
+    html,
+    body,
+    body * {
+        min-height: 0 !important;
+    }
+
+    /* The letterhead */
+    .print-letterhead {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5cm;
+        margin: 0 0 0.4cm;
+        padding: 0 0 0.3cm;
+        border-bottom: 1.5pt solid #000000;
+    }
+
+    .print-seal {
+        width: 2.2cm;
+        height: 2.2cm;
+        object-fit: contain;
+    }
+
+    .print-letterhead-text {
+        text-align: center;
+    }
+
+    .print-letterhead-text p {
+        margin: 0;
+        line-height: 1.35;
+    }
+
+    .print-republic {
+        font-size: 10pt;
+    }
+
+    .print-letterhead .print-org {
+        font-size: 13pt;
+        font-weight: 700;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .print-letterhead .print-org-line {
+        font-size: 9pt;
+    }
+
+    .print-head {
+        border-bottom: 0;
+    }
+
+    .print-title {
+        text-align: center;
+        margin: 0.2cm 0 0.1cm;
+    }
+
+    .print-subtitle {
+        text-align: center;
+    }
+
+    /* A heading stays on the same page as the table under it. */
+    h2,
+    h3,
+    .section-heading {
+        break-after: avoid;
+        page-break-after: avoid;
+    }
+
+    .section-heading + .table-wrap,
+    .section-heading + .card {
+        break-before: avoid;
+        page-break-before: avoid;
+    }
+
+    /* Room to sign */
+    .print-sign {
+        display: flex;
+        justify-content: space-between;
+        gap: 2cm;
+        margin: 1.2cm 0 0.6cm;
+        break-inside: avoid;
+    }
+
+    .print-sign-box {
+        flex: 1;
+        max-width: 7cm;
+    }
+
+    .print-sign-box p {
+        margin: 0;
+    }
+
+    .print-sign-label {
+        font-size: 10pt;
+        margin-bottom: 1.2cm !important;
+    }
+
+    .print-sign-name {
+        padding-top: 0.1cm;
+        border-top: 0.75pt solid #000000;
+        font-size: 10.5pt;
+        font-weight: 700;
+        text-align: center;
+        text-transform: uppercase;
+    }
+
+    .print-sign-role {
+        font-size: 9.5pt;
+        text-align: center;
+    }
+}
+
+/* ---------------------------------------------------------------
+   82. The search button stands out
+   Every search is marked by a filled green button with a white
+   magnifier, so it is found at a glance.
+--------------------------------------------------------------- */
+
+.res-search-btn,
+.ann-search-btn,
+.post-search-btn,
+.feed-search-btn {
+    width: 2.25rem;
+    min-height: 2.25rem;
+    margin: 0 0.25rem 0.25rem 0;
+    background: var(--green);
+    color: #ffffff;
+    border-radius: var(--round);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .res-search-btn:hover,
+    .ann-search-btn:hover,
+    .post-search-btn:hover,
+    .feed-search-btn:hover {
+        background: var(--deep);
+        color: #ffffff;
+    }
+}
+
+.res-search-btn .icon,
+.ann-search-btn .icon,
+.post-search-btn .icon,
+.feed-search-btn .icon {
+    width: 1.125rem;
+    height: 1.125rem;
+    stroke-width: 2.4;
+}
+
+.rl-search-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+}
+
+.rl-search-btn .icon {
+    width: 1.05rem;
+    height: 1.05rem;
+    stroke-width: 2.4;
+}
+
+.appbar-search .icon {
+    color: var(--green);
+    stroke-width: 2.4;
+}
+
+/* ---------------------------------------------------------------
+   83. Even spacing on every staff home page
+   One gap after the banner and the same gap between each part,
+   with room left before the footer.
+--------------------------------------------------------------- */
+
+@media screen {
+    .main-content.home:not(.public) .page-intro,
+    .main-content.home:not(.public) .welcome-block {
+        margin-bottom: var(--s5);
+    }
+
+    .main-content.home:not(.public) .section-heading {
+        margin-top: var(--s6);
+        margin-bottom: var(--s3);
+    }
+
+    .main-content.home:not(.public) .page-intro + .section-heading,
+    .main-content.home:not(.public) .welcome-block + .section-heading {
+        margin-top: 0;
+    }
+
+    .main-content.home:not(.public) .stat-grid,
+    .main-content.home:not(.public) .table-wrap,
+    .main-content.home:not(.public) .action-grid {
+        margin-bottom: 0;
+    }
+
+    .main-content.home:not(.public) .action-grid:last-child,
+    .main-content.home:not(.public) > .action-grid {
+        margin-bottom: var(--s6);
+    }
+}
+
+/* ---------------------------------------------------------------
+   84. No red line beside a warning figure
+   The red number already says it needs attention, so the card's
+   dividing line keeps its usual colour.
+--------------------------------------------------------------- */
+
+.stat-card.warn {
+    border-color: var(--hair);
+}
+
+
+/* ---------------------------------------------------------------
+   85. Your own account in the staff list
+   Shown in gray instead of a "This is you" label.
+   --------------------------------------------------------------- */
+
+.res-row.is-you,
+.res-row.is-you:hover {
+    background: #eceeef;
+}
+
+.res-row.is-you .res-face {
+    background: #8a9296;
+}
+
+
+/* ---------------------------------------------------------------
+   86. System Administrator home: accounts and roles side by side
+   The figures on the left, two to a row; the roles on the right as
+   a small table of how many accounts each has.
+   --------------------------------------------------------------- */
+
+.sa-split {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 20rem;
+    gap: var(--s5);
+    align-items: stretch;
+}
+
+.sa-split-col {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.sa-split .section-heading {
+    margin-top: 0;
+    margin-left: 0;
+    margin-right: 0;
+}
+
+.sa-split-col > .stat-grid {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.sa-split-col > .role-table {
+    flex: 1;
+    margin-bottom: 0;
+}
+
+.role-table table {
+    height: 100%;
+}
+
+.role-table th:last-child,
+.role-table td:last-child {
+    width: 1%;
+    text-align: right;
+    white-space: nowrap;
+}
+
+.stat-grid.two {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stat-grid.two .stat-card {
+    border-left: 0.0625rem solid var(--hair);
+    border-top: 0;
+}
+
+.stat-grid.two .stat-card:nth-child(odd) {
+    border-left: 0;
+}
+
+.stat-grid.two .stat-card:nth-child(n + 3) {
+    border-top: 0.0625rem solid var(--hair);
+}
+
+.stat-grid.two .stat-card.wide {
+    grid-column: 1 / -1;
+}
+
+/* The figures on the left: centered, the number first and large,
+   the words under it. */
+.acc-figures .stat-card {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: var(--s5) var(--s4);
+    text-align: center;
+}
+
+.acc-figures .stat-value {
+    margin: 0;
+    color: var(--green);
+    font-size: 2.75rem;
+    line-height: 1.1;
+}
+
+.acc-figures .stat-label {
+    margin: var(--s2) 0 0;
+}
+
+.acc-figures .stat-note {
+    margin: 0.125rem 0 0;
+}
+
+/* The System Administrator's actions have no icon, so the title
+   and the link share the row. */
+.action-grid.no-icon .action-card {
+    grid-template-columns: 1fr auto;
+}
+
+@media (max-width: 900px) {
+    .sa-split {
+        grid-template-columns: 1fr;
+    }
+}
+
+
+/* ---------------------------------------------------------------
+   87. A line under the welcome on the staff home pages
+   Less room after the banner, and a divider before the first part.
+   --------------------------------------------------------------- */
+
+@media screen {
+    .main-content.home:not(.public) .welcome-block {
+        margin-bottom: var(--s4);
+    }
+
+    .home-divider {
+        height: 0;
+        margin: 0 0 var(--s4);
+        border: 0;
+        border-top: 0.0625rem solid var(--hair-2, var(--hair));
+    }
+
+    .main-content.home:not(.public) .home-divider + .section-heading,
+    .main-content.home:not(.public) .home-divider + .sa-split .section-heading {
+        margin-top: 0;
+    }
+}
+
+/* The two new parts of the home page keep the same width as the
+   banner and the lists, at every window size and zoom level. */
+.main-content > .sa-split,
+.main-content > .home-divider {
+    width: 100%;
+    max-width: 68rem;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.main-content > .home-divider {
+    margin-top: 0;
 }

@@ -78,7 +78,7 @@
 
     $auth = new Auth($pdo);
 
-    $auth->require_verified_citizen();
+    $auth->require_role(["citizen"]);
 
     $complaints = new Complaints($pdo);
     $settings = new SystemSettings($pdo);
@@ -259,7 +259,6 @@
 
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
-    <a class="back-link" href="<?php echo BASE_URL;?>citizen/dashboard.php">&larr; Back to Home</a>
 
     <form class="sb" method="POST" enctype="multipart/form-data">
 
@@ -361,6 +360,9 @@
                     <input class="sr-only" type="file" id="photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
 
                     <p id="photo_list" class="photo-names">No photos chosen yet.</p>
+
+                    <!-- A small picture of every photo chosen -->
+                    <div id="photo_previews" class="photo-previews"></div>
 
                     <span class="form-hint">JPG, PNG or WEBP. Each photo must be <?php echo htmlspecialchars($max_mb);?> MB or smaller.</span>
 
@@ -536,8 +538,28 @@
         var photoInput = document.getElementById("photos");
         var photoList = document.getElementById("photo_list");
         var maxFiles = <?php echo (int) $max_files;?>;
+        var photoPreviews = document.getElementById("photo_previews");
+
+        function showPreviews(){
+            var old = photoPreviews.querySelectorAll("img");
+
+            for(var j = 0; j < old.length; j++){
+                URL.revokeObjectURL(old[j].src);
+            }
+
+            photoPreviews.innerHTML = "";
+
+            for(var k = 0; k < photoInput.files.length; k++){
+                var thumb = document.createElement("img");
+                thumb.src = URL.createObjectURL(photoInput.files[k]);
+                thumb.alt = photoInput.files[k].name;
+                photoPreviews.appendChild(thumb);
+            }
+        }
 
         function showChosen(){
+            showPreviews();
+
             if(photoInput.files.length === 0){
                 photoList.textContent = "No photos chosen yet.";
                 photoList.className = "photo-names";

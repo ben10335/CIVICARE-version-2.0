@@ -26,7 +26,7 @@
     // barangay runs, so they belong to the LGU Administrator. The
     // System Administrator is turned away here and not only in the
     // menu, so typing the address does not get past it either.
-    if($policy->is_system_admin($user["role"])){
+    if($policy->is_system_admin($user["role"]) || $user["role"] === "lgu_admin"){
         $policy->block($user["id"], "system settings");
     }
 

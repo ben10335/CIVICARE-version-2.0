@@ -142,7 +142,7 @@
             $lines[] = [];
 
             $lines[] = ["Complaint by complaint"];
-            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Committee", "Staff member", "Status", "Response (hours)", "Resolution (hours)", "Age (hours)", "Deadline", "Past deadline"];
+            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Committee", "Status", "Response (hours)", "Resolution (hours)", "Age (hours)", "Deadline", "Past deadline"];
 
             foreach($rows as $row){
                 $lines[] = [
@@ -151,7 +151,6 @@
                     $policy->csv_safe($row["subject"]),
                     $policy->csv_safe($row["category_name"]),
                     $policy->csv_safe($row["department_name"]),
-                    $policy->csv_safe($row["personnel_name"]),
                     $row["status"],
                     $row["response_hours"],
                     $row["resolution_hours"],
@@ -236,7 +235,7 @@
             $lines[] = [];
 
             $lines[] = ["Oldest first"];
-            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Committee", "Staff member", "Status", "Waiting (hours)", "Deadline", "Past deadline"];
+            $lines[] = ["Reference", "Reported on", "Subject", "Category", "Committee", "Status", "Waiting (hours)", "Deadline", "Past deadline"];
 
             foreach($rows as $row){
                 $lines[] = [
@@ -245,7 +244,6 @@
                     $policy->csv_safe($row["subject"]),
                     $policy->csv_safe($row["category_name"]),
                     $policy->csv_safe($row["department_name"]),
-                    $policy->csv_safe($row["personnel_name"]),
                     $row["status"],
                     $row["age_hours"],
                     $row["deadline_at"],

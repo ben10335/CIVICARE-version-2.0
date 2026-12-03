@@ -340,7 +340,6 @@
         // The list is shown only when no form is open.
         if(!$show_add && count($selected) === 0){
     ?>
-        <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
         <div class="page-intro with-action">
             <div>

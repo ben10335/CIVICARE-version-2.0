@@ -89,7 +89,6 @@
     require_once "../includes/print_header.php";
 ?>
 
-    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
@@ -106,13 +105,11 @@
         <div class="stat-card">
             <p class="stat-label">Committees</p>
             <p class="stat-value"><?php echo m1h(count($rows));?></p>
-            <p class="stat-note">Active right now</p>
         </div>
 
         <div class="stat-card">
             <p class="stat-label">Complaints handled</p>
             <p class="stat-value"><?php echo m1h($all_total);?></p>
-            <p class="stat-note">Across every committee</p>
         </div>
 
         <div class="stat-card">
@@ -132,7 +129,6 @@
         <div class="stat-card <?php if($all_overdue > 0){ echo "warn"; } ?>">
             <p class="stat-label">Past deadline</p>
             <p class="stat-value"><?php echo m1h($all_overdue);?></p>
-            <p class="stat-note">Still open after the deadline</p>
         </div>
 
     </div>

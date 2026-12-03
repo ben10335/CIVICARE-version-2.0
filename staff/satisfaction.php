@@ -60,12 +60,23 @@
         "courtesy" => null, "quality" => null, "satisfied" => 0, "unhappy" => 0
     ];
     $by_department = [];
-    $comments = [];
+    $ratings = [];
+
+    // The words shown beside every rating number.
+    $rating_words = [
+        1 => "1 - Very poor",
+        2 => "2 - Poor",
+        3 => "3 - Okay",
+        4 => "4 - Good",
+        5 => "5 - Very good",
+    ];
 
     try{
         $summary       = $reports->satisfaction_summary($date_from_db, $date_to_db);
         $by_department = $reports->satisfaction_by_department($date_from_db, $date_to_db);
-        $comments      = $reports->recent_comments(10);
+        // Every rating, one card each. This used to be the separate
+        // Citizen Feedback page; it now sits under the figures here.
+        $ratings       = (new Feedback($pdo))->show_all_feedback();
     }catch(PDOException $e){
         error_log("Satisfaction report error: " . $e->getMessage());
         $message = "The satisfaction figures could not be loaded.";
@@ -86,7 +97,6 @@
     require_once "../includes/print_header.php";
 ?>
 
-    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
@@ -103,31 +113,26 @@
         <div class="stat-card">
             <p class="stat-label">Responses</p>
             <p class="stat-value"><?php echo m1h($summary["responses"]);?></p>
-            <p class="stat-note">Residents who rated us</p>
         </div>
 
         <div class="stat-card">
             <p class="stat-label">Overall</p>
             <p class="stat-value"><?php echo m1h(m5_rating($summary["overall"]));?></p>
-            <p class="stat-note">Average of all ratings</p>
         </div>
 
         <div class="stat-card">
             <p class="stat-label">Timeliness</p>
             <p class="stat-value"><?php echo m1h(m5_rating($summary["timeliness"]));?></p>
-            <p class="stat-note">How quickly we acted</p>
         </div>
 
         <div class="stat-card">
             <p class="stat-label">Courtesy</p>
             <p class="stat-value"><?php echo m1h(m5_rating($summary["courtesy"]));?></p>
-            <p class="stat-note">How staff treated them</p>
         </div>
 
         <div class="stat-card">
             <p class="stat-label">Quality</p>
             <p class="stat-value"><?php echo m1h(m5_rating($summary["quality"]));?></p>
-            <p class="stat-note">How well it was fixed</p>
         </div>
 
     </div>
@@ -259,59 +264,41 @@
     </div>
 
     <div class="section-heading">
-        <h2>What residents wrote</h2>
+        <h2>Citizen feedback</h2>
     </div>
 
     <?php
-        if(count($comments) === 0){
+        if(count($ratings) === 0){
     ?>
         <section class="card">
-            <p class="muted">No resident has left a written comment yet.</p>
+            <p class="muted">No resident has sent a rating yet.</p>
         </section>
     <?php
         }
 
-        foreach($comments as $comment){
+        foreach($ratings as $row){
     ?>
         <section class="card">
-
-            <div class="card-top">
-                <h2><?php echo m1h($comment["rating_overall"]);?> out of 5</h2>
-
-                <?php
-                    if((int) $comment["rating_overall"] >= 4){
-                ?>
-                    <span class="status active">Satisfied</span>
-                <?php
-                    }elseif((int) $comment["rating_overall"] <= 2){
-                ?>
-                    <span class="status inactive">Unhappy</span>
-                <?php
-                    }else{
-                ?>
-                    <span class="status">In between</span>
-                <?php
-                    }
-                ?>
-            </div>
-
-            <p class="muted">
-                <?php echo m1h($comment["department_name"] ?? "No committee");?>
-                &middot;
-                <?php echo m1h(date("m/d/Y", strtotime($comment["created_at"])));?>
-
-                <?php
-                    if($comment["reference_no"] !== null){
-                ?>
-                    &middot;
-                    <?php echo m1h($comment["reference_no"]);?>
-                <?php
-                    }
-                ?>
+            <h2><?php echo htmlspecialchars($row["subject"]);?></h2>
+            <p>
+                <strong>Reference No.:</strong> <?php echo htmlspecialchars($row["reference_no"]);?><br>
+                <strong>Resident:</strong> <?php echo htmlspecialchars($row["citizen_first_name"] . " " . $row["citizen_last_name"]);?><br>
+                <strong>Committee:</strong> <?php echo htmlspecialchars($row["department_name"] ?? "Not recorded");?><br>
+                <strong>Sent on:</strong> <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($row["created_at"])));?>
             </p>
-
-            <p><?php echo nl2br(m1h($comment["comment"]));?></p>
-
+            <p>
+                <strong>Overall:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_overall"]]);?><br>
+                <strong>Fixed fast enough:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_timeliness"]]);?><br>
+                <strong>Staff were polite:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_courtesy"]]);?><br>
+                <strong>Work was done well:</strong> <?php echo htmlspecialchars($rating_words[$row["rating_quality"]]);?>
+            </p>
+            <?php
+                if($row["comment"] !== null && $row["comment"] !== ""){
+            ?>
+                <p><strong>Message from the resident:</strong><br><?php echo nl2br(htmlspecialchars($row["comment"]));?></p>
+            <?php
+                }
+            ?>
         </section>
     <?php
         }

@@ -3,7 +3,7 @@
     require_once "../civicare_functions.php";
 
     $auth = new Auth($pdo);
-    $auth->require_verified_citizen();
+    $auth->require_role(["citizen"]);
 
     $feedback = new Feedback($pdo);
     $logs = new ActivityLogs($pdo);

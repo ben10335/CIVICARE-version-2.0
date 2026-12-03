@@ -74,17 +74,7 @@
         <section class="composer">
 
             <div class="composer-top">
-                <?php
-                    if($my_avatar !== ""){
-                ?>
-                    <img class="composer-avatar is-photo" src="<?php echo htmlspecialchars($my_avatar);?>" alt="">
-                <?php
-                    }else{
-                ?>
-                    <span class="composer-avatar"><?php echo htmlspecialchars(mb_strtoupper($initials));?></span>
-                <?php
-                    }
-                ?>
+                <span class="composer-avatar"><?php echo htmlspecialchars(mb_strtoupper($initials));?></span>
 
                 <a class="composer-box" href="<?php echo BASE_URL;?>citizen/submit_complaint.php">
                     Hi <?php echo htmlspecialchars($row["first_name"]);?>, anong problema sa inyong lugar?
@@ -150,17 +140,7 @@
                 <article class="post">
 
                     <div class="post-head">
-                        <?php
-                            if($my_avatar !== ""){
-                        ?>
-                            <img class="post-avatar" src="<?php echo htmlspecialchars($my_avatar);?>" alt="">
-                        <?php
-                            }else{
-                        ?>
-                            <span class="post-avatar as-text"><?php echo htmlspecialchars(mb_strtoupper($initials));?></span>
-                        <?php
-                            }
-                        ?>
+                        <span class="post-avatar as-text"><?php echo htmlspecialchars(mb_strtoupper($initials));?></span>
 
                         <span class="post-who">
                             <span class="post-author">You reported this</span>

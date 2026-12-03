@@ -36,18 +36,13 @@
         // -------------------------------------------------------------
         // Who may set what.
         //
-        //   Personnel      do the work, so they report progress only.
-        //                  They cannot close their own complaint.
-        //   Committee Head checks the work and closes it as Resolved.
+        //   Committee Head does the work, records its progress and
+        //                  closes it as Resolved.
         //   LGU Admin      can do either, and is the only one who can
         //                  reject a complaint as invalid.
         //   System Admin   watches; the work is done by the others.
         // -------------------------------------------------------------
         public function allowed_statuses($role){
-
-            if($role === "personnel"){
-                return ["Under Investigation", "Action Taken"];
-            }
 
             if($role === "dept_head"){
                 return ["Under Investigation", "Action Taken", "Resolved"];

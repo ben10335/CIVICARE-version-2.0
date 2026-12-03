@@ -55,7 +55,7 @@
         // information too, so there is no softer "summary only" answer.
         // ---------------------------------------------------------------
         public function can_open_operations($role){
-            return in_array($role, ["lgu_admin", "dept_head", "personnel"]);
+            return in_array($role, ["lgu_admin", "dept_head"]);
         }
 
         // Opening one complaint: the subject, the description, the place,
@@ -95,11 +95,6 @@
         // ---------------------------------------------------------------
         // Residents
         // ---------------------------------------------------------------
-
-        // Approving or rejecting a resident account.
-        public function can_verify_citizens($role){
-            return $role === "lgu_admin";
-        }
 
         // Seeing a resident's real name, contact number and address.
         //
@@ -169,7 +164,7 @@
                 return false;
             }
 
-            return in_array($target_role, ["dept_head", "personnel"]);
+            return $target_role === "dept_head";
         }
 
         // The System Administrator may change the two photo limits only.

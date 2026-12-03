@@ -2,13 +2,12 @@
     // Login, logout, role checks, and CSRF protection.
     // The logged-in user is kept in $_SESSION.
     class Auth{
-        const STAFF_ROLES = ["system_admin", "lgu_admin", "dept_head", "personnel"];
+        const STAFF_ROLES = ["system_admin", "lgu_admin", "dept_head"];
 
         const ROLE_LABELS = [
             "system_admin" => "System Administrator",
             "lgu_admin"    => "LGU Administrator",
             "dept_head"    => "Committee Head",
-            "personnel"    => "Government Personnel",
             "citizen"      => "Resident",
         ];
 
@@ -148,18 +147,6 @@
                 }
 
                 header("Location: " . BASE_URL . $target . "?msg=access_denied");
-                exit();
-            }
-        }
-
-        // Call from Member 2 complaint submission POST handler; a citizen may
-        // log in while Pending but cannot submit until an LGU admin verifies them.
-        public function require_verified_citizen(){
-            $this->require_role(["citizen"]);
-            require_once __DIR__ . "/MemberAccounts.php";
-            $accounts = new MemberAccounts($this->pdo);
-            if(!$accounts->requireVerified((int)$_SESSION["user_id"])){
-                header("Location: " . BASE_URL . "citizen/profile.php?msg=verification_required");
                 exit();
             }
         }

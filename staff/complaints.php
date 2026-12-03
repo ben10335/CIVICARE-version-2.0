@@ -50,11 +50,11 @@
         $intro = "Your task: give each new complaint a committee and a priority level.";
     }elseif($user["role"] === "dept_head"){
         $has_todo = true;
-        $todo_label = "Needs a staff member";
-        $todo_button = "Assign staff member";
-        $intro = "Your task: choose a staff member for each complaint sent to your committee.";
+        $todo_label = "Needs action";
+        $todo_button = "Update stage";
+        $intro = "Your task: handle each complaint sent to your committee and record its stage.";
     }elseif($user["role"] === "system_admin"){
-        $intro = "You can view all complaints. Assigning is done by the LGU Administrator and the Committee Heads.";
+        $intro = "You can view all complaints. Assigning is done by the LGU Administrator.";
     }
 
     // What to show: "todo", "all", "overdue", or one status (from ?show= in the address).
@@ -84,8 +84,6 @@
             $all_rows = $complaints->show_complaints();
         }elseif($user["role"] === "dept_head"){
             $all_rows = $complaints->show_department_complaints($user["department_id"]);
-        }else{
-            $all_rows = $complaints->show_personnel_complaints($user["id"]);
         }
     }catch(PDOException $e){
         error_log("Complaint list error: " . $e->getMessage());
@@ -118,7 +116,7 @@
                 $todo_ids[] = $row["id"];
             }
 
-            if($user["role"] === "dept_head" && $row["assigned_personnel_id"] === null){
+            if($user["role"] === "dept_head"){
                 $todo_ids[] = $row["id"];
             }
 
@@ -151,7 +149,6 @@
     require_once "../includes/header.php";
 ?>
 
-    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
     <div class="page-intro">
         <p class="eyebrow">Complaint records</p>
@@ -266,9 +263,9 @@
                  with. -->
             <div class="cmp-row">
 
-                <div class="cmp-fold">
+                <details class="cmp-fold">
 
-                    <div class="cmp-summary">
+                    <summary class="cmp-summary">
 
                         <!-- First line, left: what the complaint is about -->
                         <span class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></span>
@@ -298,6 +295,11 @@
                         <!-- Second line, right: the arrow and the button -->
                         <span class="cmp-controls">
 
+                            <span class="cmp-chevron" aria-hidden="true">
+                                <svg class="icon" viewBox="0 0 24 24">
+                                    <path d="M6 9l6 6 6-6"/>
+                                </svg>
+                            </span>
 
                             <?php
                                 // The button says the job, not the page. A
@@ -307,8 +309,8 @@
                                 // shows everything "View complaint" used to
                                 // be opened for.
                                 //
-                                // The row no longer folds, so the link needs no
-                                // guard against opening it.
+                                // The link sits inside the summary, so a press
+                                // on it must not also fold the row open.
                                 $go_label = "Open complaint";
 
                                 if($has_todo){
@@ -317,11 +319,11 @@
                             ?>
                             <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
                                class="btn btn-small <?php if($needs_action){ echo "btn-primary"; } ?>"
-                               ><?php echo htmlspecialchars($go_label);?></a>
+                               onclick="event.stopPropagation();"><?php echo htmlspecialchars($go_label);?></a>
 
                         </span>
 
-                    </div>
+                    </summary>
 
                     <!-- What is hidden until the row is opened.
                          What the resident actually wrote comes first
@@ -362,19 +364,6 @@
                         </div>
 
                         <div class="cmp-field">
-                            <small>Staff member</small>
-                            <b>
-                                <?php
-                                    if($row["personnel_first_name"] === null){
-                                        echo "Not assigned yet";
-                                    }else{
-                                        echo htmlspecialchars($row["personnel_first_name"] . " " . $row["personnel_last_name"]);
-                                    }
-                                ?>
-                            </b>
-                        </div>
-
-                        <div class="cmp-field">
                             <small>Priority</small>
                             <b>
                                 <?php
@@ -403,7 +392,7 @@
 
                     </div>
 
-                </div>
+                </details>
 
             </div>
         <?php

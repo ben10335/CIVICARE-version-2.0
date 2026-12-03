@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // RESET A STAFF PASSWORD
         //
         // Only the System Administrator may do this, and only for a
-        // Committee Head or Government Personnel. An LGU Administrator
+        // Committee Head. An LGU Administrator
         // password cannot be reset here: that would be a way into the
         // complaints and the residents' records through the front door,
         // which is what the role separation is meant to prevent.
@@ -148,6 +148,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // ======================================
         // ACTIVATE / DEACTIVATE ACCOUNT
         // ======================================
+
+        elseif ($action === 'delete') {
+
+            $delete_id = (int) ($_POST['id'] ?? 0);
+
+            $accounts->deleteUser(
+                $delete_id,
+                (int) $actor['id'],
+                $actor['role']
+            );
+
+            (new ActivityLogs($pdo))->insert_data(
+                $actor['id'],
+                'account_deleted',
+                'users',
+                $delete_id,
+                'Staff account deleted'
+            );
+
+            $message = 'The account was deleted.';
+
+        }
 
         elseif ($action === 'toggle') {
 
@@ -223,7 +245,7 @@ if (!in_array($status, ['Active', 'Inactive'], true)) {
 if (
     !in_array(
         $role_filter,
-        ['system_admin', 'lgu_admin', 'dept_head', 'personnel'],
+        ['system_admin', 'lgu_admin', 'dept_head'],
         true
     )
 ) {
@@ -290,7 +312,7 @@ require '../includes/header.php';
     <p class="muted">
         System Administrators can create LGU Administrator accounts.
         Both administrative roles can create Committee Head
-        and Personnel accounts.
+        accounts.
     </p>
 
     <form method="post" class="row-form">
@@ -315,7 +337,6 @@ require '../includes/header.php';
                         <?php endif; ?>
 
                         <option value="dept_head">Committee Head</option>
-                        <option value="personnel">Government Personnel</option>
 
                     </select>
 
@@ -390,7 +411,7 @@ require '../includes/header.php';
 
                 </select>
 
-                <span class="form-hint">Required for committee heads and personnel.</span>
+                <span class="form-hint">Required for committee heads.</span>
 
             </div>
 
@@ -453,13 +474,10 @@ require '../includes/header.php';
      EXISTING STAFF
 ====================================== -->
 
-<?php if ($actor['role'] !== 'system_admin'): ?>
-    <a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
-<?php endif; ?>
 
 <div class="page-intro with-action">
     <div>
-        <p class="eyebrow"><?= $actor['role'] === 'system_admin' ? 'Account management' : 'Manage records' ?></p>
+        <p class="eyebrow">Manage records</p>
         <h1>Staff accounts</h1>
     </div>
     <a href="accounts.php?add=1" class="btn btn-primary">Create a staff account</a>
@@ -505,7 +523,7 @@ require '../includes/header.php';
                 <option value="">All roles</option>
 
                 <?php foreach (
-                    ['system_admin', 'lgu_admin', 'dept_head', 'personnel'] as $one_role
+                    ['system_admin', 'lgu_admin', 'dept_head'] as $one_role
                 ): ?>
 
                     <option
@@ -564,6 +582,13 @@ require '../includes/header.php';
 
         </div>
 
+        <!-- Clears the search and every filter at once -->
+        <a href="accounts.php" class="btn btn-icon res-clear-btn" title="Clear search" aria-label="Clear search">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18"/>
+            </svg>
+        </a>
+
         <button class="btn res-search-btn" title="Search staff" aria-label="Search staff">
 
             <!-- Magnifying glass -->
@@ -618,7 +643,7 @@ require '../includes/header.php';
                     $staff_member['role'] === 'lgu_admin'
                 );
 
-            // Only a Committee Head or Personnel password may be reset
+            // Only a Committee Head password may be reset
             // from here, and only by the System Administrator.
             $can_reset = $policy->can_reset_password(
                 $actor['role'],
@@ -626,7 +651,7 @@ require '../includes/header.php';
             );
             ?>
 
-            <div class="res-row">
+            <div class="res-row <?= $staff_member['id'] == $actor['id'] ? 'is-you' : '' ?>">
 
                 <!-- Green when the account is active, red when it is not -->
                 <span
@@ -634,16 +659,16 @@ require '../includes/header.php';
                     title="Account: <?= m1h($staff_member['account_status']) ?>"
                 ></span>
 
+                <span class="res-face as-text">
+                    <?= m1h(mb_strtoupper(mb_substr($staff_member['first_name'], 0, 1) . mb_substr($staff_member['last_name'], 0, 1))) ?>
+                </span>
+
                 <div class="res-info">
 
                     <div class="res-line">
 
                         <span class="res-name">
                             <?= m1h($full_name) ?>
-                        </span>
-
-                        <span class="status <?= $is_active ? '' : 'inactive' ?>">
-                            <?= $is_active ? 'Active' : 'Deactivated' ?>
                         </span>
 
                     </div>
@@ -705,6 +730,24 @@ require '../includes/header.php';
                             </button>
 
                         </form>
+
+                        <form method="post">
+
+                            <?= $auth->csrf_field() ?>
+
+                            <input type="hidden" name="id" value="<?= m1h($staff_member['id']) ?>">
+                            <input type="hidden" name="action" value="delete">
+
+                            <button class="btn btn-danger"
+                                    data-confirm="Delete this account?"
+                                    data-confirm-note="<?= m1h($full_name) ?> will be removed from the list and can never log in again. The complaints and records they worked on are kept."
+                                    data-confirm-yes="Yes, delete it">
+                                Delete
+                            </button>
+
+                        </form>
+
+                    <?php elseif ($staff_member['id'] == $actor['id']): ?>
 
                     <?php else: ?>
 

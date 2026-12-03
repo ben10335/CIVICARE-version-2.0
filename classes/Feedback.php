@@ -120,22 +120,4 @@
             ]);
             return $prep->fetchAll();
         }
-
-        // Ratings of the complaints handled by one staff member.
-        public function show_personnel_feedback($personnel_id){
-            $fetch = "SELECT feedback.*, complaints.reference_no, complaints.subject,
-                        departments.name AS department_name,
-                        users.first_name AS citizen_first_name, users.last_name AS citizen_last_name
-                    FROM feedback
-                    JOIN complaints ON complaints.id = feedback.complaint_id
-                    JOIN users ON users.id = feedback.citizen_id
-                    LEFT JOIN departments ON departments.id = feedback.department_id
-                    WHERE complaints.assigned_personnel_id = :personnel_id
-                    ORDER BY feedback.id DESC";
-            $prep = $this->pdo->prepare($fetch);
-            $prep->execute([
-                ":personnel_id" => $personnel_id,
-            ]);
-            return $prep->fetchAll();
-        }
     }

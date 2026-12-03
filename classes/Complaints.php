@@ -236,8 +236,8 @@
 
         // Who may add one.
         //
-        // The Committee Head of the committee the complaint is with,
-        // and the member of personnel it is assigned to. Nobody else:
+        // The Committee Head of the committee the complaint is with.
+        // Nobody else:
         // not the other committees, and not the two administrators,
         // who do not do the work and should not be able to say what it
         // looked like. A complaint that has been thrown out takes no
@@ -252,10 +252,6 @@
             }
 
             if($role === "dept_head" && (int) $user_department_id === (int) $complaint_department_id){
-                return true;
-            }
-
-            if($role === "personnel" && $complaint_personnel_id !== null && (int) $user_id === (int) $complaint_personnel_id){
                 return true;
             }
 
@@ -326,32 +322,11 @@
             return $prep->fetchAll();
         }
 
-        public function show_personnel_complaints($personnel_id){
-            $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
-                        complaints.description, complaints.purok, complaints.street, complaints.landmark,
-                        complaints.priority, complaints.deadline_at, complaints.created_at,
-                        complaints.department_id, complaints.assigned_personnel_id,
-                        complaint_categories.name AS category_name, departments.name AS department_name,
-                        users.first_name AS personnel_first_name, users.last_name AS personnel_last_name
-                    FROM complaints
-                    JOIN complaint_categories ON complaint_categories.id = complaints.category_id
-                    LEFT JOIN departments ON departments.id = complaints.department_id
-                    LEFT JOIN users ON users.id = complaints.assigned_personnel_id
-                    WHERE complaints.assigned_personnel_id = :personnel_id
-                    ORDER BY complaints.id DESC";
-            $prep = $this->pdo->prepare($fetch);
-            $prep->execute([
-                ":personnel_id" => $personnel_id,
-            ]);
-            return $prep->fetchAll();
-        }
-
         public function show_complaint($id){
             $fetch = "SELECT complaints.*, complaint_categories.name AS category_name,
                         complaint_categories.default_department_id, departments.name AS department_name,
                         citizens.first_name AS citizen_first_name, citizens.last_name AS citizen_last_name,
                         citizens.contact_number AS citizen_contact_number,
-                        citizens.avatar AS citizen_avatar,
                         personnel.first_name AS personnel_first_name, personnel.last_name AS personnel_last_name
                     FROM complaints
                     JOIN complaint_categories ON complaint_categories.id = complaints.category_id
@@ -379,33 +354,7 @@
                 return true;
             }
 
-            if($role === "personnel" && $complaint_personnel_id !== null && $complaint_personnel_id == $user_id){
-                return true;
-            }
-
             return false;
-        }
-
-        public function show_department_personnel($department_id){
-            $fetch = "SELECT id, first_name, last_name, position FROM users
-                    WHERE role = 'personnel' AND account_status = 'Active' AND department_id = :department_id
-                    ORDER BY last_name, first_name";
-            $prep = $this->pdo->prepare($fetch);
-            $prep->execute([
-                ":department_id" => $department_id,
-            ]);
-            return $prep->fetchAll();
-        }
-
-        public function show_department_person($personnel_id, $department_id){
-            $fetch = "SELECT id, first_name, last_name FROM users
-                    WHERE id = :id AND role = 'personnel' AND account_status = 'Active' AND department_id = :department_id";
-            $prep = $this->pdo->prepare($fetch);
-            $prep->execute([
-                ":id"            => $personnel_id,
-                ":department_id" => $department_id,
-            ]);
-            return $prep->fetchAll();
         }
 
         public function assign_department($department_id, $priority, $deadline_at, $remarks, $assigned_by, $id){
@@ -438,43 +387,6 @@
                 $prep->execute([
                     ":complaint_id"  => $id,
                     ":department_id" => $department_id,
-                    ":priority"      => $priority,
-                    ":deadline_at"   => $deadline_at,
-                    ":remarks"       => $remarks,
-                    ":assigned_by"   => $assigned_by,
-                ]);
-
-                $this->pdo->commit();
-                return true;
-            }catch(PDOException $e){
-                $this->pdo->rollBack();
-                throw $e;
-            }
-        }
-
-        public function assign_personnel($personnel_id, $priority, $deadline_at, $remarks, $assigned_by, $department_id, $id){
-            $update = "UPDATE complaints SET assigned_personnel_id = :personnel_id,
-                    priority = :priority, deadline_at = :deadline_at WHERE id = :id";
-
-            $insert = "INSERT INTO complaint_assignments(complaint_id, assignment_type, department_id, personnel_id, priority, deadline_at, remarks, assigned_by)
-                    VALUES(:complaint_id, 'Personnel', :department_id, :personnel_id, :priority, :deadline_at, :remarks, :assigned_by)";
-
-            try{
-                $this->pdo->beginTransaction();
-
-                $prep = $this->pdo->prepare($update);
-                $prep->execute([
-                    ":personnel_id" => $personnel_id,
-                    ":priority"     => $priority,
-                    ":deadline_at"  => $deadline_at,
-                    ":id"           => $id,
-                ]);
-
-                $prep = $this->pdo->prepare($insert);
-                $prep->execute([
-                    ":complaint_id"  => $id,
-                    ":department_id" => $department_id,
-                    ":personnel_id"  => $personnel_id,
                     ":priority"      => $priority,
                     ":deadline_at"   => $deadline_at,
                     ":remarks"       => $remarks,

@@ -21,6 +21,13 @@
         $policy->block($user["id"], "staff/feedback.php");
     }
 
+    // The LGU Administrator reads the ratings on the Resident
+    // Satisfaction page, where they sit under the figures.
+    if($user["role"] === "lgu_admin"){
+        header("Location: satisfaction.php");
+        exit;
+    }
+
     // The words shown beside every rating number.
     $rating_words = [
         1 => "1 - Very poor",
@@ -34,13 +41,11 @@
 
     try{
         // Administrators see every rating, a Committee Head only the
-        // ratings of their committee, and Personnel only their own.
+        // ratings of their committee.
         if($user["role"] === "system_admin" || $user["role"] === "lgu_admin"){
             $rows = $feedback->show_all_feedback();
         }elseif($user["role"] === "dept_head"){
             $rows = $feedback->show_department_feedback($user["department_id"]);
-        }else{
-            $rows = $feedback->show_personnel_feedback($user["id"]);
         }
     }catch(PDOException $e){
         error_log("Feedback list error: " . $e->getMessage());

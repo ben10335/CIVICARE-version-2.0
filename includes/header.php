@@ -25,7 +25,6 @@
         "login_required" => ["Please log in to continue.", "info"],
         "timeout"        => ["You were logged out after 30 minutes of inactivity.", "info"],
         "logged_out"     => ["You have been logged out.", "success"],
-        "verification_required" => ["Your citizen account must be verified before submitting complaints.", "info"],
         "registered"     => ["Registration successful. Log in to view your Pending verification status.", "success"],
         "no_self_signup" => ["Accounts are made at the barangay office. Bring a valid ID and proof of address, and the staff will register you.", "info"],
     ];
@@ -79,7 +78,6 @@
             ],
             "Security and audit" => [
                 ["Activity log", "staff/activity_logs.php"],
-                ["Login monitoring", "staff/login_monitoring.php"],
             ],
         ];
     }elseif($current_user["role"] === "lgu_admin"){
@@ -87,7 +85,6 @@
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
             ["Announcements", "staff/announcements.php", "megaphone"],
-            ["Feedback", "staff/feedback.php", "file"],
         ];
         $nav_groups = [
             "People" => [
@@ -118,20 +115,6 @@
     }
 
     $seal_url = BASE_URL . "assets/img/barangay-seal.png";
-
-    $my_avatar = "";
-
-    if($current_user !== null){
-        try{
-            $avatar_rows = (new Users($pdo))->show_avatar($current_user["id"]);
-
-            if(count($avatar_rows) > 0 && $avatar_rows[0]["avatar"] !== null){
-                $my_avatar = BASE_URL . "uploads/avatars/" . $avatar_rows[0]["avatar"];
-            }
-        }catch(PDOException $e){
-            error_log("Avatar read error: " . $e->getMessage());
-        }
-    }
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -258,17 +241,7 @@
 
             <div class="appbar-right">
                 <a class="appbar-me" href="<?php echo BASE_URL;?>citizen/profile.php" title="My profile">
-                    <?php
-                        if($my_avatar !== ""){
-                    ?>
-                        <img class="appbar-avatar is-photo" src="<?php echo htmlspecialchars($my_avatar);?>" alt="">
-                    <?php
-                        }else{
-                    ?>
-                        <span class="appbar-avatar"><?php echo htmlspecialchars($initials_top);?></span>
-                    <?php
-                        }
-                    ?>
+                    <span class="appbar-avatar"><?php echo htmlspecialchars($initials_top);?></span>
                     <span class="appbar-name"><?php echo htmlspecialchars($current_user["first_name"]);?></span>
                 </a>
 
@@ -456,17 +429,7 @@
 
                     <a class="nav-user-link" href="<?php echo $account_url;?>">
 
-                        <?php
-                            if($my_avatar !== ""){
-                        ?>
-                            <img class="nav-avatar is-photo" src="<?php echo htmlspecialchars($my_avatar);?>" alt="">
-                        <?php
-                            }else{
-                        ?>
-                            <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
-                        <?php
-                            }
-                        ?>
+                        <span class="nav-avatar" aria-hidden="true"><?php echo htmlspecialchars($initials);?></span>
 
                         <span class="nav-user-text">
                             <span class="nav-user-name">

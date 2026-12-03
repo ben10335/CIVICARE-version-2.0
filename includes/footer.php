@@ -31,6 +31,35 @@
             // Page numbers come from the browser's own footer instead.
             if(isset($print_title)){
         ?>
+            <!-- Who prepared the report and who notes it, with room to sign. -->
+            <div class="print-only print-sign">
+
+                <div class="print-sign-box">
+                    <p class="print-sign-label">Prepared by:</p>
+                    <p class="print-sign-name">
+                        <?php
+                            if(isset($print_user) && $print_user !== null){
+                                echo htmlspecialchars($print_user["first_name"] . " " . $print_user["last_name"]);
+                            }
+                        ?>
+                    </p>
+                    <p class="print-sign-role">
+                        <?php
+                            if(isset($print_user) && $print_user !== null){
+                                echo htmlspecialchars($auth->role_label($print_user["role"]));
+                            }
+                        ?>
+                    </p>
+                </div>
+
+                <div class="print-sign-box">
+                    <p class="print-sign-label">Noted by:</p>
+                    <p class="print-sign-name">Allan Agbuya</p>
+                    <p class="print-sign-role">Punong Barangay</p>
+                </div>
+
+            </div>
+
             <div class="print-only print-foot">
                 End of report
                 &middot; <?php echo htmlspecialchars($print_title);?>

@@ -73,16 +73,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
 
         // ======================================
-        // ACTIVATE / DEACTIVATE DEPARTMENT
-        // ======================================
-
-        // ======================================
         // DELETE A DEPARTMENT
         // ======================================
         //
-        // Only one that nothing points at. A committee named by a
-        // complaint, a rating, a category or a member of staff is
-        // refused, and the message says to deactivate it instead.
+        // One that nothing points at is removed for good. One already
+        // named by complaints, ratings or staff is taken off the list
+        // and out of every choice, and old complaints keep its name.
 
         elseif ($action === 'delete') {
 
@@ -91,18 +87,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $accounts->departmentDelete($id);
 
             $message = 'Committee deleted.';
-
-        }
-
-        elseif ($action === 'toggle') {
-
-            // Get committee ID
-            $id = (int) ($_POST['id'] ?? 0);
-
-            // Change committee status
-            $accounts->departmentToggle($id);
-
-            $message = 'Committee updated.';
 
         }
 
@@ -127,13 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // RETRIEVE DEPARTMENTS
 // ==========================================
 
-// Get all committees
-$rows = $accounts->departments();
-
-// How many records point at each committee. A committee nothing
-// points at can be deleted outright; one that is already part of the
-// barangay's record can only be deactivated.
-$usage = $accounts->departmentUsage();
+// Get the committees still in use. A deleted committee that old
+// complaints still name is kept in the database but not listed.
+$rows = $accounts->departments(true);
 
 // One row at a time can be opened for editing (?edit= in the address).
 $edit_id = $_GET['edit'] ?? '';
@@ -154,7 +134,6 @@ require '../includes/header.php';
 
 ?>
 
-<a class="back-link" href="<?= BASE_URL ?>staff/dashboard.php">&larr; Back to Home</a>
 
 <div class="page-intro">
     <p class="eyebrow">Manage records</p>
@@ -229,7 +208,6 @@ require '../includes/header.php';
         <?php foreach ($rows as $department): ?>
 
             <?php
-            $is_active = (bool) $department['is_active'];
             $is_editing = ($edit_id !== '' && $edit_id == $department['id']);
             ?>
 
@@ -242,9 +220,6 @@ require '../includes/header.php';
 
                     <input type="hidden" name="action" value="save">
                     <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
-
-                    <span class="res-dot <?= $is_active ? '' : 'inactive' ?>"
-                          title="<?= $is_active ? 'Active' : 'Not active' ?>"></span>
 
                     <div class="dept-fields">
 
@@ -291,18 +266,10 @@ require '../includes/header.php';
 
                 <div class="res-row">
 
-                    <!-- Green when the committee is active, red when it is not -->
-                    <span class="res-dot <?= $is_active ? '' : 'inactive' ?>"
-                          title="<?= $is_active ? 'Active' : 'Not active' ?>"></span>
-
                     <div class="res-info">
 
                         <div class="res-line">
                             <span class="res-name"><?= m1h($department['name']) ?></span>
-
-                            <?php if (!$is_active): ?>
-                                <span class="status inactive">Not active</span>
-                            <?php endif; ?>
                         </div>
 
                         <p class="res-email">
@@ -327,45 +294,20 @@ require '../includes/header.php';
 
                             <?= $auth->csrf_field() ?>
 
-                            <?php if (($usage[(int) $department['id']] ?? 0) === 0): ?>
+                            <input type="hidden" name="action" value="delete">
+                            <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
 
-                                <!-- Nothing points at it, so it can go for good. -->
-                                <input type="hidden" name="action" value="delete">
-                                <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
-
-                                <button class="btn btn-icon-sm btn-danger"
-                                        title="Delete" aria-label="Delete"
-                                        data-confirm="Delete this committee?"
-                                        data-confirm-note="<?= m1h($department['name']) ?> will be removed for good. Nothing is using it, so nothing else will change."
-                                        data-confirm-yes="Yes, delete it">
-                                    <!-- Bin -->
-                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M4 7h16"/><path d="M10 11v6M14 11v6"/>
-                                        <path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>
-                                    </svg>
-                                </button>
-
-                            <?php else: ?>
-
-                                <!-- It is already part of the record, so it is
-                                     retired rather than removed. -->
-                                <input type="hidden" name="action" value="toggle">
-                                <input type="hidden" name="id" value="<?= m1h($department['id']) ?>">
-
-                                <button class="btn btn-icon-sm <?= $is_active ? 'btn-danger' : '' ?>"
-                                        title="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
-                                        aria-label="<?= $is_active ? 'Deactivate' : 'Activate' ?>"
-                                        data-confirm="<?= $is_active ? 'Deactivate this committee?' : 'Activate this committee?' ?>"
-                                        data-confirm-note="<?= m1h($department['name']) ?><?= $is_active
-                                            ? ' will no longer be offered when a complaint is assigned. Complaints already with it are kept.'
-                                            : ' will be offered again when a complaint is assigned.' ?>">
-                                    <!-- Power -->
-                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M12 4v8"/><path d="M7.5 7a7 7 0 1 0 9 0"/>
-                                    </svg>
-                                </button>
-
-                            <?php endif; ?>
+                            <button class="btn btn-icon-sm btn-danger"
+                                    title="Delete" aria-label="Delete"
+                                    data-confirm="Delete this committee?"
+                                    data-confirm-note="<?= m1h($department['name']) ?> will be removed from the list and will no longer be offered when a complaint is assigned. Complaints already with it keep its name."
+                                    data-confirm-yes="Yes, delete it">
+                                <!-- Bin -->
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 7h16"/><path d="M10 11v6M14 11v6"/>
+                                    <path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/>
+                                </svg>
+                            </button>
 
                         </form>
 

@@ -57,11 +57,11 @@ CREATE TABLE departments (
 
 -- ---------------------------------------------------------------------
 -- 2. users  (all 5 roles share one table)
---    department_id is used only by dept_head and personnel.
+--    department_id is used only by dept_head.
 -- ---------------------------------------------------------------------
 CREATE TABLE users (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    role           ENUM('system_admin','lgu_admin','dept_head','personnel','citizen') NOT NULL,
+    role           ENUM('system_admin','lgu_admin','dept_head','citizen') NOT NULL,
     first_name     VARCHAR(50)  NOT NULL,
     middle_name    VARCHAR(50)  NULL,
     last_name      VARCHAR(50)  NOT NULL,
@@ -69,14 +69,9 @@ CREATE TABLE users (
     password_hash  VARCHAR(255) NOT NULL,
     contact_number VARCHAR(20)  NULL,
 
-    -- The file name of the resident's profile photo inside
-    -- uploads/avatars/. The picture itself is never kept in the
-    -- database; NULL means the person has not set one.
-    avatar         VARCHAR(120) NULL,
-
     department_id  INT UNSIGNED NULL,
     position       VARCHAR(100) NULL,
-    account_status ENUM('Active','Inactive') NOT NULL DEFAULT 'Active',
+    account_status ENUM('Active','Inactive','Deleted') NOT NULL DEFAULT 'Active',
     last_login_at  DATETIME     NULL,
     created_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,

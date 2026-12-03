@@ -17,98 +17,6 @@ $id = (int) $auth->user()['id'];
 $message = '';
 $message_type = 'error';
 
-// Handle a new profile photo
-if (isset($_POST['photo'])) {
-
-    $auth->check_csrf();
-
-    try {
-
-    $folder = __DIR__ . '/../uploads/avatars/';
-
-    if (!is_dir($folder)) {
-        mkdir($folder, 0777, true);
-    }
-
-    $file = $_FILES['avatar'] ?? null;
-
-    if (!$file || $file['error'] !== UPLOAD_ERR_OK) {
-        $message = 'Please choose a photo first.';
-    } elseif ($file['size'] > 3 * 1024 * 1024) {
-        $message = 'The photo must be 3 MB or smaller.';
-    } else {
-
-        $info = getimagesize($file['tmp_name']);
-
-        $kinds = [
-            IMAGETYPE_JPEG => '.jpg',
-            IMAGETYPE_PNG  => '.png',
-            IMAGETYPE_WEBP => '.webp'
-        ];
-
-        if (!$info || !isset($kinds[$info[2]])) {
-            $message = 'Please choose a JPG, PNG or WEBP picture.';
-        } else {
-
-            $owner = $accounts->citizen($id);
-
-            $slug = strtolower(
-                ($owner['first_name'] ?? '') . ' ' . ($owner['last_name'] ?? '')
-            );
-
-            $slug = preg_replace('/[^a-z0-9]+/', '-', $slug);
-            $slug = trim($slug, '-');
-
-            if ($slug === '') {
-                $slug = 'resident';
-            }
-
-            $name = $slug . '-' . $id . '-' . bin2hex(random_bytes(2)) . $kinds[$info[2]];
-
-            if (move_uploaded_file($file['tmp_name'], $folder . $name)) {
-
-                $rows = $people->show_avatar($id);
-
-                if (count($rows) > 0 && $rows[0]['avatar'] !== null
-                    && is_file($folder . $rows[0]['avatar'])) {
-                    unlink($folder . $rows[0]['avatar']);
-                }
-
-                $people->update_avatar($name, $id);
-
-                $message = 'Your profile photo was changed.';
-                $message_type = 'success';
-            } else {
-                $message = 'The photo could not be saved. Please try again.';
-            }
-        }
-    }
-
-    } catch (Throwable $e) {
-        error_log('Avatar save error: ' . $e->getMessage());
-        $message = 'The photo could not be saved. Run add-avatar.sql first.';
-    }
-}
-
-// Handle removing the photo
-if (isset($_POST['remove_photo'])) {
-
-    $auth->check_csrf();
-
-    $folder = __DIR__ . '/../uploads/avatars/';
-    $rows = $people->show_avatar($id);
-
-    if (count($rows) > 0 && $rows[0]['avatar'] !== null
-        && is_file($folder . $rows[0]['avatar'])) {
-        unlink($folder . $rows[0]['avatar']);
-    }
-
-    $people->update_avatar(null, $id);
-
-    $message = 'Your profile photo was removed.';
-    $message_type = 'success';
-}
-
 // Handle profile update
 if (isset($_POST['save_details'])) {
 
@@ -204,16 +112,8 @@ require '../includes/header.php';
 ?>
 
 <?php
-$my_photo = '';
-$photo_rows = $people->show_avatar($id);
-
-if (count($photo_rows) > 0 && $photo_rows[0]['avatar'] !== null) {
-    $my_photo = $photo_rows[0]['avatar'];
-}
-
 $full_name = trim(($citizen['first_name'] ?? '') . ' ' . ($citizen['last_name'] ?? ''));
 $initials  = mb_strtoupper(mb_substr($citizen['first_name'] ?? '', 0, 1) . mb_substr($citizen['last_name'] ?? '', 0, 1));
-$standing  = $citizen['verification_status'] ?? 'Unknown';
 ?>
 
 <div class="pro">
@@ -224,65 +124,19 @@ $standing  = $citizen['verification_status'] ?? 'Unknown';
 
         <div class="pro-bar">
 
-            <form class="pro-face" method="post" enctype="multipart/form-data">
-
-                <?= $auth->csrf_field() ?>
-
-                <?php if ($my_photo !== ''): ?>
-                    <img class="pro-photo" src="<?= BASE_URL ?>uploads/avatars/<?= m1h($my_photo) ?>" alt="">
-                <?php else: ?>
-                    <span class="pro-photo as-text"><?= m1h($initials) ?></span>
-                <?php endif; ?>
-
-                <label class="pro-camera" for="avatar" title="Change photo">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                        <path d="M4 8h3l2-2h6l2 2h3v12H4z"/><circle cx="12" cy="13" r="3.5"/>
-                    </svg>
-                    <span class="sr-only">Change photo</span>
-                </label>
-
-                <input class="sr-only" type="file" id="avatar" name="avatar"
-                       accept="image/jpeg,image/png,image/webp"
-                       onchange="this.form.submit()">
-
-                <input type="hidden" name="photo" value="1">
-
-            </form>
+            <div class="pro-face">
+                <span class="pro-photo as-text"><?= m1h($initials) ?></span>
+            </div>
 
             <div class="pro-who">
                 <h1><?= m1h($full_name) ?></h1>
                 <p>Resident &middot; <?= m1h($citizen['purok'] ?? '') ?></p>
             </div>
 
-            <div class="pro-side">
-
-                <span class="status <?= m1h(strtolower($standing)) ?> pro-chip">
-                    <?= m1h($standing) ?>
-                </span>
-
-                <?php if ($my_photo !== ''): ?>
-                    <form method="post" class="pro-drop">
-                        <?= $auth->csrf_field() ?>
-                        <button type="submit" name="remove_photo" class="btn btn-small pro-drop-btn"
-                                data-confirm="Remove your photo?"
-                                data-confirm-yes="Yes, remove">
-                            Remove photo
-                        </button>
-                    </form>
-                <?php endif; ?>
-
-            </div>
-
         </div>
 
 
     </div>
-
-    <?php if ($standing === 'Rejected'): ?>
-        <div class="alert alert-error">
-            Reason: <?= m1h($citizen['verification_remarks']) ?>
-        </div>
-    <?php endif; ?>
 
     <form class="pro-form" method="post">
 

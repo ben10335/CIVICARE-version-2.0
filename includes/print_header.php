@@ -63,15 +63,24 @@
 
 <div class="print-only print-head">
 
-    <p class="print-org">
-        <?php
-            if($print_lgu !== ""){
-                echo htmlspecialchars($print_lgu);
-            }else{
-                echo htmlspecialchars($print_system);
-            }
-        ?>
-    </p>
+    <!-- The letterhead: the seal on the left, the barangay in the
+         middle, the way an official barangay paper is headed. -->
+    <div class="print-letterhead">
+
+        <img class="print-seal" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
+
+        <div class="print-letterhead-text">
+            <p class="print-republic">Republic of the Philippines</p>
+            <p class="print-republic">City of Baguio</p>
+            <p class="print-org">
+                <?php
+                    if($print_lgu !== ""){
+                        echo htmlspecialchars($print_lgu);
+                    }else{
+                        echo htmlspecialchars($print_system);
+                    }
+                ?>
+            </p>
 
     <?php
         if($print_address !== "" || $print_contact !== ""){
@@ -90,6 +99,9 @@
     <?php
         }
     ?>
+        </div>
+
+    </div>
 
     <h1 class="print-title"><?php echo htmlspecialchars($print_title);?></h1>
 

@@ -27,10 +27,12 @@
 
         // The newest 100 records, for the activity log page.
         // user_id can be empty, so the users table is joined with LEFT JOIN.
+        // Blocked pages are still recorded but not shown in the log.
         public function show_logs(){
             $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
                     FROM activity_logs
                     LEFT JOIN users ON users.id = activity_logs.user_id
+                    WHERE activity_logs.action <> 'access_denied'
                     ORDER BY activity_logs.id DESC
                     LIMIT 100";
             $prep = $this->pdo->prepare($fetch);
@@ -75,14 +77,21 @@
         // every action in it is one the system already writes.
         // =============================================================
 
+        // The choices in the Activity log's Show list. Every action
+        // the system writes belongs to exactly one of them; anything not
+        // named here falls under "other".
         public function log_groups(){
             return [
-                "logins"        => ["login"],
-                "failed_logins" => ["login_failed", "login_blocked"],
-                "logouts"       => ["logout", "session_timeout", "forced_logout"],
-                "accounts"      => ["staff_created", "citizen_registered", "account_status_changed", "password_reset"],
-                "settings"      => ["setting_updated"],
-                "security"      => ["login_failed", "login_blocked", "forced_logout", "access_denied"],
+                "sessions"   => ["login", "logout", "session_timeout", "forced_logout"],
+                "passwords"  => ["login_failed", "login_blocked"],
+                "accounts"   => ["staff_created", "citizen_registered", "citizen_verification",
+                                 "account_status_changed", "account_deleted", "password_reset"],
+                "complaints" => ["complaint_submitted", "complaint_department_assigned",
+                                 "complaint_personnel_assigned", "complaint_status_updated",
+                                 "complaint_status_changed", "work_photo_added", "feedback_sent"],
+                // Kept here so "other" leaves it out; the log page
+                // does not show blocked pages.
+                "refused"    => ["access_denied"],
             ];
         }
 
@@ -92,15 +101,20 @@
         public function show_logs_by_group($group){
             $groups = $this->log_groups();
 
-            if(!isset($groups[$group])){
+            // "other" is everything no group names.
+            $is_other = $group === "other";
+
+            if(!$is_other && !isset($groups[$group])){
                 return [];
             }
+
+            $actions = $is_other ? array_merge(...array_values($groups)) : $groups[$group];
 
             $marks = [];
             $values = [];
             $number = 0;
 
-            foreach($groups[$group] as $action){
+            foreach($actions as $action){
                 $number = $number + 1;
                 $marks[] = ":action" . $number;
                 $values[":action" . $number] = $action;
@@ -109,7 +123,7 @@
             $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
                     FROM activity_logs
                     LEFT JOIN users ON users.id = activity_logs.user_id
-                    WHERE activity_logs.action IN (" . implode(", ", $marks) . ")
+                    WHERE activity_logs.action " . ($is_other ? "NOT IN" : "IN") . " (" . implode(", ", $marks) . ")
                     ORDER BY activity_logs.id DESC
                     LIMIT 100";
 
@@ -140,6 +154,9 @@
                     }
                 }
             }
+
+            // Whatever is left belongs to "other".
+            $counts["other"] = array_sum($totals) - array_sum($counts);
 
             return $counts;
         }
@@ -185,77 +202,5 @@
             $prep->execute();
             return $prep->fetchAll();
         }
-            // =============================================================
-        // SIGN-IN RECORDS  (staff/login_monitoring.php)
-        //
-        // The Login Monitoring page reads the same activity_logs table
-        // through the sign-in actions Auth already writes. Nothing new
-        // is measured and no new column or table is needed.
-        // =============================================================
 
-        // The only actions the page may show. It is a fixed list written
-        // here, never a value taken from the address bar, so a mistyped
-        // ?show= can never widen what is read.
-        public function login_actions(){
-            return [
-                "login",
-                "login_failed",
-                "login_blocked",
-                "logout",
-                "session_timeout",
-                "forced_logout",
-            ];
-        }
-
-        // How many times each sign-in action happened, and when it last
-        // happened. Used for the cards and the filter buttons.
-        public function show_login_counts(){
-            $fetch = "SELECT action, COUNT(*) AS total, MAX(created_at) AS newest
-                    FROM activity_logs
-                    WHERE action IN
-                        ('login', 'login_failed', 'login_blocked', 'logout',
-                         'session_timeout', 'forced_logout')
-                    GROUP BY action
-                    ORDER BY action";
-            $prep = $this->pdo->prepare($fetch);
-            $prep->execute();
-            return $prep->fetchAll();
-        }
-
-        // The newest 100 sign-in records. An empty action means all six
-        // kinds; an action that is not one of the six returns nothing
-        // rather than everything.
-        public function show_login_logs($action){
-            $allowed = $this->login_actions();
-
-            if($action === ""){
-                $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
-                        FROM activity_logs
-                        LEFT JOIN users ON users.id = activity_logs.user_id
-                        WHERE activity_logs.action IN
-                            ('login', 'login_failed', 'login_blocked', 'logout',
-                             'session_timeout', 'forced_logout')
-                        ORDER BY activity_logs.id DESC
-                        LIMIT 100";
-                $prep = $this->pdo->prepare($fetch);
-                $prep->execute();
-                return $prep->fetchAll();
-            }
-
-            if(!in_array($action, $allowed)){
-                return [];
-            }
-
-            $fetch = "SELECT activity_logs.*, users.first_name, users.last_name, users.role
-                    FROM activity_logs
-                    LEFT JOIN users ON users.id = activity_logs.user_id
-                    WHERE activity_logs.action = :action
-                    ORDER BY activity_logs.id DESC
-                    LIMIT 100";
-            $prep = $this->pdo->prepare($fetch);
-            $prep->execute([
-                ":action" => $action,
-            ]);
-            return $prep->fetchAll();
-        }
     }

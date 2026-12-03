@@ -110,7 +110,6 @@
     require_once "../includes/print_header.php";
 ?>
 
-    <a class="back-link" href="<?php echo BASE_URL;?>staff/dashboard.php">&larr; Back to Home</a>
 
     <div class="page-intro no-print">
         <p class="eyebrow">Monitor service</p>
@@ -127,7 +126,6 @@
         <div class="stat-card">
             <p class="stat-label">Complaints</p>
             <p class="stat-value"><?php echo m1h($summary["total"]);?></p>
-            <p class="stat-note">In the range you chose</p>
         </div>
 
         <div class="stat-card">
@@ -147,19 +145,17 @@
         <div class="stat-card">
             <p class="stat-label">Average response</p>
             <p class="stat-value"><?php echo m1h(m5_hours($summary["avg_response_hours"], "—"));?></p>
-            <p class="stat-note">Until a staff member first acted</p>
+            <p class="stat-note">Until the committee first acted</p>
         </div>
 
         <div class="stat-card">
             <p class="stat-label">Average resolution</p>
             <p class="stat-value"><?php echo m1h(m5_hours($summary["avg_resolution_hours"], "—"));?></p>
-            <p class="stat-note">From report to resolved</p>
         </div>
 
         <div class="stat-card <?php if($summary["overdue"] > 0){ echo "warn"; } ?>">
             <p class="stat-label">Past deadline</p>
             <p class="stat-value"><?php echo m1h($summary["overdue"]);?></p>
-            <p class="stat-note">Still open after the deadline</p>
         </div>
 
     </div>
