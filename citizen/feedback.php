@@ -14,19 +14,19 @@
 
     // The words shown beside every rating number.
     $rating_words = [
-        1 => "1 - Very poor",
-        2 => "2 - Poor",
-        3 => "3 - Okay",
-        4 => "4 - Good",
-        5 => "5 - Very good",
+        1 => "Very poor",
+        2 => "Poor",
+        3 => "Okay",
+        4 => "Good",
+        5 => "Very good",
     ];
 
     // The four questions of the rating form.
     $questions = [
-        "rating_overall"    => "How happy are you with how this complaint was handled?",
-        "rating_timeliness" => "Was the problem fixed fast enough?",
-        "rating_courtesy"   => "Were the barangay staff polite to you?",
-        "rating_quality"    => "Was the work done well?",
+        "rating_overall"    => "Overall experience",
+        "rating_timeliness" => "Time taken to resolve the report",
+        "rating_courtesy"   => "Courtesy of the barangay staff",
+        "rating_quality"    => "Quality of the work",
     ];
 
     // Save the rating
@@ -119,186 +119,130 @@
     require_once "../includes/header.php";
 ?>
 
-<?php
-    if(count($complaint) > 0){
-?>
-    <a class="back-link" href="feedback.php">&larr; Back to the list</a>
-
-    <div class="pg-head">
-        <div>
-            <h1>Rate this service</h1>
-            <p class="pg-sub"><?php echo htmlspecialchars($complaint["reference_no"]);?> &middot; <?php echo htmlspecialchars($complaint["subject"]);?></p>
-        </div>
-    </div>
-
-    <?php
-        if($complaint["resolution_details"] !== null){
-    ?>
-        <section class="rt-what">
-            <h2>What the barangay did</h2>
-            <p><?php echo nl2br(htmlspecialchars($complaint["resolution_details"]));?></p>
-            <p class="muted">Handled by <?php echo htmlspecialchars($complaint["department_name"] ?? "the barangay office");?>.</p>
-        </section>
-    <?php
-        }
-    ?>
-
-    <form class="rt-form" method="POST">
-
-        <?php echo $auth->csrf_field();?>
-        <input type="hidden" name="complaint_id" value="<?php echo htmlspecialchars($complaint["id"]);?>">
-
+<div class="resident-page">
+    <?php if ($complaint !== []): ?>
         <?php
-            foreach($questions as $field => $question){
+        $same_complaint = isset($_POST['save_feedback']) && (int) ($complaint_id ?? 0) === (int) $complaint['id'];
+        $answers = $same_complaint ? [
+            'rating_overall' => $overall,
+            'rating_timeliness' => $timeliness,
+            'rating_courtesy' => $courtesy,
+            'rating_quality' => $quality,
+        ] : [];
+        $comment_value = $same_complaint ? ($comment ?? '') : '';
         ?>
-            <div class="rt-q">
 
-                <p class="rt-ask"><?php echo htmlspecialchars($question);?></p>
+        <a class="back-link" href="feedback.php">&larr; Back to ratings</a>
 
-                <div class="stars">
-                    <?php
-                        for($score = 5; $score >= 1; $score--){
-                    ?>
-                        <input class="sr-only" type="radio"
-                               id="<?php echo htmlspecialchars($field . "_" . $score);?>"
-                               name="<?php echo htmlspecialchars($field);?>"
-                               value="<?php echo htmlspecialchars($score);?>" required>
+        <header class="pg-head">
+            <div>
+                <h1>Rate this service</h1>
+                <p class="pg-sub"><?= m1h($complaint['reference_no']) ?> &middot; <?= m1h($complaint['subject']) ?></p>
+            </div>
+        </header>
 
-                        <label for="<?php echo htmlspecialchars($field . "_" . $score);?>"
-                               title="<?php echo htmlspecialchars($rating_words[$score]);?>">
-                            <svg viewBox="0 0 24 24" aria-hidden="true">
-                                <path d="M12 3.5l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9z"/>
-                            </svg>
-                            <span class="sr-only"><?php echo htmlspecialchars($rating_words[$score]);?></span>
-                        </label>
-                    <?php
-                        }
-                    ?>
+        <?php if ($complaint['resolution_details'] !== null): ?>
+            <section class="rt-what resident-surface">
+                <h2>What the barangay did</h2>
+                <p><?= nl2br(m1h($complaint['resolution_details'])) ?></p>
+                <p class="muted">Handled by <?= m1h($complaint['department_name'] ?? 'the barangay office') ?>.</p>
+            </section>
+        <?php endif; ?>
+
+        <form class="rating-form" method="POST">
+            <?= $auth->csrf_field() ?>
+            <input type="hidden" name="complaint_id" value="<?= m1h($complaint['id']) ?>">
+
+            <?php $question_number = 0; ?>
+            <?php foreach ($questions as $field => $question): ?>
+                <?php $question_number++; ?>
+                <div class="resident-surface">
+                    <fieldset class="rating-question">
+                        <legend><?= $question_number ?>. <?= m1h($question) ?></legend>
+                        <div class="rating-choices">
+                            <?php foreach ($rating_words as $score => $word): ?>
+                                <label class="rating-choice">
+                                    <input class="sr-only" type="radio" name="<?= m1h($field) ?>"
+                                           value="<?= $score ?>" required <?= (string) $score === ($answers[$field] ?? '') ? 'checked' : '' ?>>
+                                    <span class="rating-option">
+                                        <strong><?= $score ?></strong>
+                                        <span><?= m1h($word) ?></span>
+                                    </span>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </fieldset>
                 </div>
+            <?php endforeach; ?>
 
+            <div class="resident-surface">
+                <label class="rt-ask" for="comment">Additional comments <span class="optional">Optional</span></label>
+                <textarea id="comment" name="comment" rows="4" maxlength="1000"
+                          placeholder="Tell us what went well or what could improve."><?= m1h($comment_value) ?></textarea>
             </div>
-        <?php
-            }
-        ?>
 
-        <div class="rt-q">
-            <label class="rt-ask" for="comment">Anything you want to tell the barangay? <span class="optional">Optional</span></label>
-            <textarea id="comment" name="comment" rows="4" placeholder="Mabilis po ang tanod, salamat."></textarea>
-        </div>
-
-        <div class="rt-bar">
-            <a class="btn" href="feedback.php">Cancel</a>
-            <button name="save_feedback" class="btn btn-primary">Send my rating</button>
-        </div>
-
-    </form>
-
-<?php
-    }else{
-?>
-    <div class="pg-head">
-        <div>
-            <h1>Rate a service</h1>
-            <p class="pg-sub">Tell the barangay how well your finished reports were handled.</p>
-        </div>
-    </div>
-
-    <h2 class="feed-head">Waiting for your rating (<?php echo count($waiting);?>)</h2>
-
-    <?php
-        if(count($waiting) === 0){
-    ?>
-        <div class="rl-empty">
-            <h2>Nothing to rate yet</h2>
-            <p class="muted">A report can be rated once the barangay marks it fixed.</p>
-        </div>
-    <?php
-        }
-    ?>
-
-    <div class="rl">
-        <?php
-            foreach($waiting as $row){
-        ?>
-            <div class="rl-row">
-
-                <span class="rl-main">
-                    <span class="rl-ref"><?php echo htmlspecialchars($row["reference_no"]);?></span>
-                    <span class="rl-title"><?php echo htmlspecialchars($row["subject"]);?></span>
-                    <span class="rl-meta">
-                        <?php echo htmlspecialchars($row["department_name"] ?? "Not recorded");?>
-                        &middot;
-                        Fixed
-                        <?php
-                            if($row["resolved_at"] === null){
-                                echo "- not recorded";
-                            }else{
-                                echo htmlspecialchars(date("m/d/Y", strtotime($row["resolved_at"])));
-                            }
-                        ?>
-                    </span>
-                </span>
-
-                <a class="btn btn-primary" href="feedback.php?id=<?php echo htmlspecialchars($row["id"]);?>">Rate it</a>
-
+            <div class="rating-actions">
+                <a class="btn" href="feedback.php">Cancel</a>
+                <button type="submit" name="save_feedback" class="btn btn-primary">Send my rating</button>
             </div>
-        <?php
-            }
-        ?>
-    </div>
-
-    <h2 class="feed-head">Ratings you already sent (<?php echo count($sent_list);?>)</h2>
-
-    <?php
-        if(count($sent_list) === 0){
-    ?>
-        <div class="rl-empty">
-            <p class="muted">You have not sent any rating yet.</p>
-        </div>
-    <?php
-        }
-    ?>
-
-    <div class="rl">
-        <?php
-            foreach($sent_list as $row){
-        ?>
-            <div class="rl-row">
-
-                <span class="rl-main">
-                    <span class="rl-ref"><?php echo htmlspecialchars($row["reference_no"]);?></span>
-                    <span class="rl-title"><?php echo htmlspecialchars($row["subject"]);?></span>
-
-                    <span class="stars-shown" title="<?php echo htmlspecialchars($rating_words[$row["rating_overall"]]);?>">
-                        <?php
-                            for($score = 1; $score <= 5; $score++){
-                        ?>
-                            <svg viewBox="0 0 24 24" class="<?php if($score <= $row["rating_overall"]){ echo "on"; } ?>" aria-hidden="true">
-                                <path d="M12 3.5l2.7 5.5 6 .9-4.3 4.2 1 6-5.4-2.8-5.4 2.8 1-6L3.3 9.9l6-.9z"/>
-                            </svg>
-                        <?php
-                            }
-                        ?>
-                    </span>
-
-                    <?php
-                        if($row["comment"] !== null){
-                    ?>
-                        <span class="rl-meta">&ldquo;<?php echo htmlspecialchars($row["comment"]);?>&rdquo;</span>
-                    <?php
-                        }
-                    ?>
-
-                    <span class="rl-meta">Sent <?php echo htmlspecialchars(date("m/d/Y", strtotime($row["created_at"])));?></span>
-                </span>
-
+        </form>
+    <?php else: ?>
+        <header class="pg-head">
+            <div>
+                <h1>Rate a service</h1>
+                <p class="pg-sub">Share feedback on how the barangay handled your resolved reports.</p>
             </div>
-        <?php
-            }
-        ?>
-    </div>
-<?php
-    }
-?>
+        </header>
+
+        <div class="rating-lists">
+            <section class="resident-surface" aria-labelledby="ratings_waiting">
+                <h2 id="ratings_waiting">Ready to rate (<?= count($waiting) ?>)</h2>
+
+                <?php if ($waiting === []): ?>
+                    <p class="muted">You can rate a report once the barangay marks it resolved.</p>
+                <?php else: ?>
+                    <?php foreach ($waiting as $row): ?>
+                        <article class="rating-record">
+                            <div>
+                                <p class="rl-ref"><?= m1h($row['reference_no']) ?></p>
+                                <h3><?= m1h($row['subject']) ?></h3>
+                                <p class="rl-meta">
+                                    <?= m1h($row['department_name'] ?? 'Committee not recorded') ?>
+                                    <?php if ($row['resolved_at'] !== null): ?>
+                                        &middot; Resolved <?= m1h(date('m/d/Y', strtotime($row['resolved_at']))) ?>
+                                    <?php endif; ?>
+                                </p>
+                            </div>
+                            <a class="btn btn-primary" href="feedback.php?id=<?= (int) $row['id'] ?>">Rate this report</a>
+                        </article>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </section>
+
+            <section class="resident-surface" aria-labelledby="ratings_sent">
+                <h2 id="ratings_sent">Ratings sent (<?= count($sent_list) ?>)</h2>
+
+                <?php if ($sent_list === []): ?>
+                    <p class="muted">Your submitted ratings will appear here.</p>
+                <?php else: ?>
+                    <?php foreach ($sent_list as $row): ?>
+                        <?php $score = (int) $row['rating_overall']; ?>
+                        <article class="rating-record">
+                            <div>
+                                <p class="rl-ref"><?= m1h($row['reference_no']) ?></p>
+                                <h3><?= m1h($row['subject']) ?></h3>
+                                <p class="rl-meta">Sent <?= m1h(date('m/d/Y', strtotime($row['created_at']))) ?></p>
+                                <?php if ($row['comment'] !== null): ?>
+                                    <p><?= m1h($row['comment']) ?></p>
+                                <?php endif; ?>
+                            </div>
+                            <span class="rating-score"><?= $score ?>/5 &middot; <?= m1h($rating_words[$score] ?? '') ?></span>
+                        </article>
+                    <?php endforeach; ?>
+                <?php endif; ?>
+            </section>
+        </div>
+    <?php endif; ?>
+</div>
 
 <?php require_once "../includes/footer.php"; ?>

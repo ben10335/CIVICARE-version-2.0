@@ -45,7 +45,7 @@
     $lgu_label = $lgu_name;
 ?>
 
-    <div class="feed">
+    <div class="feed<?= ($current_user['role'] ?? '') === 'citizen' ? ' resident-page' : '' ?>">
 
         <div class="pg-head">
             <div>
@@ -54,7 +54,8 @@
             </div>
         </div>
 
-        <form method="GET" action="<?php echo BASE_URL;?>announcements.php" class="rl-search">
+        <div class="resident-surface">
+        <form method="GET" action="<?php echo BASE_URL;?>Announcements.php" class="rl-search">
 
             <input type="hidden" name="type" value="<?php echo m1h($type);?>">
 
@@ -66,7 +67,7 @@
             <?php
                 if($search !== ""){
             ?>
-                <a class="btn" href="<?php echo BASE_URL;?>announcements.php?type=<?php echo urlencode($type);?>">Show all</a>
+                <a class="btn" href="<?php echo BASE_URL;?>Announcements.php?type=<?php echo urlencode($type);?>">Show all</a>
             <?php
                 }
             ?>
@@ -76,7 +77,7 @@
         <nav class="feed-tabs" aria-label="Type of announcement">
 
             <a class="feed-tab <?php if($type === ""){ echo "on"; } ?>"
-               href="<?php echo BASE_URL;?>announcements.php?q=<?php echo urlencode($search);?>">All</a>
+               href="<?php echo BASE_URL;?>Announcements.php?q=<?php echo urlencode($search);?>">All</a>
 
             <?php
                 foreach($types as $one_type){
@@ -88,7 +89,7 @@
                     }
             ?>
                 <a class="feed-tab <?php if($type === $one_type){ echo "on"; } ?>"
-                   href="<?php echo BASE_URL;?>announcements.php?type=<?php echo urlencode($one_type);?>&amp;q=<?php echo urlencode($search);?>">
+                   href="<?php echo BASE_URL;?>Announcements.php?type=<?php echo urlencode($one_type);?>&amp;q=<?php echo urlencode($search);?>">
                     <?php echo m1h($label);?>
                 </a>
             <?php
@@ -96,6 +97,7 @@
             ?>
 
         </nav>
+        </div>
 
         <?php
             if(count($rows) === 0){
@@ -104,9 +106,9 @@
                 <p class="muted">
                     <?php
                         if($type !== "" || $search !== ""){
-                            echo "No announcement matches your search.";
+                            echo "No announcements match your filters.";
                         }else{
-                            echo "Nothing has been posted yet.";
+                            echo "No announcements have been published yet.";
                         }
                     ?>
                 </p>

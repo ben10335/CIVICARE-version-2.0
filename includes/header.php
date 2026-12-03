@@ -47,7 +47,7 @@
             ["Report a problem", "citizen/submit_complaint.php", "plus"],
             ["My reports", "citizen/complaints.php", "list"],
             ["Rate a service", "citizen/feedback.php", "star"],
-            ["Announcements", "announcements.php", "megaphone"],
+            ["Announcements", "Announcements.php", "megaphone"],
             ["My profile", "citizen/profile.php", "user"],
         ];
 
@@ -55,7 +55,7 @@
             ["Home", "citizen/dashboard.php", "home"],
             ["Report", "citizen/submit_complaint.php", "plus"],
             ["Reports", "citizen/complaints.php", "list"],
-            ["News", "announcements.php", "megaphone"],
+            ["News", "Announcements.php", "megaphone"],
             ["Profile", "citizen/profile.php", "user"],
         ];
     }elseif($current_user["role"] === "system_admin"){
@@ -229,6 +229,9 @@
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                 <path d="M4 7h16M4 12h16M4 17h16"/>
             </svg>
+            <?php if ($current_user["role"] === "citizen"): ?>
+                <span>Menu</span>
+            <?php endif; ?>
         </label>
     </header>
 
@@ -420,7 +423,7 @@
                 foreach($tab_links as $tab){
                     $is_tab = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $tab[1]);
             ?>
-                <a class="tab<?php if($is_tab){ echo " on"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($tab[1]);?>">
+                <a class="tab<?php if($is_tab){ echo " on"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($tab[1]);?>" <?php if($is_tab){ echo 'aria-current="page"'; } ?>>
                     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                         <?php
                             if($tab[2] === "home"){
@@ -526,17 +529,32 @@
                     return;
                 }
 
-                var x0 = 0;
+                var x0 = null;
                 var y0 = 0;
 
                 document.addEventListener("touchstart", function(e){
+                    x0 = null;
+
+                    if(e.touches.length !== 1 || (e.target instanceof Element && e.target.closest("form, .map-pick, .side-nav, .a11y-panel"))){
+                        return;
+                    }
+
                     x0 = e.changedTouches[0].clientX;
                     y0 = e.changedTouches[0].clientY;
                 }, { passive: true });
 
+                document.addEventListener("touchcancel", function(){
+                    x0 = null;
+                }, { passive: true });
+
                 document.addEventListener("touchend", function(e){
+                    if(x0 === null){
+                        return;
+                    }
+
                     var dx = e.changedTouches[0].clientX - x0;
                     var dy = e.changedTouches[0].clientY - y0;
+                    x0 = null;
 
                     if(Math.abs(dx) < 70 || Math.abs(dy) > 60){
                         return;

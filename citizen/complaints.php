@@ -59,6 +59,11 @@
 
     // The page shows one thing at a time: one complaint (?id= in the
     // address) or the list of complaints.
+?>
+
+<div class="resident-page">
+
+<?php
     foreach($selected as $row){
         // Used for the colour of the status label, example: "under-investigation".
         $status_class = str_replace(" ", "-", strtolower($row["status"]));
@@ -197,12 +202,12 @@
     <div class="pg-head">
         <div>
             <h1>My reports</h1>
-            <p class="pg-sub">Tap a report to see where it stands.</p>
+            <p class="pg-sub">Check the status and updates of your submitted reports.</p>
         </div>
         <a href="submit_complaint.php" class="btn btn-primary">Report a problem</a>
     </div>
 
-    <form class="rl-search" method="GET">
+    <form class="rl-search resident-surface" method="GET">
         <label class="sr-only" for="search">Search by reference number</label>
         <input type="text" id="search" name="search" value="<?php echo htmlspecialchars($search);?>" placeholder="Search a reference number, like CMP-2026-000001">
         <button class="btn btn-primary rl-search-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg> Search</button>
@@ -219,17 +224,16 @@
         if(count($rows) === 0){
     ?>
         <div class="rl-empty">
-            <h2>Nothing here yet</h2>
+            <h2><?= $search === "" ? "No reports yet" : "No matching reports" ?></h2>
             <p class="muted">
                 <?php
                     if($search !== ""){
                         echo "No report matches that reference number.";
                     }else{
-                        echo "Anything you report will show up here, with where it stands.";
+                        echo "Your submitted reports will appear here.";
                     }
                 ?>
             </p>
-            <a href="submit_complaint.php" class="btn btn-primary">Report a problem</a>
         </div>
     <?php
         }
@@ -278,5 +282,8 @@
 <?php
     }
 
-    require_once "../includes/footer.php";
 ?>
+
+</div>
+
+<?php require_once "../includes/footer.php"; ?>
