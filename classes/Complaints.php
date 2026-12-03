@@ -247,6 +247,14 @@
                 return false;
             }
 
+            // The Punong Barangay signs the work off, so anything still
+            // missing from the record can be added before it is closed.
+            // No committee is needed for that, and a complaint already
+            // closed takes no more photos.
+            if($role === "kapitan"){
+                return $status !== "Resolved";
+            }
+
             if($complaint_department_id === null){
                 return false;
             }
@@ -309,6 +317,7 @@
                         complaints.description, complaints.purok, complaints.street, complaints.landmark,
                         complaints.priority, complaints.deadline_at, complaints.created_at,
                         complaints.department_id, complaints.assigned_personnel_id,
+                        complaints.forwarded_at, complaints.forward_note,
                         complaint_categories.name AS category_name, departments.name AS department_name,
                         users.first_name AS personnel_first_name, users.last_name AS personnel_last_name
                     FROM complaints
@@ -341,6 +350,96 @@
             return $prep->fetchAll();
         }
 
+        // -------------------------------------------------------------
+        // The Punong Barangay's desk.
+        //
+        // Two kinds of complaint land here: the ones the Secretary
+        // passed up, and the ones the committee has finished and left
+        // at Action Taken waiting for a signature. The ones still
+        // waiting come first, because those are the ones to act on.
+        // -------------------------------------------------------------
+        public function show_kapitan_complaints(){
+            $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
+                        complaints.description, complaints.purok, complaints.street, complaints.landmark,
+                        complaints.priority, complaints.deadline_at, complaints.created_at,
+                        complaints.department_id, complaints.assigned_personnel_id,
+                        complaints.forwarded_at, complaints.forward_note,
+                        complaint_categories.name AS category_name, departments.name AS department_name,
+                        users.first_name AS personnel_first_name, users.last_name AS personnel_last_name,
+                        sender.first_name AS forwarded_by_first_name, sender.last_name AS forwarded_by_last_name
+                    FROM complaints
+                    JOIN complaint_categories ON complaint_categories.id = complaints.category_id
+                    LEFT JOIN departments ON departments.id = complaints.department_id
+                    LEFT JOIN users ON users.id = complaints.assigned_personnel_id
+                    LEFT JOIN users AS sender ON sender.id = complaints.forwarded_by
+                    WHERE complaints.forwarded_at IS NOT NULL
+                       OR complaints.status IN ('Action Taken', 'Resolved')
+                    ORDER BY CASE WHEN complaints.status IN ('Resolved', 'Rejected') THEN 1 ELSE 0 END,
+                             complaints.id DESC";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute();
+            return $prep->fetchAll();
+        }
+
+        // -------------------------------------------------------------
+        // The Secretary passes a complaint up to the Punong Barangay.
+        //
+        // The complaint stays where it is. Its status does not change,
+        // its committee does not change, and it stays on the Secretary's
+        // own list. All this writes is the fact that it was passed up,
+        // by whom, and why.
+        //
+        // Forwarding twice is allowed and simply replaces the note, so a
+        // Secretary who mistyped the reason can send it again.
+        // -------------------------------------------------------------
+        public function forward_to_kapitan($forward_note, $forwarded_by, $id){
+            $update = "UPDATE complaints
+                        SET forwarded_at = NOW(),
+                            forwarded_by = :forwarded_by,
+                            forward_note = :forward_note
+                        WHERE id = :id";
+            $prep = $this->pdo->prepare($update);
+            return $prep->execute([
+                ":forwarded_by" => $forwarded_by,
+                ":forward_note" => $forward_note,
+                ":id"           => $id,
+            ]);
+        }
+
+        // Taking a complaint back off the Punong Barangay's desk. The
+        // complaint itself is untouched; only the three forwarding
+        // columns are cleared.
+        public function withdraw_forward($id){
+            $update = "UPDATE complaints
+                        SET forwarded_at = NULL,
+                            forwarded_by = NULL,
+                            forward_note = NULL
+                        WHERE id = :id";
+            $prep = $this->pdo->prepare($update);
+            return $prep->execute([
+                ":id" => $id,
+            ]);
+        }
+
+        // How many complaints are sitting on the Punong Barangay's desk
+        // and still open, for the dashboard card.
+        public function count_waiting_for_kapitan(){
+            $fetch = "SELECT COUNT(*) AS total
+                    FROM complaints
+                    WHERE complaints.status NOT IN ('Resolved', 'Rejected')
+                      AND (complaints.forwarded_at IS NOT NULL
+                           OR complaints.status = 'Action Taken')";
+            $prep = $this->pdo->prepare($fetch);
+            $prep->execute();
+            $rows = $prep->fetchAll();
+
+            if(count($rows) === 0){
+                return 0;
+            }
+
+            return (int) $rows[0]["total"];
+        }
+
         public function show_complaint($id){
             $fetch = "SELECT complaints.*, complaint_categories.name AS category_name,
                         complaint_categories.default_department_id, departments.name AS department_name,
@@ -360,13 +459,29 @@
             return $prep->fetchAll();
         }
 
-        public function can_view_complaint($complaint_department_id, $complaint_personnel_id, $role, $user_id, $user_department_id){
-            // The LGU Administrator runs the barangay side and sees every
-            // complaint. The System Administrator is left out on purpose:
-            // the account keeps the system running and does not need the
-            // residents' private reports or their photos.
-            if($role === "lgu_admin"){
+        // The last two arguments are optional so that every call written
+        // before the Punong Barangay existed still works: without them
+        // the answer for that role is simply "no".
+        public function can_view_complaint($complaint_department_id, $complaint_personnel_id, $role, $user_id, $user_department_id, $forwarded_at = null, $status = ""){
+            // The Barangay Secretary is the desk every complaint arrives
+            // at and sees all of them. The System Administrator is left
+            // out on purpose: the account keeps the system running and
+            // does not need the residents' private reports or photos.
+            if($role === "secretary"){
                 return true;
+            }
+
+            // The Punong Barangay sees two kinds of complaint: the ones
+            // the Secretary passed up, and the ones the committee has
+            // finished and left waiting for a signature. Without this
+            // second case nobody could ever close a complaint that was
+            // never forwarded, and it would sit at Action Taken forever.
+            if($role === "kapitan"){
+                if($forwarded_at !== null){
+                    return true;
+                }
+
+                return in_array($status, ["Action Taken", "Resolved"]);
             }
 
             if($role === "dept_head" && $complaint_department_id !== null && $complaint_department_id == $user_department_id){

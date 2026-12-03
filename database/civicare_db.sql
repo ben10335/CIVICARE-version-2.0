@@ -25,6 +25,7 @@ USE civicare_db;
 
 -- Remove old tables so the import always starts clean
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS census_records;
 DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS system_settings;
 DROP TABLE IF EXISTS announcements;
@@ -61,7 +62,12 @@ CREATE TABLE departments (
 -- ---------------------------------------------------------------------
 CREATE TABLE users (
     id             INT UNSIGNED NOT NULL AUTO_INCREMENT,
-    role           ENUM('system_admin','lgu_admin','dept_head','citizen') NOT NULL,
+    -- secretary  takes every complaint in, assigns the committee, and
+    --            may forward a complaint up to the kapitan
+    -- kapitan    signs off the work: the only role that may close a
+    --            complaint as Resolved
+    -- dept_head  the committee that does the work
+    role           ENUM('system_admin','secretary','kapitan','dept_head','citizen') NOT NULL,
     first_name     VARCHAR(50)  NOT NULL,
     middle_name    VARCHAR(50)  NULL,
     last_name      VARCHAR(50)  NOT NULL,
@@ -97,7 +103,7 @@ CREATE TABLE citizen_profiles (
     -- barangay office makes the account from the records it already
     -- holds, so the person has been identified before the row exists.
     -- Pending and Rejected are kept because an account can still be
-    -- turned away or put back under review by the LGU Administrator.
+    -- turned away or put back under review by the Barangay Secretary.
     verification_status  ENUM('Pending','Verified','Rejected') NOT NULL DEFAULT 'Verified',
     verification_remarks VARCHAR(255) NULL,
     verified_by          INT UNSIGNED NULL,
@@ -116,7 +122,7 @@ CREATE TABLE citizen_profiles (
 
 
 -- ---------------------------------------------------------------------
--- 4. complaint_categories  (Module 2: managed by LGU Admin)
+-- 4. complaint_categories  (Module 2: managed by Barangay Secretary)
 --    default_department_id is only a suggestion when assigning.
 -- ---------------------------------------------------------------------
 CREATE TABLE complaint_categories (
@@ -165,6 +171,13 @@ CREATE TABLE complaints (
     resolution_details    TEXT         NULL,
     first_response_at     DATETIME     NULL,
     resolved_at           DATETIME     NULL,
+
+    -- Set when the Secretary passes the complaint up to the Kapitan.
+    -- The complaint stays on the Secretary's list either way; these
+    -- only record that it was passed up, by whom, and why.
+    forwarded_at          DATETIME     NULL,
+    forwarded_by          INT UNSIGNED NULL,
+    forward_note          VARCHAR(255) NULL,
     created_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at            DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     PRIMARY KEY (id),
@@ -172,6 +185,10 @@ CREATE TABLE complaints (
     KEY idx_complaints_status (status),
     KEY idx_complaints_created (created_at),
     KEY idx_complaints_deadline (deadline_at),
+    KEY idx_complaints_forwarded (forwarded_at),
+    CONSTRAINT fk_complaints_forwarded_by
+        FOREIGN KEY (forwarded_by) REFERENCES users (id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT,
     CONSTRAINT fk_complaints_citizen
         FOREIGN KEY (citizen_id) REFERENCES users (id)
         ON UPDATE RESTRICT ON DELETE RESTRICT,
@@ -224,7 +241,7 @@ CREATE TABLE complaint_evidence (
 -- ---------------------------------------------------------------------
 -- 7. complaint_assignments  (Module 3: assignment history)
 --    One row every time a complaint is assigned or reassigned.
---    'Department' rows: LGU Admin assigns a department.
+--    'Department' rows: Barangay Secretary assigns a department.
 --    'Personnel'  rows: Department Head assigns a staff member.
 -- ---------------------------------------------------------------------
 CREATE TABLE complaint_assignments (
@@ -368,6 +385,154 @@ CREATE TABLE system_settings (
 
 
 -- ---------------------------------------------------------------------
+-- 12. census_records  (RBI Form B: one row per barangay inhabitant)
+--
+-- Kept by the Barangay Secretary. A row needs no Civicare account:
+-- infants, the elderly and everyone who never registered still have to
+-- be counted. Age is never stored - it is worked out from birth_date
+-- every time, so it cannot go stale.
+-- ---------------------------------------------------------------------
+CREATE TABLE census_records (
+    id                  INT UNSIGNED NOT NULL AUTO_INCREMENT,
+
+    -- I. PERSONAL INFORMATION ------------------------------------------
+    last_name           VARCHAR(80)  NOT NULL,
+    first_name          VARCHAR(80)  NOT NULL,
+    middle_name         VARCHAR(80)  NULL,
+    name_ext            VARCHAR(20)  NULL,     -- Jr., Sr., III
+
+    birth_date          DATE         NOT NULL, -- age is computed from this
+    birth_place         VARCHAR(150) NULL,
+
+    sex                 ENUM('Male','Female') NOT NULL,
+
+    civil_status        ENUM('Single','Married','Widowed','Separated',
+                             'Annulled','Live-in') NOT NULL,
+
+    -- Where a list would be far too long to put in a dropdown, the
+    -- choices cover what is actually common here and the rest goes in
+    -- the matching _other column. The form says "Others: ____" and this
+    -- is that blank.
+    citizenship         VARCHAR(60)  NOT NULL DEFAULT 'Filipino',
+    citizenship_other   VARCHAR(60)  NULL,
+
+    -- The paper asks for months OR years, whichever the person answers
+    -- in, so the number and its unit are kept separately. Forcing one
+    -- unit means "lived here 40 years" has to be encoded as 480, and
+    -- that is encoded wrongly more often than not.
+    stay_in_barangay    SMALLINT UNSIGNED NULL,
+    stay_unit           ENUM('Months','Years') NULL,
+
+    occupation          VARCHAR(100) NULL,
+
+    -- "Private: ___ Public: ___" on the paper is two separate blanks,
+    -- so it is two tick boxes here rather than one dropdown.
+    sector_private      TINYINT(1)   NOT NULL DEFAULT 0,
+    sector_public       TINYINT(1)   NOT NULL DEFAULT 0,
+
+    residential_address VARCHAR(200) NOT NULL,
+    purok               VARCHAR(60)  NULL,
+
+    education           ENUM('No formal education',
+                             'Elementary undergraduate','Elementary graduate',
+                             'High school undergraduate','High school graduate',
+                             'Senior high school','Vocational',
+                             'College undergraduate','College graduate',
+                             'Post-graduate') NULL,
+
+    language            VARCHAR(60)  NULL,
+    language_other      VARCHAR(60)  NULL,
+
+    religion            VARCHAR(80)  NULL,
+    religion_other      VARCHAR(80)  NULL,
+
+    ethnicity           VARCHAR(60)  NULL,
+    ethnicity_other     VARCHAR(60)  NULL,
+
+    solo_parent         TINYINT(1)   NOT NULL DEFAULT 0,
+
+    -- THE HOUSE --------------------------------------------------------
+    -- RBI Form B asks these of every person, even though a household
+    -- shares them. The form is copied as it is, so the same answers
+    -- repeat for people under one roof. That is the paper's doing, not
+    -- a mistake here.
+    dwelling_type       ENUM('Concrete','Semi-concrete','Wood','Others') NULL,
+    dwelling_other      VARCHAR(60)  NULL,
+
+    house_ownership     ENUM('Owned','Renting','Caretaker','Free use') NULL,
+    lot_ownership       ENUM('Owned','Renting','Caretaker','Free use') NULL,
+
+    water_source        ENUM('Spring','Deepwell (public)','Deepwell (private)',
+                             'Public faucet','Piped (in house)','Piped (public)') NULL,
+
+    toilet_facility     ENUM('Flush with septic tank','Flush with sewer system',
+                             'Pit privy','None') NULL,
+
+    -- COMMUNICATION AND TRANSPORT --------------------------------------
+    -- Tick-all-that-apply on the paper, so one column each rather than
+    -- one column holding a list. A list in a single column cannot be
+    -- counted without taking it apart again.
+    has_telephone       TINYINT(1)   NOT NULL DEFAULT 0,
+    has_cellphone       TINYINT(1)   NOT NULL DEFAULT 0,
+    has_internet        TINYINT(1)   NOT NULL DEFAULT 0,
+    has_postal          TINYINT(1)   NOT NULL DEFAULT 0,
+
+    uses_pub            TINYINT(1)   NOT NULL DEFAULT 0,
+    uses_puj            TINYINT(1)   NOT NULL DEFAULT 0,
+    uses_taxi           TINYINT(1)   NOT NULL DEFAULT 0,
+    uses_private_car    TINYINT(1)   NOT NULL DEFAULT 0,
+    transport_other     VARCHAR(60)  NULL,
+
+    -- HEALTH -----------------------------------------------------------
+    iodized_salt        TINYINT(1)   NOT NULL DEFAULT 0,
+    is_pwd              TINYINT(1)   NOT NULL DEFAULT 0,
+    pwd_type            VARCHAR(100) NULL,
+
+    dead_children       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    dead_adults         SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    death_causes        VARCHAR(255) NULL,
+
+    -- PETS -------------------------------------------------------------
+    has_pets            TINYINT(1)   NOT NULL DEFAULT 0,
+    pet_count           SMALLINT UNSIGNED NULL,
+    pet_type            VARCHAR(100) NULL,
+    pet_type_other      VARCHAR(100) NULL,
+
+    -- THE RECORD ITSELF ------------------------------------------------
+    -- The paper is signed by whoever filled it in. Here that is the
+    -- staff account that encoded it, so a questionable row can always be
+    -- traced back to a person.
+    recorded_by         INT UNSIGNED NOT NULL,
+    date_accomplished   DATE         NOT NULL,
+
+    -- An inhabitant who has moved away or died stays in the table and is
+    -- switched off instead. Deleting would quietly change last year's
+    -- counts, and a census you cannot compare across years is useless.
+    is_active           TINYINT(1)   NOT NULL DEFAULT 1,
+    inactive_reason     VARCHAR(255) NULL,
+
+    created_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at          DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP
+                                     ON UPDATE CURRENT_TIMESTAMP,
+
+    PRIMARY KEY (id),
+
+    -- Searching by name and narrowing by sex or birth date are the two
+    -- things this table is asked to do, so those carry indexes.
+    KEY idx_census_name (last_name, first_name),
+    KEY idx_census_sex (sex),
+    KEY idx_census_birth (birth_date),
+    KEY idx_census_active (is_active),
+    KEY idx_census_purok (purok),
+
+    CONSTRAINT fk_census_recorded_by
+        FOREIGN KEY (recorded_by) REFERENCES users (id)
+        ON UPDATE RESTRICT ON DELETE RESTRICT
+
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+
+-- ---------------------------------------------------------------------
 -- 12. activity_logs  (System Admin: audit trail)
 --     user_id is NULL for actions by unknown visitors
 --     (for example, a failed login with a wrong email).
@@ -409,7 +574,7 @@ INSERT INTO departments (name, description) VALUES
 ('Infrastructure',            'Roads, sidewalks, streetlights, and public facilities');
 
 -- Each category carries the committee a complaint of that kind should
--- normally go to. It is a suggestion the LGU Administrator can change
+-- normally go to. It is a suggestion the Barangay Secretary can change
 -- on any single complaint, which is why Others is allowed to have none.
 INSERT INTO complaint_categories (name, description, default_department_id) VALUES
 ('Uncollected Garbage',          'Missed garbage collection or overflowing bins',      6),

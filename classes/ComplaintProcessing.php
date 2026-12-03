@@ -31,9 +31,34 @@
             return ["Resolved", "Rejected"];
         }
 
+        // -------------------------------------------------------------
+        // Who may set what.
+        //
+        //   Committee Head  does the work and records its progress, as
+        //                   far as Action Taken. Closing is not theirs,
+        //                   so no committee marks its own work finished.
+        //   Secretary       runs the desk the complaint arrived at, and
+        //                   may turn away one that is not a barangay
+        //                   matter.
+        //   Punong Barangay signs off the work: the only role that may
+        //                   close a complaint as Resolved.
+        //   System Admin    watches; the work is done by the others.
+        //
+        // Resolved appears in exactly one list below. That is the whole
+        // rule, and nothing else in the system repeats it.
+        // -------------------------------------------------------------
         public function allowed_statuses($role){
-            if(in_array($role, ["dept_head", "lgu_admin"], true)){
-                return ["Resolved"];
+
+            if($role === "dept_head"){
+                return ["Under Investigation", "Action Taken"];
+            }
+
+            if($role === "secretary"){
+                return ["Under Investigation", "Action Taken", "Rejected"];
+            }
+
+            if($role === "kapitan"){
+                return ["Resolved", "Rejected"];
             }
 
             return [];
@@ -44,6 +69,10 @@
 
             if($role === "system_admin"){
                 return "System Administrators watch over the system. The work is recorded by the committee.";
+            }
+
+            if($role === "kapitan"){
+                return "This complaint has not been forwarded to you, and the committee has not finished its work yet.";
             }
 
             return "You are not allowed to change the status of this complaint.";

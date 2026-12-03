@@ -11,7 +11,7 @@
     //                         Accounts, technical settings, security,
     //                         and the audit trail. Nothing else.
     //
-    //   LGU Administrator     runs the barangay. Complaints, residents,
+    //   Barangay Secretary     runs the barangay. Complaints, residents,
     //                         committees, categories, announcements,
     //                         monitoring, reports, and satisfaction.
     //
@@ -27,7 +27,7 @@
         // The only settings the System Administrator may see and change:
         // the two limits on the photos residents attach, which are a
         // technical matter. Everything else in system_settings, the name
-        // of the system included, belongs to the LGU Administrator.
+        // of the system included, belongs to the Barangay Secretary.
         const SYSTEM_ADMIN_SETTINGS = ["max_evidence_files", "max_evidence_size_mb"];
 
         // How far back the dashboard counts failed sign-ins.
@@ -55,7 +55,7 @@
         // information too, so there is no softer "summary only" answer.
         // ---------------------------------------------------------------
         public function can_open_operations($role){
-            return in_array($role, ["lgu_admin", "dept_head"]);
+            return in_array($role, ["secretary", "kapitan", "dept_head"]);
         }
 
         // Opening one complaint: the subject, the description, the place,
@@ -70,26 +70,63 @@
         }
 
         // One resident's rating, their words, and the complaint it
-        // belongs to.
+        // belongs to. The Punong Barangay is left out: the job there is
+        // to sign off the work, and a rating arrives after that.
         public function can_view_individual_feedback($role){
-            return $this->can_open_operations($role);
+            return in_array($role, ["secretary", "dept_head"]);
         }
 
         // Any report, summarised or detailed, and any CSV or print of it.
+        // The desk that runs the barangay keeps these.
         public function can_view_reports($role){
-            return $this->can_open_operations($role);
+            return in_array($role, ["secretary", "dept_head"]);
+        }
+
+        // ---------------------------------------------------------------
+        // The path a complaint takes
+        //
+        //   resident  ->  Secretary  ->  Committee Head  ->  Punong Barangay
+        //                     |                                   ^
+        //                     +-------- forwards it up ------------+
+        //
+        // Which stages a role may set - Resolved and Rejected included -
+        // is answered by ComplaintProcessing::allowed_statuses, and only
+        // there. Repeating it here would give the system two answers to
+        // the same question, and one day they would disagree.
+        // ---------------------------------------------------------------
+
+        // Giving a complaint to a committee and setting its priority.
+        // The Secretary is the desk every complaint arrives at.
+        public function can_assign_committee($role){
+            return $role === "secretary";
+        }
+
+        // Passing a complaint up to the Punong Barangay. Only the
+        // Secretary does this, and the complaint stays on the
+        // Secretary's list afterwards.
+        public function can_forward_to_kapitan($role){
+            return $role === "secretary";
+        }
+
+        // The census: RBI Form B, one row per inhabitant. The Barangay
+        // Secretary keeps it, and nobody else opens it. It holds names,
+        // birth dates, religion, ethnicity and disabilities of people
+        // who never signed up for anything, so the fewer accounts that
+        // can read it, the better.
+        public function can_manage_census($role){
+            return $role === "secretary";
         }
 
         public function can_manage_announcements($role){
-            return $role === "lgu_admin";
+            return $role === "secretary";
         }
 
         public function can_manage_departments($role){
-            return $role === "lgu_admin";
+            return $role === "secretary";
         }
 
         public function can_manage_categories($role){
-            return $role === "lgu_admin";
+            return $role === "secretary";
         }
 
         // ---------------------------------------------------------------
@@ -105,7 +142,7 @@
         // only make the page harder to use while looking careful.
         //
         // What still separates the two roles is the work itself: the
-        // LGU Administrator decides about residents and complaints,
+        // Barangay Secretary decides about residents and complaints,
         // and the System Administrator keeps the accounts and the log.
         public function can_view_citizen_details($role){
             return $this->can_manage_accounts($role);
@@ -128,20 +165,20 @@
         // ---------------------------------------------------------------
 
         public function can_manage_accounts($role){
-            return in_array($role, ["system_admin", "lgu_admin"]);
+            return in_array($role, ["system_admin", "secretary"]);
         }
 
         // Making a new password for somebody else.
         //
         // Only the System Administrator may do this, and never for an
-        // LGU Administrator or for another System Administrator. A new
-        // password for an LGU Administrator would be a way into the
+        // Barangay Secretary or for another System Administrator. A new
+        // password for an Barangay Secretary would be a way into the
         // complaints, the residents' records, and the photos through the
         // front door, which is exactly what this separation is for.
         //
         // The project has no approval workflow and no second approver,
         // so this refusal is the safeguard. See the delivered notes:
-        // an LGU Administrator who is locked out has to be helped
+        // an Barangay Secretary who is locked out has to be helped
         // directly in the database.
         // Who may give somebody else a new password.
         //
@@ -151,13 +188,13 @@
         //
         // A resident goes to the barangay office when they are locked
         // out, and the office is the only place that can tell it is
-        // really them standing there, so the LGU Administrator does it.
+        // really them standing there, so the Barangay Secretary does it.
         //
         // Staff accounts stay with the System Administrator, who makes
         // them in the first place.
         public function can_reset_password($actor_role, $target_role){
             if($target_role === "citizen"){
-                return $actor_role === "lgu_admin";
+                return $actor_role === "secretary";
             }
 
             if($actor_role !== "system_admin"){
@@ -168,9 +205,9 @@
         }
 
         // The System Administrator may change the two photo limits only.
-        // The LGU Administrator keeps every setting it already had.
+        // The Barangay Secretary keeps every setting it already had.
         public function can_change_setting($role, $setting_key){
-            if($role === "lgu_admin"){
+            if($role === "secretary"){
                 return true;
             }
 
@@ -276,7 +313,7 @@
 
         // A spreadsheet treats a cell that starts with = + - or @ as a
         // formula, so text typed by a user is given a leading quote
-        // first. Used by the LGU Administrator's downloads.
+        // first. Used by the Barangay Secretary's downloads.
         public function csv_safe($value){
             $text = (string) $value;
 

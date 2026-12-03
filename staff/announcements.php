@@ -7,7 +7,7 @@
     require_once "../classes/Announcements.php";
 
     $auth = new Auth($pdo);
-    $auth->require_role(["system_admin", "lgu_admin"]);
+    $auth->require_role(["system_admin", "secretary"]);
 
     $actor = $auth->user();
 

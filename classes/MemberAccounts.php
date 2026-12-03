@@ -673,7 +673,7 @@ class MemberAccounts
         if (
             in_array(
                 $role,
-                ['system_admin', 'lgu_admin', 'dept_head'],
+                ['system_admin', 'secretary', 'kapitan', 'dept_head'],
                 true
             )
         ) {
@@ -727,7 +727,7 @@ class MemberAccounts
     //
     // The refusals below are the safeguard against a System
     // Administrator giving itself a way into barangay operations: an
-    // LGU Administrator account and another System Administrator
+    // Barangay Secretary account and another System Administrator
     // account cannot be reset from here at all.
     public function resetPassword(
         int $id,
@@ -792,14 +792,14 @@ class MemberAccounts
         return $role;
     }
 
-    // Create LGU Administrator or Committee Head accounts
+    // Create Barangay Secretary or Committee Head accounts
     public function createStaff(
         array $v,
         string $actorRole
     ): void {
         // Determine roles the administrator can create
         $allowed = $actorRole === 'system_admin'
-            ? ['lgu_admin', 'dept_head']
+            ? ['secretary', 'kapitan', 'dept_head']
             : ['dept_head'];
 
         // Check allowed role
@@ -898,7 +898,7 @@ class MemberAccounts
             $role === 'system_admin' ||
             (
                 $actorRole !== 'system_admin' &&
-                $role === 'lgu_admin'
+                in_array($role, ['secretary', 'kapitan'], true)
             )
         ) {
             throw new InvalidArgumentException(
@@ -951,7 +951,7 @@ class MemberAccounts
             $role === 'system_admin' ||
             (
                 $actorRole !== 'system_admin' &&
-                $role === 'lgu_admin'
+                in_array($role, ['secretary', 'kapitan'], true)
             )
         ) {
             throw new InvalidArgumentException(

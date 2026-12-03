@@ -4,7 +4,7 @@
     require_once "../classes/Reports.php";
 
     $auth = new Auth($pdo);
-    $auth->require_role(["system_admin", "lgu_admin"]);
+    $auth->require_role(["system_admin", "secretary"]);
 
     $reports = new Reports($pdo);
     $message = "";

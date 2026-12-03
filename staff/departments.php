@@ -7,8 +7,8 @@ require_once "../civicare_functions.php";
 // Initialize authentication
 $auth = new Auth($pdo);
 
-// Only System Admin and LGU Admin can access this page
-$auth->require_role(['system_admin', 'lgu_admin']);
+// Only System Admin and Barangay Secretary can access this page
+$auth->require_role(['system_admin', 'secretary']);
 
 // Initialize committee management
 $accounts = new MemberAccounts($pdo);

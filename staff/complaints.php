@@ -31,6 +31,16 @@
         $message_type = "success";
     }
 
+    if(isset($_GET["msg"]) && $_GET["msg"] === "forwarded"){
+        $message = "The complaint was passed up to the Punong Barangay. It stays on your list.";
+        $message_type = "success";
+    }
+
+    if(isset($_GET["msg"]) && $_GET["msg"] === "withdrawn"){
+        $message = "The complaint was taken back off the Punong Barangay's desk.";
+        $message_type = "success";
+    }
+
     $statuses = ["Pending", "Resolved"];
 
     // Statuses where the complaint is finished.
@@ -38,25 +48,36 @@
 
     // Only these two roles assign complaints, so only they have a
     // "needs action" list. The text tells the user what to do.
-    $has_committee_queue = $user["role"] === "lgu_admin";
+    $has_committee_queue = $user["role"] === "secretary";
+
+    // The Punong Barangay has a queue too, but it is a queue of things
+    // to sign off rather than things to assign, so it carries its own
+    // label.
+    $has_signature_queue = $user["role"] === "kapitan";
+    $todo_label = "Assign a committee";
+
     $todo_button = "";
     $intro = "These are the complaints assigned to you.";
 
-    if($user["role"] === "lgu_admin"){
+    if($user["role"] === "secretary"){
         $todo_button = "Assign committee";
         $intro = "Your task: give each new complaint a committee and a priority level.";
+    }elseif($user["role"] === "kapitan"){
+        $todo_label = "Waiting for my signature";
+        $todo_button = "Review and sign off";
+        $intro = "Your task: go through the complaints the Secretary passed up and the ones the committee has finished, then close the ones that are done.";
     }elseif($user["role"] === "dept_head"){
         $todo_button = "Update stage";
         $intro = "Your task: handle each complaint sent to your committee and record its stage.";
     }elseif($user["role"] === "system_admin"){
-        $intro = "You can view all complaints. Assigning is done by the LGU Administrator.";
+        $intro = "You can view all complaints. Assigning is done by the Barangay Secretary.";
     }
 
     // Filter by queue or status from the address.
     $show = trim($_GET["show"] ?? "");
 
     if($show === ""){
-        if($has_committee_queue){
+        if($has_committee_queue || $has_signature_queue){
             $show = "todo";
         }else{
             $show = "all";
@@ -75,8 +96,10 @@
 
     try{
         // Each role gets a different list from the database.
-        if($user["role"] === "system_admin" || $user["role"] === "lgu_admin"){
+        if($user["role"] === "system_admin" || $user["role"] === "secretary"){
             $all_rows = $complaints->show_complaints();
+        }elseif($user["role"] === "kapitan"){
+            $all_rows = $complaints->show_kapitan_complaints();
         }elseif($user["role"] === "dept_head"){
             $all_rows = $complaints->show_department_complaints($user["department_id"]);
         }
@@ -117,7 +140,11 @@
         $needs_assignment = $is_open && $has_committee_queue && $row["department_id"] === null;
         $is_overdue = $is_open && $row["deadline_at"] !== null && $row["deadline_at"] < $now;
 
-        if($needs_assignment || ($is_open && $user["role"] === "dept_head")){
+        // Everything still open on the Punong Barangay's list is
+        // waiting for a signature: that list is already narrowed down
+        // to forwarded complaints and finished work, so nothing more
+        // needs testing here.
+        if($needs_assignment || ($is_open && in_array($user["role"], ["dept_head", "kapitan"]))){
             $todo_ids[] = $row["id"];
         }
         if($is_overdue){
@@ -163,8 +190,8 @@
 
     <?php
         $filters = ["all" => ["All complaints", count($all_rows)]];
-        if($has_committee_queue){
-            $filters["todo"] = ["Assign a committee", count($todo_ids)];
+        if($has_committee_queue || $has_signature_queue){
+            $filters["todo"] = [$todo_label, count($todo_ids)];
         }
         $filters["overdue"] = ["Overdue", count($overdue_ids)];
         foreach($statuses as $status){
@@ -230,7 +257,7 @@
                 $needs_action = in_array($row["id"], $todo_ids);
                 $is_overdue = in_array($row["id"], $overdue_ids);
                 $complaint_photos = $photo_ids[$row["id"]] ?? [];
-                $can_assign_committee = $user["role"] === "lgu_admin" && !in_array($row["status"], $closed_statuses);
+                $can_assign_committee = $user["role"] === "secretary" && !in_array($row["status"], $closed_statuses);
                 $is_reassignment = $can_assign_committee && $row["department_id"] !== null;
                 $action_label = $is_reassignment
                     ? "Change committee"
@@ -257,7 +284,9 @@
 
                 <div class="cmp-summary<?php if($is_overdue){ echo " cmp-summary-overdue"; } ?>">
 
-                    <h2 class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></h2>
+                    <h2 class="cmp-title">
+                        <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"><?php echo htmlspecialchars($row["subject"]);?></a>
+                    </h2>
 
                     <span class="cmp-badges">
                         <?php if($row["status"] !== "Pending"){ ?>
@@ -278,6 +307,15 @@
                                 <?php echo htmlspecialchars($action_label);?>
                             </a>
                         <?php } ?>
+
+                        <!-- Always a plain link, never caught by the
+                             dialog script. This is the only way to the
+                             full complaint page, and everything that
+                             lives there - the forwarding, the before and
+                             after photos, the whole history - is
+                             unreachable without it. -->
+                        <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
+                           class="btn btn-small">Open</a>
                     </span>
 
                     <!-- Second line, left: where it came from -->
@@ -325,6 +363,20 @@
                         <small>Deadline</small>
                         <b><?php echo $row["deadline_at"] === null ? "Not set" : htmlspecialchars(date("m/d/Y", strtotime($row["deadline_at"])));?></b>
                     </div>
+
+                    <?php
+                        // Shown only once a complaint has been passed up.
+                        // One that never was has nothing to say here, so
+                        // the field is left out rather than printed empty.
+                        if(($row["forwarded_at"] ?? null) !== null){
+                    ?>
+                        <div class="cmp-field">
+                            <small>Punong Barangay</small>
+                            <b><?php echo htmlspecialchars(date("m/d/Y", strtotime($row["forwarded_at"])));?></b>
+                        </div>
+                    <?php
+                        }
+                    ?>
 
                 </div>
 

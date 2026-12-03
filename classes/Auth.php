@@ -2,11 +2,12 @@
     // Login, logout, role checks, and CSRF protection.
     // The logged-in user is kept in $_SESSION.
     class Auth{
-        const STAFF_ROLES = ["system_admin", "lgu_admin", "dept_head"];
+        const STAFF_ROLES = ["system_admin", "secretary", "kapitan", "dept_head"];
 
         const ROLE_LABELS = [
             "system_admin" => "System Administrator",
-            "lgu_admin"    => "LGU Administrator",
+            "secretary"    => "Barangay Secretary",
+            "kapitan"      => "Punong Barangay",
             "dept_head"    => "Committee Head",
             "citizen"      => "Resident",
         ];
@@ -127,7 +128,7 @@
         }
 
         // Use at the top of every protected page, for example:
-        //     $auth->require_role(["lgu_admin"]);
+        //     $auth->require_role(["secretary"]);
         // This is the real backend check. Hiding menu links is not enough.
         public function require_role($roles){
             $this->require_login();

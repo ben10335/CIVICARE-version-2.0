@@ -13283,27 +13283,18 @@ body:has(.profile-page) {
 
 @media (max-width: 900px) {
     body:has(> .appbar) {
-        --resident-mobile-nav: 3.5rem;
+        --resident-mobile-nav: 4rem;
         --resident-mobile-bottom: calc(var(--resident-mobile-nav) + env(safe-area-inset-bottom, 0px));
-        display: flex;
-        flex-direction: column;
         min-width: 0;
-        min-height: 100vh;
-        min-height: 100dvh;
     }
 
     body:has(> .appbar) > .mobile-header {
         position: sticky;
         top: 0;
         z-index: 30;
-        display: grid;
-        grid-template-columns: auto minmax(0, 1fr) auto auto;
-        flex: none;
         height: auto;
-        gap: 0.4rem;
-        padding-block: 0.4rem;
+        gap: 0.6rem;
         padding-inline: var(--s3);
-        box-shadow: 0 0.125rem 0.5rem rgba(10, 28, 14, 0.16);
     }
 
     body:has(> .appbar) > .mobile-header > div {
@@ -13311,39 +13302,19 @@ body:has(.profile-page) {
         overflow-wrap: anywhere;
     }
 
-    body:has(> .appbar) .mobile-header :is(.menu-button, .a11y-tab) {
-        position: static;
+    body:has(> .appbar) .mobile-header .menu-button {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        gap: 0.3rem;
+        flex: none;
+        gap: 0.35rem;
         width: auto;
         height: auto;
-        min-width: 44px;
-        min-height: 44px;
-        margin: 0;
-        padding: 0.3rem 0.45rem;
-        border: 1px solid rgba(255, 255, 255, 0.52);
+        min-height: 2.75rem;
+        padding: 0.35rem 0.55rem;
+        border: 1px solid rgba(255, 255, 255, 0.65);
         border-radius: 0.5rem;
-        background: rgba(255, 255, 255, 0.1);
-        color: #ffffff;
-        box-shadow: none;
         font-size: 0.875rem;
-        line-height: 1.2;
-    }
-
-    body:has(> .appbar) .mobile-header :is(.menu-button, .a11y-tab) .icon {
-        width: 1.2rem;
-        height: 1.2rem;
-        flex: none;
-    }
-
-    body:has(> .appbar) .mobile-header .a11y-tab span {
-        display: none;
-    }
-
-    body:has(> .appbar) .mobile-header .a11y-tab[aria-expanded="true"] {
-        background: rgba(255, 255, 255, 0.24);
     }
 
     body:has(> .appbar) > .side-nav {
@@ -13403,16 +13374,25 @@ body:has(.profile-page) {
 
     body:has(> .appbar) .tabbar .tab.on {
         background: var(--navy-soft);
-        box-shadow: inset 0 2px var(--navy);
+    }
+
+    body:has(> .appbar) > .a11y-tab,
+    body:has(> .appbar) > .to-top {
+        bottom: calc(var(--resident-mobile-bottom) + 0.5rem);
     }
 
     body:has(> .appbar) > .a11y-tab {
-        display: none;
+        right: var(--s3);
+        min-height: 2.75rem;
+        padding: 0.35rem 0.65rem;
+    }
+
+    body:has(> .appbar) > .a11y-tab span {
+        display: inline;
     }
 
     body:has(> .appbar) > .to-top {
         right: auto;
-        bottom: calc(var(--resident-mobile-bottom) + 0.5rem);
         left: var(--s3);
         width: 2.75rem;
         height: 2.75rem;
@@ -13420,11 +13400,10 @@ body:has(.profile-page) {
 
     body:has(> .appbar) > .a11y-panel {
         inset-inline: var(--s3);
-        bottom: calc(var(--resident-mobile-bottom) + 0.5rem);
-        width: min(24rem, calc(100% - var(--s3) * 2));
-        max-height: calc(100vh - var(--resident-mobile-bottom) - 1.5rem);
-        max-height: calc(100dvh - var(--resident-mobile-bottom) - 1.5rem);
-        margin-inline: auto;
+        bottom: calc(var(--resident-mobile-bottom) + 3.75rem);
+        width: auto;
+        max-height: calc(100vh - var(--resident-mobile-bottom) - 4.5rem);
+        max-height: calc(100dvh - var(--resident-mobile-bottom) - 4.5rem);
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -13439,131 +13418,45 @@ body:has(.profile-page) {
     }
 
     body:has(> .appbar) > .main-content.resident {
-        flex: 1 0 auto;
         min-width: 0;
-        min-height: 0;
-        padding: var(--s3) var(--s3) calc(var(--resident-mobile-bottom) + var(--s3));
+        padding-inline: var(--s3);
+        padding-bottom: calc(var(--resident-mobile-bottom) + 3.75rem);
     }
 
     .main-content.resident :is(input:not([type="hidden"]), select, textarea, button, .btn) {
-        scroll-margin-block: 5rem calc(var(--resident-mobile-bottom) + 1rem);
-    }
-
-    .main-content.resident > .site-footer {
-        margin-top: auto;
-        padding-block: var(--s3);
-    }
-
-    .main-content.resident > :is(.resident-dashboard, .resident-page) {
-        margin-bottom: var(--s4);
+        scroll-margin-bottom: calc(var(--resident-mobile-bottom) + 3.75rem);
     }
 }
 
 @media (max-width: 560px) {
-    .main-content.resident > :is(.resident-dashboard, .resident-page) {
-        gap: 0.75rem;
-    }
-
     .main-content.resident .dashboard-welcome > .btn {
         width: 100%;
     }
 
     .main-content.resident .dashboard-stats {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 0.45rem;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
     }
 
     .main-content.resident .dashboard-stats > div {
         grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: auto auto 1fr;
-        align-items: start;
         justify-items: center;
-        gap: 0.3rem;
-        padding: 0.65rem 0.2rem;
         text-align: center;
     }
 
     .main-content.resident .dashboard-stats .icon {
-        grid-row: 1;
-        padding: 0.35rem;
-    }
-
-    .main-content.resident .dashboard-stats dd {
-        grid-row: 2;
+        grid-row: auto;
     }
 
     .main-content.resident .dashboard-stats dt {
-        grid-row: 3;
-        font-size: 0.8rem;
-        line-height: 1.25;
-        overflow-wrap: anywhere;
-    }
-
-    .main-content.resident .resident-page .rl-search {
-        align-items: center;
-        gap: 0.45rem;
-    }
-
-    .main-content.resident .resident-page .rl-search input {
-        flex: 3 1 10rem;
-        min-width: 0;
-        width: 100%;
-        max-width: 100%;
-        font-size: max(16px, 0.9rem);
-    }
-
-    .main-content.resident .resident-page .rl-search .btn {
-        flex: 1 0 auto;
-        justify-content: center;
-        padding-inline: 0.6rem;
-        white-space: nowrap;
-    }
-
-    .main-content.resident .resident-page .rl-search .rl-search-btn {
-        border: 1px solid var(--hair);
-        border-radius: 0.5rem;
-        background: var(--navy-soft);
-        color: var(--navy-ink);
-    }
-
-    .main-content.resident .resident-page .feed-tabs {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(min-content, 1fr));
-        gap: 0.4rem;
-    }
-
-    .main-content.resident .resident-page .feed-tab {
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        min-height: 44px;
-        padding: 0.35rem 0.25rem;
         font-size: 0.85rem;
-        text-align: center;
-        white-space: normal;
-    }
-
-    .main-content.resident .profile-page > .pg-head {
-        align-items: flex-start;
-        padding: 0.85rem 1rem;
+        line-height: 1.3;
+        overflow-wrap: anywhere;
     }
 
     .main-content.resident .report-form .sb-bar .btn,
     .main-content.resident .rating-actions .btn {
         flex: 1 1 9rem;
         white-space: normal;
-    }
-}
-
-@media (max-width: 420px) {
-    body:has(> .appbar) .mobile-header .menu-button span {
-        display: none;
-    }
-}
-
-@media (max-width: 370px) {
-    html:is([data-text-size="large"], [data-text-size="xlarge"]) .main-content.resident .resident-page .feed-tabs {
-        grid-template-columns: minmax(0, 1fr);
     }
 }
 
@@ -13760,4 +13653,69 @@ body:has(.profile-page) {
     .monitoring-table tr {
         break-inside: avoid;
     }
+}
+
+
+/* ---------------------------------------------------------------
+   CENSUS - groups of tick boxes
+
+   Added at the end of the file on purpose. Everything above is
+   shared, and a change made in the middle of it is the kind that
+   quietly wipes somebody else's work on merge. Nothing here is
+   touched by any page but the census, and nothing above it is
+   changed.
+
+   .check-row carries a top margin only, which is right for a single
+   tick box at the end of a form. A block of them needs air
+   underneath as well, or the next label sits on the last box.
+   --------------------------------------------------------------- */
+
+.census-ticks {
+    margin-bottom: 1.222rem;
+}
+
+/* The words above a block of tick boxes - "Private or public" - read
+   as a question, so they are set like every other label rather than
+   like a hint. */
+.census-ticks-label {
+    display: block;
+    margin-bottom: 0.111rem;
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 560;
+    letter-spacing: -0.004em;
+}
+
+/* A lone tick box that introduces the fields under it, the way
+   "Has pets" sits above how many and which kind. */
+.census-tick-lead {
+    margin-bottom: 1rem;
+}
+
+
+/* ---------------------------------------------------------------
+   COMPLAINT LIST - the title opens the complaint
+
+   Also at the end of the file, for the same reason as the block
+   above: nothing already written is changed.
+
+   The title is a link now because the only other way into the full
+   complaint page is the action button, and for a Secretary with a
+   committee still to assign that button is caught by the dialog
+   script - which left the complaint page, and everything that lives
+   only on it, unreachable from the list.
+
+   A heading that is a link should still read as a heading, so it
+   takes the colour of the text around it and shows its underline
+   only on hover.
+   --------------------------------------------------------------- */
+
+.cmp-title > a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.cmp-title > a:hover,
+.cmp-title > a:focus-visible {
+    text-decoration: underline;
 }

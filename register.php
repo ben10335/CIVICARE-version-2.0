@@ -127,7 +127,7 @@ require 'includes/header.php';
 
         <p class="muted">
             After registration, your account will be Pending
-            until the LGU Administrator verifies it.
+            until the Barangay Secretary verifies it.
         </p>
 
         <form method="post">

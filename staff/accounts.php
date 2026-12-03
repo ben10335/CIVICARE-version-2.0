@@ -7,8 +7,8 @@ require_once "../civicare_functions.php";
 // Initialize authentication
 $auth = new Auth($pdo);
 
-// Only System Admin and LGU Admin can access this page
-$auth->require_role(['system_admin', 'lgu_admin']);
+// Only System Admin and Barangay Secretary can access this page
+$auth->require_role(['system_admin', 'secretary']);
 
 // Initialize account management
 $accounts = new MemberAccounts($pdo);
@@ -110,7 +110,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         // RESET A STAFF PASSWORD
         //
         // Only the System Administrator may do this, and only for a
-        // Committee Head. An LGU Administrator
+        // Committee Head. An Barangay Secretary
         // password cannot be reset here: that would be a way into the
         // complaints and the residents' records through the front door,
         // which is what the role separation is meant to prevent.
@@ -245,7 +245,7 @@ if (!in_array($status, ['Active', 'Inactive'], true)) {
 if (
     !in_array(
         $role_filter,
-        ['system_admin', 'lgu_admin', 'dept_head'],
+        ['system_admin', 'secretary', 'kapitan', 'dept_head'],
         true
     )
 ) {
@@ -309,7 +309,7 @@ require '../includes/header.php';
 <section class="card wide-form">
 
     <p class="muted">
-        System Administrators can create LGU Administrator accounts.
+        System Administrators can create Barangay Secretary accounts.
         Both administrative roles can create Committee Head
         accounts.
     </p>
@@ -332,7 +332,8 @@ require '../includes/header.php';
                     <select id="role" name="role" required>
 
                         <?php if ($actor['role'] === 'system_admin'): ?>
-                            <option value="lgu_admin">LGU Administrator</option>
+                            <option value="secretary">Barangay Secretary</option>
+                            <option value="kapitan">Punong Barangay</option>
                         <?php endif; ?>
 
                         <option value="dept_head">Committee Head</option>
@@ -400,7 +401,7 @@ require '../includes/header.php';
 
                 <select id="department_id" name="department_id">
 
-                    <option value="">No committee (LGU Admin)</option>
+                    <option value="">No committee (Secretary or Punong Barangay)</option>
 
                     <?php foreach ($departments as $department): ?>
                         <option value="<?= m1h($department['id']) ?>">
@@ -519,7 +520,7 @@ require '../includes/header.php';
                 <option value="">All roles</option>
 
                 <?php foreach (
-                    ['system_admin', 'lgu_admin', 'dept_head'] as $one_role
+                    ['system_admin', 'secretary', 'kapitan', 'dept_head'] as $one_role
                 ): ?>
 
                     <option
@@ -629,14 +630,14 @@ require '../includes/header.php';
             $full_name = $staff_member['first_name'] . ' ' . $staff_member['last_name'];
 
             // A System Administrator cannot be switched off, nobody can
-            // switch themselves off, and an LGU Admin cannot switch off
-            // another LGU Admin.
+            // switch themselves off, and an Barangay Secretary cannot switch off
+            // another Barangay Secretary.
             $can_toggle =
                 $staff_member['role'] !== 'system_admin' &&
                 $staff_member['id'] != $actor['id'] &&
                 !(
                     $actor['role'] !== 'system_admin' &&
-                    $staff_member['role'] === 'lgu_admin'
+                    $staff_member['role'] === 'secretary'
                 );
 
             // Only a Committee Head password may be reset

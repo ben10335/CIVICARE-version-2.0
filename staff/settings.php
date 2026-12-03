@@ -3,7 +3,7 @@
     require_once "../civicare_functions.php";
 
     $auth = new Auth($pdo);
-    $auth->require_role(["system_admin", "lgu_admin"]);
+    $auth->require_role(["system_admin", "secretary"]);
 
     $settings = new SystemSettings($pdo);
     $logs = new ActivityLogs($pdo);
@@ -23,10 +23,10 @@
     // The settings are the barangay's own: what the system is called,
     // the office details, the deadlines, and the two limits on the
     // photos residents attach. All of them are decisions about how the
-    // barangay runs, so they belong to the LGU Administrator. The
+    // barangay runs, so they belong to the Barangay Secretary. The
     // System Administrator is turned away here and not only in the
     // menu, so typing the address does not get past it either.
-    if($policy->is_system_admin($user["role"]) || $user["role"] === "lgu_admin"){
+    if($policy->is_system_admin($user["role"]) || $user["role"] === "secretary"){
         $policy->block($user["id"], "system settings");
     }
 

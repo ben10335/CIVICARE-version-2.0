@@ -44,7 +44,10 @@
         $rows = [];
     }
 
-    if(count($rows) === 0 || !$complaints->can_view_complaint($rows[0]["department_id"], $rows[0]["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"])){
+    // The last two arguments are what lets the Punong Barangay in: a
+    // complaint the Secretary forwarded, or one the committee has
+    // finished. Every other role ignores them.
+    if(count($rows) === 0 || !$complaints->can_view_complaint($rows[0]["department_id"], $rows[0]["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"], $rows[0]["forwarded_at"], $rows[0]["status"])){
         header("Location: complaints.php?msg=not_found");
         exit();
     }
@@ -53,7 +56,7 @@
 
     $allowed_statuses = $processing->allowed_statuses($user["role"]);
 
-    $can_assign_department = ($user["role"] === "lgu_admin" && !in_array($complaint["status"], $closed_statuses));
+    $can_assign_department = ($user["role"] === "secretary" && !in_array($complaint["status"], $closed_statuses));
 
     if($_SERVER["REQUEST_METHOD"] === "GET" && ($_GET["form"] ?? "") === "assign_committee"){
         if(!$can_assign_department){
@@ -77,7 +80,22 @@
 
     $can_record = count($allowed_statuses) > 0
         && $complaint["department_id"] !== null
-        && (!in_array($complaint["status"], $closed_statuses) || $user["role"] === "lgu_admin");
+        && (!in_array($complaint["status"], $closed_statuses) || $user["role"] === "secretary");
+
+    // The Punong Barangay closes complaints, and that has to work on
+    // one the Secretary passed up before any committee was chosen.
+    // Requiring a committee there would leave the complaint stuck.
+    if($user["role"] === "kapitan"){
+        $can_record = count($allowed_statuses) > 0
+            && !in_array($complaint["status"], $closed_statuses);
+    }
+
+    // Passing a complaint up. One already closed has nothing left to
+    // sign off, so the form is not offered on it.
+    $can_forward = $policy->can_forward_to_kapitan($user["role"])
+        && !in_array($complaint["status"], $closed_statuses);
+
+    $is_forwarded = ($complaint["forwarded_at"] !== null);
 
     // -----------------------------------------------------------------
     // BEFORE AND AFTER PHOTOS OF THE WORK
@@ -197,6 +215,65 @@
         error_log("Work photo list error: " . $e->getMessage());
     }
 
+    // -----------------------------------------------------------------
+    // PASSING A COMPLAINT UP TO THE PUNONG BARANGAY
+    //
+    // A form of its own, so it can never be sent by accident together
+    // with an assignment or a stage change. Nothing about the complaint
+    // changes: it keeps its status, it keeps its committee, and it
+    // stays on the Secretary's own list. All that is written is who
+    // passed it up, when, and why.
+    // -----------------------------------------------------------------
+    if(isset($_POST["forward_complaint"])){
+        $auth->check_csrf();
+
+        $forward_note = trim($_POST["forward_note"] ?? "");
+
+        if(!$can_forward){
+            $message = "You are not allowed to pass this complaint up.";
+        }elseif($forward_note === ""){
+            $message = "Please write why the Punong Barangay should see this.";
+        }elseif(mb_strlen($forward_note) > 255){
+            $message = "Your reason must be 255 characters or fewer.";
+        }else{
+            try{
+                $complaints->forward_to_kapitan($forward_note, $user["id"], $id);
+
+                $logs->insert_data($user["id"], "complaint_forwarded", "complaints", $id,
+                    "Passed up to the Punong Barangay");
+
+                header("Location: complaints.php?msg=forwarded");
+                exit();
+
+            }catch(PDOException $e){
+                error_log("Forward error: " . $e->getMessage());
+                $message = "Unable to pass this complaint up. Please try again.";
+            }
+        }
+    }
+
+    if(isset($_POST["withdraw_forward"])){
+        $auth->check_csrf();
+
+        if(!$policy->can_forward_to_kapitan($user["role"])){
+            $message = "You are not allowed to do that.";
+        }else{
+            try{
+                $complaints->withdraw_forward($id);
+
+                $logs->insert_data($user["id"], "complaint_forward_withdrawn", "complaints", $id,
+                    "Taken back off the Punong Barangay's desk");
+
+                header("Location: complaints.php?msg=withdrawn");
+                exit();
+
+            }catch(PDOException $e){
+                error_log("Withdraw forward error: " . $e->getMessage());
+                $message = "Unable to take this complaint back. Please try again.";
+            }
+        }
+    }
+
     if(isset($_POST["save_complaint"])){
         $auth->check_csrf();
 
@@ -207,7 +284,7 @@
         $public_remarks = trim($_POST["public_remarks"] ?? "");
         $internal_notes = trim($_POST["internal_notes"] ?? "");
 
-        // The LGU Administrator has two forms: Assign a committee at the
+        // The Barangay Secretary has two forms: Assign a committee at the
         // top, and the stage further down. Only the first one sends
         // assign_committee, so saving a stage never re-assigns.
         $assigning_department = $can_assign_department && isset($_POST["assign_committee"]);
@@ -296,7 +373,7 @@
         $assignments = $complaints->show_assignments($id);
         $history = $processing->show_staff_history($id);
 
-        if($user["role"] === "lgu_admin"){
+        if($user["role"] === "secretary"){
             $departments = $complaints->show_active_departments();
         }
     }catch(PDOException $e){
@@ -327,11 +404,11 @@
     if($is_closed){
         $next_step = "This complaint is closed. It can no longer be assigned.";
     }elseif($complaint["department_id"] === null){
-        if($user["role"] === "lgu_admin"){
+        if($user["role"] === "secretary"){
             $next_step = "Next step: choose a committee and a priority level in the form below.";
             $next_step_type = "warning";
         }else{
-            $next_step = "Waiting for the LGU Administrator to assign a committee.";
+            $next_step = "Waiting for the Barangay Secretary to assign a committee.";
         }
     }elseif($user["role"] === "dept_head"){
         $next_step = "Next step: handle this complaint and record its stage in the form below.";
@@ -341,13 +418,20 @@
         $next_step_type = "success";
     }
 
-    $can_assign_department = ($user["role"] === "lgu_admin" && !$is_closed);
+    $can_assign_department = ($user["role"] === "secretary" && !$is_closed);
 
     $can_record = count($allowed_statuses) > 0
         && $complaint["department_id"] !== null
-        && (!$is_closed || $user["role"] === "lgu_admin");
+        && (!$is_closed || $user["role"] === "secretary");
 
-    $has_anything_to_do = $can_assign_department || $can_record;
+    // Same two rules as above, worked out again against $is_closed.
+    if($user["role"] === "kapitan"){
+        $can_record = count($allowed_statuses) > 0 && !$is_closed;
+    }
+
+    $can_forward = $policy->can_forward_to_kapitan($user["role"]) && !$is_closed;
+
+    $has_anything_to_do = $can_assign_department || $can_record || $can_forward;
 
     $page_title = "Complaint " . $complaint["reference_no"];
     require_once "../includes/header.php";
@@ -390,6 +474,107 @@
             }
         ?>
 
+        <?php
+            // Passing the complaint up. Kept apart from the committee
+            // form above on purpose: this one changes nothing about the
+            // complaint, and the two must never be sent together.
+            if($can_forward){
+        ?>
+            <section class="card assign-card">
+
+                <h2><?php echo $is_forwarded ? "With the Punong Barangay" : "Pass up to the Punong Barangay";?></h2>
+
+                <?php
+                    if($is_forwarded){
+                ?>
+                    <p class="muted">
+                        Passed up on
+                        <?php echo htmlspecialchars(date("j M Y, g:i a", strtotime($complaint["forwarded_at"])));?>.
+                        It is still yours to follow, and it stays on your list.
+                    </p>
+
+                    <div class="details">
+                        <small>Reason given</small>
+                        <b><?php echo htmlspecialchars($complaint["forward_note"]);?></b>
+                    </div>
+
+                    <form method="POST">
+
+                        <?php echo $auth->csrf_field();?>
+
+                        <div class="button-row">
+                            <button name="withdraw_forward" class="btn btn-light"
+                                    data-confirm="Take this back off the Punong Barangay's desk?"
+                                    data-confirm-note="The complaint itself does not change. It only stops showing on the Punong Barangay's list."
+                                    data-confirm-yes="Yes, take it back"
+                                    data-confirm-no="Leave it there">Take it back</button>
+                        </div>
+
+                    </form>
+                <?php
+                    }else{
+                ?>
+                    <p class="muted">
+                        For a complaint the Punong Barangay should decide on.
+                        Nothing about the complaint changes, and it stays on
+                        your own list.
+                    </p>
+
+                    <form method="POST">
+
+                        <?php echo $auth->csrf_field();?>
+
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label for="forward_note">Why should the Punong Barangay see this?</label>
+                                <div class="req-field">
+                                    <input type="text" id="forward_note" name="forward_note" maxlength="255" required>
+                                    <span class="req">*</span>
+                                </div>
+                                <span class="form-hint">One line. The Punong Barangay reads this first.</span>
+                            </div>
+                        </div>
+
+                        <div class="button-row">
+                            <button name="forward_complaint" class="btn btn-primary"
+                                    data-confirm="Pass this complaint up to the Punong Barangay?"
+                                    data-confirm-note="It will appear on the Punong Barangay's list. It stays on yours too."
+                                    data-confirm-yes="Yes, pass it up">Pass it up</button>
+                        </div>
+
+                    </form>
+                <?php
+                    }
+                ?>
+
+            </section>
+        <?php
+            }
+        ?>
+
+        <?php
+            // What the Punong Barangay sees instead: the reason the
+            // Secretary gave, before anything else on the page.
+            if($user["role"] === "kapitan" && $is_forwarded){
+        ?>
+            <section class="card assign-card">
+
+                <h2>Passed up to you</h2>
+
+                <div class="details">
+                    <small>Reason given by the Barangay Secretary</small>
+                    <b><?php echo htmlspecialchars($complaint["forward_note"]);?></b>
+                </div>
+
+                <p class="muted">
+                    <?php echo htmlspecialchars(date("j M Y, g:i a", strtotime($complaint["forwarded_at"])));?>
+                </p>
+
+            </section>
+        <?php
+            }
+        ?>
+
         <div class="cv-main">
 
             <?php
@@ -400,11 +585,17 @@
                     <!-- The form is folded away by default so the thing
                          being decided about - what the resident actually
                          reported - is what the page shows first. The
-                         summary is the button that opens it. -->
-                    <details class="side-fold update-fold" id="update-fold">
+                         summary is the button that opens it.
+
+                         The Punong Barangay is the exception. Signing a
+                         complaint off is the whole reason that role
+                         opens this page, so hiding the one button
+                         behind a fold means looking at the page and
+                         concluding there is no way to resolve anything. -->
+                    <details class="side-fold update-fold" id="update-fold" <?php if($user["role"] === "kapitan"){ echo "open"; } ?>>
 
                         <summary>
-                            <h2>Update this complaint</h2>
+                            <h2><?php echo $user["role"] === "kapitan" ? "Sign this complaint off" : "Update this complaint";?></h2>
                             <span class="cmp-chevron" aria-hidden="true">
                                 <svg class="icon" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
                             </span>
@@ -414,6 +605,10 @@
                         if($user["role"] === "dept_head"){
                     ?>
                         <p class="muted">Record what stage the complaint is at and what has been done.</p>
+                    <?php
+                        }elseif($user["role"] === "kapitan"){
+                    ?>
+                        <p class="muted">Mark it Resolved once the work is done, or Rejected if it is not a barangay matter. Yours is the only account that can close a complaint.</p>
                     <?php
                         }
                     ?>
@@ -427,27 +622,41 @@
                         ?>
                             <div class="form-row cols-2">
 
-                                <div class="form-group">
-                                    <label for="new_status">What stage is it at now?</label>
-                                    <select id="new_status" name="new_status">
-                                        <option value="">Leave it as it is</option>
-                                        <?php
-                                            foreach($allowed_statuses as $stage){
-                                        ?>
-                                            <option value="<?php echo htmlspecialchars($stage);?>">
-                                                <?php
-                                                    echo htmlspecialchars($stage);
+                                <?php
+                                    // The Punong Barangay has exactly two
+                                    // things to say about a complaint:
+                                    // it is done, or it is not ours. A
+                                    // dropdown for two answers hides the
+                                    // one action the role exists for, so
+                                    // that choice is made with the
+                                    // buttons at the bottom instead and
+                                    // this box is skipped entirely.
+                                    if($user["role"] !== "kapitan"){
+                                ?>
+                                    <div class="form-group">
+                                        <label for="new_status">What stage is it at now?</label>
+                                        <select id="new_status" name="new_status">
+                                            <option value="">Leave it as it is</option>
+                                            <?php
+                                                foreach($allowed_statuses as $stage){
+                                            ?>
+                                                <option value="<?php echo htmlspecialchars($stage);?>">
+                                                    <?php
+                                                        echo htmlspecialchars($stage);
 
-                                                    if($stage === $complaint["status"]){
-                                                        echo " (adds a note)";
-                                                    }
-                                                ?>
-                                            </option>
-                                        <?php
-                                            }
-                                        ?>
-                                    </select>
-                                </div>
+                                                        if($stage === $complaint["status"]){
+                                                            echo " (adds a note)";
+                                                        }
+                                                    ?>
+                                                </option>
+                                            <?php
+                                                }
+                                            ?>
+                                        </select>
+                                    </div>
+                                <?php
+                                    }
+                                ?>
 
                                 <div class="form-group">
                                     <label for="internal_notes">Private note, staff only <span class="optional">Optional</span></label>
@@ -458,7 +667,7 @@
 
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label for="public_remarks">What should the resident be told? <span class="optional">Required to resolve</span></label>
+                                    <label for="public_remarks">What should the resident be told? <span class="optional"><?php echo $user["role"] === "kapitan" ? "Required" : "Required to resolve";?></span></label>
                                     <textarea id="public_remarks" name="public_remarks" rows="4" maxlength="1000"></textarea>
                                 </div>
                             </div>
@@ -466,17 +675,49 @@
                             }
                         ?>
 
-                        <div class="button-row">
-                            <button name="save_complaint" class="btn btn-primary"
-                                    data-confirm="Save this update?"
-                                    data-confirm-note="Everything above is saved together, and you will be taken back to the complaint list."
-                                    data-confirm-yes="Yes, save">Save and go back</button>
+                        <?php
+                            if($user["role"] === "kapitan"){
 
-                            <a href="complaints.php" class="btn"
-                               data-confirm="Leave without saving?"
-                               data-confirm-note="Anything you have typed will be lost."
-                               data-confirm-yes="Yes, leave">Cancel</a>
-                        </div>
+                                // Each button carries the stage it sets.
+                                // The hidden field is what the handler
+                                // above looks for, so a button can be
+                                // the thing that names the stage.
+                        ?>
+                            <input type="hidden" name="save_complaint" value="1">
+
+                            <div class="button-row">
+                                <button name="new_status" value="Resolved" class="btn btn-primary"
+                                        data-confirm="Mark this complaint as Resolved?"
+                                        data-confirm-note="The resident is told what you wrote above, and the complaint is closed. Only a Resolved complaint counts as finished work."
+                                        data-confirm-yes="Yes, mark it Resolved">Mark as Resolved</button>
+
+                                <button name="new_status" value="Rejected" class="btn btn-danger"
+                                        data-confirm="Reject this complaint?"
+                                        data-confirm-note="This closes the complaint without the work being done. The reason you wrote above is what the resident sees."
+                                        data-confirm-yes="Yes, reject it">Reject</button>
+
+                                <a href="complaints.php" class="btn"
+                                   data-confirm="Leave without saving?"
+                                   data-confirm-note="Anything you have typed will be lost."
+                                   data-confirm-yes="Yes, leave">Cancel</a>
+                            </div>
+                        <?php
+                            }else{
+                        ?>
+                            <div class="button-row">
+                                <button name="save_complaint" class="btn btn-primary"
+                                        data-confirm="Save this update?"
+                                        data-confirm-note="Everything above is saved together, and you will be taken back to the complaint list."
+                                        data-confirm-yes="Yes, save">Save and go back</button>
+
+                                <a href="complaints.php" class="btn"
+                                   data-confirm="Leave without saving?"
+                                   data-confirm-note="Anything you have typed will be lost."
+                                   data-confirm-yes="Yes, leave">Cancel</a>
+                            </div>
+                        <?php
+                            }
+                        ?>
 
                     </form>
 
@@ -491,9 +732,9 @@
                     <p class="muted">
                         <?php
                             if($is_closed){
-                                echo "This complaint is closed. Only the LGU Administrator can change it now.";
+                                echo "This complaint is closed. Only the Barangay Secretary can change it now.";
                             }elseif($complaint["department_id"] === null){
-                                echo "This complaint is waiting for the LGU Administrator to give it a committee.";
+                                echo "This complaint is waiting for the Barangay Secretary to give it a committee.";
                             }else{
                                 echo $processing->why_not($user["role"]);
                             }

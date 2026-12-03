@@ -21,9 +21,9 @@
         $policy->block($user["id"], "staff/feedback.php");
     }
 
-    // The LGU Administrator reads the ratings on the Resident
+    // The Barangay Secretary reads the ratings on the Resident
     // Satisfaction page, where they sit under the figures.
-    if($user["role"] === "lgu_admin"){
+    if($user["role"] === "secretary"){
         header("Location: satisfaction.php");
         exit;
     }
@@ -42,7 +42,7 @@
     try{
         // Administrators see every rating, a Committee Head only the
         // ratings of their committee.
-        if($user["role"] === "system_admin" || $user["role"] === "lgu_admin"){
+        if($user["role"] === "system_admin" || $user["role"] === "secretary"){
             $rows = $feedback->show_all_feedback();
         }elseif($user["role"] === "dept_head"){
             $rows = $feedback->show_department_feedback($user["department_id"]);

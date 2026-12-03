@@ -5,7 +5,7 @@
     require_once "../classes/ServiceMonitoring.php";
 
     $auth = new Auth($pdo);
-    $auth->require_role(["system_admin", "lgu_admin"]);
+    $auth->require_role(["system_admin", "secretary"]);
 
     // Every one of these downloads is barangay information, summaries
     // included, so the System Administrator is refused before a single

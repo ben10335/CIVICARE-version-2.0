@@ -14,19 +14,32 @@
     // The System Administrator gets a different home page. It is about
     // the accounts and the security of the system. Nothing on it counts,
     // averages, or names a complaint, because complaints are barangay
-    // work and belong to the LGU Administrator's home page.
+    // work and belong to the Barangay Secretary's home page.
     $is_system_admin = $policy->is_system_admin($user["role"]);
 
     // ---------------------------------------------------------------
     // Summary figures for the cards (Module 6 and 8, Member 5).
-    // These are barangay figures, so only the LGU Administrator sees
+    // These are barangay figures, so only the Barangay Secretary sees
     // them.
     // ---------------------------------------------------------------
-    $is_admin = ($user["role"] === "lgu_admin");
+    $is_admin = ($user["role"] === "secretary");
 
     $overview = null;
     $satisfaction = null;
     $latest_announcements = [];
+
+    // How many complaints are sitting on the Punong Barangay's desk and
+    // still open. Counted for that role only.
+    $kapitan_waiting = 0;
+
+    if($user["role"] === "kapitan"){
+        try{
+            $kapitan_waiting = (new Complaints($pdo))->count_waiting_for_kapitan();
+        }catch(PDOException $e){
+            error_log("Kapitan waiting count error: " . $e->getMessage());
+            $kapitan_waiting = 0;
+        }
+    }
 
     if($is_admin){
 
@@ -80,6 +93,11 @@
         "password_reset"         => "Reset an account password",
         "setting_updated"        => "Changed a system setting",
         "access_denied"          => "Opened a page they may not use",
+        "complaint_forwarded"    => "Passed a complaint up to the Punong Barangay",
+        "census_record_added"    => "Added an inhabitant to the census",
+        "census_record_updated"  => "Corrected a census record",
+        "census_status_changed"  => "Switched a census record on or off",
+        "complaint_forward_withdrawn" => "Took a complaint back off the Punong Barangay's desk",
     ];
 
     if($is_system_admin){
@@ -163,7 +181,7 @@
                 // The roles, in order, with how many accounts each has.
                 $role_rows = [];
 
-                foreach(["system_admin", "lgu_admin", "dept_head", "citizen"] as $one_role){
+                foreach(["system_admin", "secretary", "kapitan", "dept_head", "citizen"] as $one_role){
                     $role_rows[$one_role] = (int) m7_count($role_counts, $one_role);
                 }
 
@@ -335,13 +353,27 @@
                     <span class="action-icon">
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
                     </span>
-                    <span class="action-title">Complaints</span>
-                    <span class="action-open">View and assign complaints &rarr;</span>
+                    <span class="action-title"><?php echo $user["role"] === "kapitan" ? "For my signature" : "Complaints";?></span>
+                    <span class="action-open">
+                        <?php
+                            if($user["role"] === "kapitan"){
+                                if($kapitan_waiting === 0){
+                                    echo "Nothing is waiting right now &rarr;";
+                                }elseif($kapitan_waiting === 1){
+                                    echo "1 complaint is waiting for you &rarr;";
+                                }else{
+                                    echo htmlspecialchars($kapitan_waiting) . " complaints are waiting for you &rarr;";
+                                }
+                            }else{
+                                echo "View and assign complaints &rarr;";
+                            }
+                        ?>
+                    </span>
                 </a>
 
                 <?php
-                    // These cards are only for the LGU Administrator.
-                    if($user["role"] === "lgu_admin"){
+                    // These cards are only for the Barangay Secretary.
+                    if($user["role"] === "secretary"){
                 ?>
                     <a class="action-card" href="<?php echo BASE_URL;?>staff/citizens.php">
                         <span class="action-icon">

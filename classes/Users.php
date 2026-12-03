@@ -62,7 +62,7 @@
 
         // How many resident accounts sit at each verification status.
         // The System Administrator watches these numbers but does not
-        // decide; verification belongs to the LGU Administrator.
+        // decide; verification belongs to the Barangay Secretary.
         public function show_verification_counts(){
             $fetch = "SELECT verification_status, COUNT(*) AS total
                     FROM citizen_profiles

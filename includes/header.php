@@ -72,11 +72,12 @@
                 ["Activity log", "staff/activity_logs.php"],
             ],
         ];
-    }elseif($current_user["role"] === "lgu_admin"){
+    }elseif($current_user["role"] === "secretary"){
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["Complaints", "staff/complaints.php", "file"],
             ["Announcements", "staff/announcements.php", "megaphone"],
+            ["Census", "staff/census.php", "file"],
         ];
         $nav_groups = [
             "People" => [
@@ -94,6 +95,19 @@
                 ["Committees", "staff/departments.php"],
                 ["Complaint categories", "staff/categories.php"],
             ],
+        ];
+    }elseif($current_user["role"] === "kapitan"){
+
+        // The Punong Barangay signs the work off. The desk holds two
+        // kinds of complaint: the ones the Secretary passed up, and the
+        // ones the committee has finished and left waiting. Everything
+        // else - the committees, the categories, the reports, the
+        // resident accounts - belongs to the Secretary's desk and is
+        // refused to this role by RolePolicy, so it is not in the menu.
+        $nav_links = [
+            ["Home", "staff/dashboard.php", "home"],
+            ["For my signature", "staff/complaints.php", "file"],
+            ["Announcements", "announcements.php", "file"],
         ];
     }else{
         $nav_links = [

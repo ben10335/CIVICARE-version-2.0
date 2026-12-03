@@ -5,7 +5,7 @@ require_once "../civicare_functions.php";
 
 $auth = new Auth($pdo);
 
-$auth->require_role(['system_admin', 'lgu_admin']);
+$auth->require_role(['system_admin', 'secretary']);
 
 $accounts = new MemberAccounts($pdo);
 
