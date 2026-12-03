@@ -11091,14 +11091,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /* ---------------------------------------------------------------
-   73. What the resident wrote, inside the row
+   73. Complaint description
 --------------------------------------------------------------- */
-
-.cmp-reported {
-    grid-column: 1 / -1;
-    padding-bottom: var(--s4);
-    border-bottom: 1px solid var(--line);
-}
 
 .cmp-said {
     margin: 0;
@@ -11123,6 +11117,40 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 .cmp-sort-bar > span {
     margin-inline-start: auto;
     color: #5b5b5b;
+}
+
+.cmp-status-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin: 0;
+    padding: 0;
+    color: #5b5b5b;
+    font-size: 0.875rem;
+    list-style: none;
+}
+
+.cmp-status-legend li {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+.cmp-status-swatch {
+    width: 0.8rem;
+    height: 0.8rem;
+    border: 1px solid currentColor;
+    border-radius: 0.2rem;
+}
+
+@media (max-width: 640px) {
+    .cmp-sort-bar {
+        flex-wrap: wrap;
+    }
+
+    .cmp-status-legend {
+        flex-basis: 100%;
+    }
 }
 
 .cmp-filters {
@@ -11150,9 +11178,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     overflow-wrap: anywhere;
 }
 
-.cmp-filters [aria-current="page"] {
-    text-decoration: underline;
-    text-underline-offset: 0.2em;
+.cmp-filters .cmp-filter-all[aria-current="page"] {
+    background: #e5ece6;
 }
 
 .cmp-list {
@@ -11214,22 +11241,26 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     --cmp-filter-color: #8a6a12;
 }
 
-.cmp-filters .cmp-filter-todo:is(:hover, :focus-visible) {
+.cmp-status-swatch.cmp-filter-todo,
+.cmp-filters .cmp-filter-todo:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #d7e7f7;
 }
 
 .cmp-row .cmp-summary-overdue,
-.cmp-filters .cmp-filter-overdue:is(:hover, :focus-visible) {
+.cmp-status-swatch.cmp-filter-overdue,
+.cmp-filters .cmp-filter-overdue:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #f7dddd;
 }
 
 .cmp-row-resolved .cmp-summary,
-.cmp-filters .cmp-filter-resolved:is(:hover, :focus-visible) {
+.cmp-status-swatch.cmp-filter-resolved,
+.cmp-filters .cmp-filter-resolved:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #eaf4e7;
 }
 
 .cmp-row-pending .cmp-summary,
-.cmp-filters .cmp-filter-pending:is(:hover, :focus-visible) {
+.cmp-status-swatch.cmp-filter-pending,
+.cmp-filters .cmp-filter-pending:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #faf0cf;
 }
 
@@ -11252,6 +11283,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .cmp-row .cmp-details {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     grid-template-rows: 1fr auto;
     padding-block: var(--s4);
 }
@@ -11295,9 +11327,81 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     font-size: 0.9rem;
 }
 
-.cmp-work-photo-link {
-    align-self: flex-start;
-    margin-bottom: var(--s2);
+.cmp-work-photos {
+    grid-column: 1 / -1;
+    padding: var(--s4);
+    border-top: 1px solid var(--line);
+}
+
+.cmp-work-photos .work-photo-pair {
+    margin: 0;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.cmp-work-photos .photo-list a {
+    flex: 1 1 9rem;
+    min-width: 0;
+}
+
+.cmp-work-photos .photo-list img {
+    width: 100%;
+    height: 12rem;
+    object-fit: contain;
+    background: #f5f8f4;
+}
+
+.cmp-photo-dialog {
+    width: fit-content;
+    max-width: 92vw;
+    padding: 0;
+    padding-block-start: 2.875rem;
+    padding-inline-end: 2.875rem;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+.cmp-photo-dialog::backdrop {
+    background: rgba(0, 0, 0, 0.45);
+}
+
+.cmp-photo-dialog img {
+    display: block;
+    max-width: 100%;
+    max-height: 72vh;
+    object-fit: contain;
+}
+
+.cmp-photo-dialog form {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    margin: 0;
+}
+
+.cmp-photo-dialog .cmp-photo-close {
+    width: 2.5rem;
+    min-height: 2.5rem;
+    padding: 0;
+    justify-content: center;
+    border: 0;
+    background: #87343b;
+    color: #fff;
+}
+
+.cmp-photo-dialog .cmp-photo-close:is(:hover, :focus-visible) {
+    background: #6d282e;
+    color: #fff;
+}
+
+.cmp-photo-close .icon {
+    filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75));
+}
+
+@media (max-width: 640px) {
+    .cmp-work-photos .work-photo-pair {
+        grid-template-columns: minmax(0, 1fr);
+    }
 }
 
 #work-photos {
@@ -11306,6 +11410,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .cmp-evidence p {
     margin: 0;
+}
+
+.cmp-details .cmp-said {
+    grid-column: 1 / -1;
+    padding-bottom: var(--s4);
+    border-bottom: 1px solid var(--line);
+    overflow-wrap: anywhere;
 }
 
 .cmp-evidence .photo-list img {
@@ -11340,6 +11451,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
     .cmp-row .cmp-details {
         grid-template-columns: repeat(2, minmax(0, 1fr));
+        grid-template-rows: auto;
     }
 
     .cmp-row .cmp-field:nth-last-child(2)::before {

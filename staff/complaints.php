@@ -135,7 +135,7 @@
     $photo_ids = [];
     $photos_unavailable = false;
     try{
-        $photo_ids = $complaints->list_report_photo_ids(array_column($rows, "id"));
+        $photo_ids = $complaints->list_photo_ids_by_stage(array_column($rows, "id"));
     }catch(PDOException $e){
         error_log("Complaint evidence list error: " . $e->getMessage());
         $photos_unavailable = true;
@@ -154,7 +154,7 @@
     <?php
         $filters = ["all" => ["All complaints", count($all_rows)]];
         if($has_committee_queue){
-            $filters["todo"] = ["Needs a committee", count($todo_ids)];
+            $filters["todo"] = ["Assign a committee", count($todo_ids)];
         }
         $filters["overdue"] = ["Overdue", count($overdue_ids)];
         foreach($statuses as $status){
@@ -172,6 +172,16 @@
     </nav>
 
     <div class="cmp-sort-bar">
+        <ul class="cmp-status-legend" aria-label="Complaint status colors">
+            <?php foreach($filters as $value => [$label]){ ?>
+                <?php if($value !== "all"){ ?>
+                    <li>
+                        <span class="cmp-status-swatch cmp-filter-<?php echo htmlspecialchars(strtolower($value));?>" aria-hidden="true"></span>
+                        <?php echo htmlspecialchars($label);?>
+                    </li>
+                <?php } ?>
+            <?php } ?>
+        </ul>
         <span><?php echo $sort === "oldest" ? "Oldest to newest" : "Newest to oldest";?></span>
         <a class="btn btn-small cmp-sort"
            href="?show=<?php echo rawurlencode($show);?>&amp;sort=<?php echo $sort === "oldest" ? "newest" : "oldest";?>"
@@ -205,6 +215,7 @@
             foreach($rows as $row){
                 $needs_action = in_array($row["id"], $todo_ids);
                 $is_overdue = in_array($row["id"], $overdue_ids);
+                $complaint_photos = $photo_ids[$row["id"]] ?? [];
                 $can_assign_committee = $user["role"] === "lgu_admin" && !in_array($row["status"], $closed_statuses);
                 $action_label = $can_assign_committee && $row["department_id"] !== null
                     ? "Change committee"
@@ -263,10 +274,7 @@
                 </div>
 
                 <div class="cmp-details">
-
-                    <div class="cmp-reported">
-                        <p class="cmp-said"><?php echo htmlspecialchars($row["description"]);?></p>
-                    </div>
+                    <p class="cmp-said"><?php echo htmlspecialchars($row["description"]);?></p>
 
                     <div class="cmp-field">
                         <small>Where it is</small>
@@ -304,18 +312,13 @@
 
                 <div class="cmp-evidence">
                     <h3>Photo evidence</h3>
-                    <?php if($row["status"] === "Resolved"){ ?>
-                        <a class="cmp-work-photo-link" href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>#work-photos">
-                            View before and after photos
-                        </a>
-                    <?php } ?>
                     <?php if($photos_unavailable){ ?>
                         <p class="muted">Photos are unavailable.</p>
-                    <?php }elseif(empty($photo_ids[$row["id"]])){ ?>
+                    <?php }elseif(empty($complaint_photos["Report"])){ ?>
                         <p class="muted">No photos uploaded.</p>
                     <?php }else{ ?>
                         <div class="photo-list">
-                            <?php foreach($photo_ids[$row["id"]] as $index => $photo_id){ ?>
+                            <?php foreach($complaint_photos["Report"] as $index => $photo_id){ ?>
                                 <?php $photo_url = BASE_URL . "evidence.php?id=" . rawurlencode($photo_id); ?>
                                 <a href="<?php echo htmlspecialchars($photo_url);?>">
                                     <img src="<?php echo htmlspecialchars($photo_url);?>" loading="lazy"
@@ -326,11 +329,73 @@
                     <?php } ?>
                 </div>
 
+                <?php if($row["status"] === "Resolved"){ ?>
+                    <div class="cmp-work-photos">
+                        <div class="work-photo-pair">
+                            <?php foreach(["Before", "After"] as $stage){ ?>
+                                <section class="work-photo-half">
+                                    <h3><?php echo $stage;?> photos</h3>
+                                    <?php if($photos_unavailable){ ?>
+                                        <p class="muted">Photos are unavailable.</p>
+                                    <?php }elseif(empty($complaint_photos[$stage])){ ?>
+                                        <p class="muted">No photos uploaded.</p>
+                                    <?php }else{ ?>
+                                        <div class="photo-list">
+                                            <?php foreach($complaint_photos[$stage] as $index => $photo_id){ ?>
+                                                <?php $photo_url = BASE_URL . "evidence.php?id=" . rawurlencode($photo_id); ?>
+                                                <a href="<?php echo htmlspecialchars($photo_url);?>">
+                                                    <img src="<?php echo htmlspecialchars($photo_url);?>"
+                                                         loading="lazy" alt="<?php echo $stage;?> photo <?php echo $index + 1;?>">
+                                                </a>
+                                            <?php } ?>
+                                        </div>
+                                    <?php } ?>
+                                </section>
+                            <?php } ?>
+                        </div>
+                    </div>
+                <?php } ?>
+
             </article>
         <?php
             }
         ?>
     </div>
+
+    <dialog id="complaint-photo-preview" class="confirm-dialog cmp-photo-dialog" aria-label="Complaint photo preview">
+        <form method="dialog">
+            <button class="btn cmp-photo-close" aria-label="Close photo preview" autofocus>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m6 6 12 12M18 6 6 18"/>
+                </svg>
+            </button>
+        </form>
+        <img alt="">
+    </dialog>
+
+    <script>
+        (() => {
+            const preview = document.getElementById("complaint-photo-preview");
+            if(typeof preview.showModal !== "function"){
+                return;
+            }
+
+            const image = preview.querySelector("img");
+            document.querySelector(".cmp-list").addEventListener("click", (event) => {
+                const link = event.target.closest(".photo-list a");
+                if(!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey){
+                    return;
+                }
+
+                event.preventDefault();
+                image.src = link.href;
+                image.alt = link.querySelector("img").alt;
+                preview.showModal();
+            });
+
+            preview.addEventListener("close", () => image.removeAttribute("src"));
+        })();
+    </script>
 
     <?php if($has_committee_queue){ ?>
         <dialog id="assign-committee-dialog" class="confirm-dialog assign-dialog" aria-labelledby="assign-committee-title">
