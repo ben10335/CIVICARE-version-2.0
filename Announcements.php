@@ -140,9 +140,7 @@
                     <?php echo m1h($row["title"]);?>
                 </h2>
 
-                <p class="post-text"><?php echo m1h(mb_strimwidth($plain, 0, 260, "..."));?></p>
-
-                <a class="post-more" href="<?php echo BASE_URL;?>announcement_view.php?id=<?php echo m1h($row["id"]);?>">Read the full post</a>
+                <p class="post-text"><?php echo nl2br(m1h($plain));?></p>
 
             </article>
         <?php

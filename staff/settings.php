@@ -48,19 +48,6 @@
         "max_evidence_size_mb" => "Biggest size of one photo, in megabytes",
     ];
 
-    $setting_hints = [
-        "system_name"          => "Shown at the top of every page. Example: Civicare",
-        "lgu_name"             => "Example: Barangay Lopez Jaena",
-        "lgu_address"          => "Shown at the bottom of every page. May be left empty.",
-        "lgu_contact"          => "Shown at the bottom of every page. May be left empty.",
-        "deadline_days_urgent" => "1 to 365 days. The deadline is counted from the day the complaint is assigned.",
-        "deadline_days_high"   => "1 to 365 days.",
-        "deadline_days_medium" => "1 to 365 days.",
-        "deadline_days_low"    => "1 to 365 days.",
-        "max_evidence_files"   => "1 to 10 photos.",
-        "max_evidence_size_mb" => "1 to 50 megabytes.",
-    ];
-
     // Settings that must be answered with a number, and their limits.
     $number_limits = [
         "deadline_days_urgent" => [1, 365],
@@ -196,7 +183,12 @@
             <input type="hidden" name="setting_key" value="<?php echo htmlspecialchars($key);?>">
 
             <div class="form-group">
-                <label for="setting_value">1. <?php echo htmlspecialchars($setting_labels[$key]);?></label>
+                <label for="setting_value">
+                    1. <?php echo htmlspecialchars($setting_labels[$key]);?>
+                    <?php if(isset($number_limits[$key])){ ?>
+                        <span class="optional"><?php echo htmlspecialchars(implode(" to ", $number_limits[$key]));?></span>
+                    <?php } ?>
+                </label>
 
                 <?php
                     if(isset($number_limits[$key])){
@@ -210,7 +202,6 @@
                     }
                 ?>
 
-                <span class="form-hint"><?php echo htmlspecialchars($setting_hints[$key]);?></span>
             </div>
 
             <button name="save_setting" class="btn btn-primary btn-block">Save</button>

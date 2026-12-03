@@ -276,7 +276,6 @@
                 if($overview !== null){
             ?>
                 <div class="section-heading">
-                    <p class="eyebrow">At a glance</p>
                     <h2>How the barangay is doing</h2>
                 </div>
 
@@ -328,7 +327,6 @@
             ?>
 
             <div class="section-heading">
-                <p class="eyebrow">Quick access</p>
                 <h2>What would you like to do?</h2>
             </div>
 

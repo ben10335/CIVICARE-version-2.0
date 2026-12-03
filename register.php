@@ -190,7 +190,7 @@ require 'includes/header.php';
 
                 <div class="form-group">
 
-                    <label for="password">Password</label>
+                    <label for="password">Password <span class="optional">At least 10 characters</span></label>
 
                     <div class="req-field">
                         <input
@@ -205,7 +205,6 @@ require 'includes/header.php';
                         <span class="req">*</span>
                     </div>
 
-                    <span class="form-hint">At least 10 characters</span>
 
                 </div>
 

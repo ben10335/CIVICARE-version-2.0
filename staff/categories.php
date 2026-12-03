@@ -221,7 +221,6 @@
         <a class="back-link" href="categories.php">&larr; Back to Complaint categories</a>
 
         <div class="page-intro">
-            <p class="eyebrow">Manage records</p>
             <h1>Add a category</h1>
         </div>
 
@@ -234,13 +233,11 @@
                 <div class="form-group">
                     <label for="name">1. Name of the category</label>
                     <input type="text" id="name" name="name" value="<?php echo htmlspecialchars($name);?>" maxlength="100" required>
-                    <span class="form-hint">Example: Broken Streetlight</span>
                 </div>
 
                 <div class="form-group">
                     <label for="description">2. Short description <span class="optional">Optional</span></label>
                     <input type="text" id="description" name="description" value="<?php echo htmlspecialchars($description);?>" maxlength="255">
-                    <span class="form-hint">Example: Streetlights that are off or damaged</span>
                 </div>
 
                 </div>
@@ -282,7 +279,6 @@
         <a class="back-link" href="categories.php">&larr; Back to Complaint categories</a>
 
         <div class="page-intro">
-            <p class="eyebrow">Manage records</p>
             <h1>Edit category</h1>
         </div>
 
@@ -343,7 +339,6 @@
 
         <div class="page-intro with-action">
             <div>
-                <p class="eyebrow">Manage records</p>
                 <h1>Complaint categories</h1>
                 <p>
                     <?php echo htmlspecialchars($shown_count);?> shown, <?php echo htmlspecialchars($hidden_count);?> hidden.

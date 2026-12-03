@@ -31,48 +31,43 @@
         $message_type = "success";
     }
 
-    $statuses = ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
+    $statuses = ["Pending", "Resolved"];
 
     // Statuses where the complaint is finished.
     $closed_statuses = ["Resolved", "Rejected"];
 
     // Only these two roles assign complaints, so only they have a
     // "needs action" list. The text tells the user what to do.
-    $has_todo = false;
-    $todo_label = "";
+    $has_committee_queue = $user["role"] === "lgu_admin";
     $todo_button = "";
     $intro = "These are the complaints assigned to you.";
 
     if($user["role"] === "lgu_admin"){
-        $has_todo = true;
-        $todo_label = "Needs a committee";
         $todo_button = "Assign committee";
         $intro = "Your task: give each new complaint a committee and a priority level.";
     }elseif($user["role"] === "dept_head"){
-        $has_todo = true;
-        $todo_label = "Needs action";
         $todo_button = "Update stage";
         $intro = "Your task: handle each complaint sent to your committee and record its stage.";
     }elseif($user["role"] === "system_admin"){
         $intro = "You can view all complaints. Assigning is done by the LGU Administrator.";
     }
 
-    // What to show: "todo", "all", "overdue", or one status (from ?show= in the address).
+    // Filter by queue or status from the address.
     $show = trim($_GET["show"] ?? "");
 
     if($show === ""){
-        if($has_todo){
+        if($has_committee_queue){
             $show = "todo";
         }else{
             $show = "all";
         }
     }
 
-    if($show === "todo" && !$has_todo){
+    if($show === "todo" && !$has_committee_queue){
         $show = "all";
     }
 
-    if($show !== "todo" && $show !== "all" && $show !== "overdue" && !in_array($show, $statuses)){
+    if($show !== "todo" && $show !== "all" && $show !== "overdue" && !in_array($show, $statuses, true)){
         $show = "all";
     }
 
@@ -104,45 +99,46 @@
     // complaints that are past their deadline and still open.
     $todo_ids = [];
     $overdue_ids = [];
-
-    foreach($all_rows as $row){
-
-        if(isset($status_counts[$row["status"]])){
-            $status_counts[$row["status"]] = $status_counts[$row["status"]] + 1;
-        }
-
-        if(!in_array($row["status"], $closed_statuses)){
-            if($user["role"] === "lgu_admin" && $row["department_id"] === null){
-                $todo_ids[] = $row["id"];
-            }
-
-            if($user["role"] === "dept_head"){
-                $todo_ids[] = $row["id"];
-            }
-
-            if($row["deadline_at"] !== null && $row["deadline_at"] < $now){
-                $overdue_ids[] = $row["id"];
-            }
-        }
-    }
-
-    // Keep only the complaints that match the chosen button.
     $rows = [];
 
     foreach($all_rows as $row){
-        if($show === "all"){
-            $rows[] = $row;
-        }elseif($show === "todo"){
-            if(in_array($row["id"], $todo_ids)){
-                $rows[] = $row;
-            }
-        }elseif($show === "overdue"){
-            if(in_array($row["id"], $overdue_ids)){
-                $rows[] = $row;
-            }
-        }elseif($row["status"] === $show){
+        $is_open = !in_array($row["status"], $closed_statuses, true);
+        $needs_assignment = $is_open && $has_committee_queue && $row["department_id"] === null;
+        $is_overdue = $is_open && $row["deadline_at"] !== null && $row["deadline_at"] < $now;
+
+        if($needs_assignment || ($is_open && $user["role"] === "dept_head")){
+            $todo_ids[] = $row["id"];
+        }
+        if($is_overdue){
+            $overdue_ids[] = $row["id"];
+        }
+
+        $filter_status = $is_overdue ? "overdue" : $row["status"];
+        if($filter_status === "Pending" && $row["department_id"] === null){
+            $filter_status = "";
+        }
+        if(isset($status_counts[$filter_status])){
+            $status_counts[$filter_status]++;
+        }
+        if($show === "all" || ($show === "todo" && $needs_assignment) || $show === $filter_status){
             $rows[] = $row;
         }
+    }
+
+    $sort = ($_GET["sort"] ?? "") === "oldest" ? "oldest" : "newest";
+    $direction = $sort === "oldest" ? 1 : -1;
+    usort($rows, static function($first, $second) use ($direction){
+        $date_order = strcmp($first["created_at"], $second["created_at"]);
+        return $direction * ($date_order ?: ($first["id"] <=> $second["id"]));
+    });
+
+    $photo_ids = [];
+    $photos_unavailable = false;
+    try{
+        $photo_ids = $complaints->list_report_photo_ids(array_column($rows, "id"));
+    }catch(PDOException $e){
+        error_log("Complaint evidence list error: " . $e->getMessage());
+        $photos_unavailable = true;
     }
 
     $page_title = "Complaints";
@@ -155,74 +151,38 @@
         <h1>Complaints</h1>
     </div>
 
-    <!-- One list instead of eight buttons.
-         Eight buttons across a line are read one by one before the
-         right one is found, and on a narrow screen they wrapped into
-         four ragged rows. The order is the order a person thinks in:
-         everything first, then the two lists that are asking for
-         something, then the stages of a complaint in the order they
-         happen. -->
-    <form method="get" class="card filter-card">
+    <?php
+        $filters = ["all" => ["All complaints", count($all_rows)]];
+        if($has_committee_queue){
+            $filters["todo"] = ["Needs a committee", count($todo_ids)];
+        }
+        $filters["overdue"] = ["Overdue", count($overdue_ids)];
+        foreach($statuses as $status){
+            $filters[$status] = [$status, $status_counts[$status]];
+        }
+    ?>
+    <nav class="cmp-filters" aria-label="Filter complaints">
+        <?php foreach($filters as $value => [$label, $count]){ ?>
+            <a href="?show=<?php echo rawurlencode($value);?>&amp;sort=<?php echo $sort;?>"
+               class="btn btn-small cmp-filter-<?php echo htmlspecialchars(strtolower($value));?>"
+               <?php if($show === $value){ echo 'aria-current="page"'; } ?>>
+                <?php echo htmlspecialchars($label);?> (<?php echo $count;?>)
+            </a>
+        <?php } ?>
+    </nav>
 
-        <div class="filter-grid">
-
-            <div class="form-group wide">
-
-                <label for="show">Show</label>
-
-                <select id="show" name="show" onchange="this.form.submit()">
-
-                    <optgroup label="Everything">
-                        <option value="all" <?php if($show === "all"){ echo "selected"; } ?>>
-                            All complaints (<?php echo count($all_rows);?>)
-                        </option>
-                    </optgroup>
-
-                    <optgroup label="Waiting for someone">
-                        <?php
-                            if($has_todo){
-                        ?>
-                            <option value="todo" <?php if($show === "todo"){ echo "selected"; } ?>>
-                                <?php echo htmlspecialchars($todo_label);?> (<?php echo count($todo_ids);?>)
-                            </option>
-                        <?php
-                            }
-                        ?>
-                        <option value="overdue" <?php if($show === "overdue"){ echo "selected"; } ?>>
-                            Past the deadline (<?php echo count($overdue_ids);?>)
-                        </option>
-                    </optgroup>
-
-                    <optgroup label="By stage">
-                        <?php
-                            foreach($statuses as $type){
-                                $type_label = $type;
-
-                                if($type === "Rejected"){
-                                    $type_label = "Rejected / Invalid";
-                                }
-                        ?>
-                            <option value="<?php echo m1h($type);?>" <?php if($show === $type){ echo "selected"; } ?>>
-                                <?php echo htmlspecialchars($type_label);?> (<?php echo htmlspecialchars($status_counts[$type]);?>)
-                            </option>
-                        <?php
-                            }
-                        ?>
-                    </optgroup>
-
-                </select>
-
-            </div>
-
-            <div class="filter-buttons">
-                <!-- For a browser with no script. The list submits
-                     itself everywhere else. -->
-                <button class="btn btn-primary">Show</button>
-            </div>
-
-        </div>
-
-    </form>
+    <div class="cmp-sort-bar">
+        <span><?php echo $sort === "oldest" ? "Oldest to newest" : "Newest to oldest";?></span>
+        <a class="btn btn-small cmp-sort"
+           href="?show=<?php echo rawurlencode($show);?>&amp;sort=<?php echo $sort === "oldest" ? "newest" : "oldest";?>"
+           aria-label="Sort <?php echo $sort === "oldest" ? "newest to oldest" : "oldest to newest";?>"
+           title="Sort <?php echo $sort === "oldest" ? "newest to oldest" : "oldest to newest";?>">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M4 6h9M4 12h7M4 18h5"/>
+                <path d="<?php echo $sort === "oldest" ? "M18 18V6m-3 3 3-3 3 3" : "M18 6v12m-3-3 3 3 3-3";?>"/>
+            </svg>
+        </a>
+    </div>
 
     <?php
         if(count($rows) === 0){
@@ -245,6 +205,10 @@
             foreach($rows as $row){
                 $needs_action = in_array($row["id"], $todo_ids);
                 $is_overdue = in_array($row["id"], $overdue_ids);
+                $can_assign_committee = $user["role"] === "lgu_admin" && !in_array($row["status"], $closed_statuses);
+                $action_label = $can_assign_committee && $row["department_id"] !== null
+                    ? "Change committee"
+                    : $todo_button;
 
                 // Used for the colour of the status label, example: "under-investigation".
                 $status_class = str_replace(" ", "-", strtolower($row["status"]));
@@ -255,149 +219,176 @@
                     $status_text = "Rejected / Invalid";
                 }
         ?>
-            <!-- One row for each complaint, open from the start.
-                 A clerk reading this list wants to know what was
-                 reported, and hiding it behind an arrow made them
-                 press once on every row to find out. The arrow is
-                 still there to fold a row away once it is dealt
-                 with. -->
-            <div class="cmp-row">
+            <article class="cmp-row<?php
+                if($is_overdue){
+                    echo " cmp-row-overdue";
+                }elseif($row["status"] === "Resolved"){
+                    echo " cmp-row-resolved";
+                }elseif($row["status"] === "Pending" && $row["department_id"] !== null){
+                    echo " cmp-row-pending";
+                }
+            ?>">
 
-                <details class="cmp-fold">
+                <div class="cmp-summary<?php if($is_overdue){ echo " cmp-summary-overdue"; } ?>">
 
-                    <summary class="cmp-summary">
+                    <h2 class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></h2>
 
-                        <!-- First line, left: what the complaint is about -->
-                        <span class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></span>
-
-                        <!-- First line, far right: where it stands -->
-                        <span class="cmp-badges">
+                    <span class="cmp-badges">
+                        <?php if($row["status"] !== "Pending" || (!$is_overdue && $row["department_id"] !== null)){ ?>
                             <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
+                        <?php } ?>
 
-                            <?php
-                                if($is_overdue){
-                            ?>
-                                <span class="status overdue">Overdue</span>
-                            <?php
-                                }
-                            ?>
-                        </span>
-
-                        <!-- Second line, left: where it came from -->
-                        <span class="cmp-meta">
-                            <?php echo htmlspecialchars($row["reference_no"]);?>
-                            &middot;
-                            <?php echo htmlspecialchars($row["category_name"]);?>
-                            &middot;
-                            Submitted <?php echo htmlspecialchars(date("m/d/Y", strtotime($row["created_at"])));?>
-                        </span>
-
-                        <!-- Second line, right: the arrow and the button -->
-                        <span class="cmp-controls">
-
-                            <span class="cmp-chevron" aria-hidden="true">
-                                <svg class="icon" viewBox="0 0 24 24">
-                                    <path d="M6 9l6 6 6-6"/>
-                                </svg>
-                            </span>
-
-                            <?php
-                                // The button says the job, not the page. A
-                                // clerk opening this list is here to give a
-                                // complaint its committee, so that is what
-                                // the button offers; the row above already
-                                // shows everything "View complaint" used to
-                                // be opened for.
-                                //
-                                // The link sits inside the summary, so a press
-                                // on it must not also fold the row open.
-                                $go_label = "Open complaint";
-
-                                if($has_todo){
-                                    $go_label = $todo_button;
-                                }
-                            ?>
+                        <?php
+                            if($is_overdue){
+                        ?>
+                            <span class="sr-only">Overdue</span>
+                        <?php
+                            }
+                        ?>
+                        <?php if($needs_action || $can_assign_committee){ ?>
                             <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
-                               class="btn btn-small <?php if($needs_action){ echo "btn-primary"; } ?>"
-                               onclick="event.stopPropagation();"><?php echo htmlspecialchars($go_label);?></a>
+                               class="btn btn-small btn-primary"<?php if($can_assign_committee){ echo ' data-assign-committee'; } ?>><?php echo htmlspecialchars($action_label);?></a>
+                        <?php } ?>
+                    </span>
 
-                        </span>
+                    <!-- Second line, left: where it came from -->
+                    <span class="cmp-meta">
+                        <?php echo htmlspecialchars($row["reference_no"]);?>
+                        &middot;
+                        <?php echo htmlspecialchars($row["category_name"]);?>
+                        &middot;
+                        Submitted <?php echo htmlspecialchars(date("m/d/Y", strtotime($row["created_at"])));?>
+                    </span>
 
-                    </summary>
+                </div>
 
-                    <!-- What is hidden until the row is opened.
-                         What the resident actually wrote comes first
-                         and runs the whole width: it is the thing a
-                         clerk is deciding about, and opening a second
-                         page to read it was a click for nothing. -->
-                    <div class="cmp-details">
+                <div class="cmp-details">
 
-                        <div class="cmp-field wide">
-                            <small>What the resident reported</small>
-                            <b class="cmp-said"><?php echo nl2br(htmlspecialchars($row["description"]));?></b>
-                        </div>
-
-                        <div class="cmp-field wide">
-                            <small>Where it is</small>
-                            <b>
-                                <?php
-                                    $place = [];
-
-                                    if(($row["street"] ?? "") !== ""){
-                                        $place[] = $row["street"];
-                                    }
-
-                                    $place[] = "Purok " . $row["purok"];
-
-                                    if(($row["landmark"] ?? "") !== ""){
-                                        $place[] = "near " . $row["landmark"];
-                                    }
-
-                                    echo htmlspecialchars(implode(", ", $place));
-                                ?>
-                            </b>
-                        </div>
-
-                        <div class="cmp-field">
-                            <small>Committee</small>
-                            <b><?php echo htmlspecialchars($row["department_name"] ?? "Not assigned yet");?></b>
-                        </div>
-
-                        <div class="cmp-field">
-                            <small>Priority</small>
-                            <b>
-                                <?php
-                                    // The priority is only set when the complaint is assigned.
-                                    if($row["deadline_at"] === null){
-                                        echo "Not set";
-                                    }else{
-                                        echo htmlspecialchars($row["priority"]);
-                                    }
-                                ?>
-                            </b>
-                        </div>
-
-                        <div class="cmp-field">
-                            <small>Deadline</small>
-                            <b>
-                                <?php
-                                    if($row["deadline_at"] === null){
-                                        echo "Not set";
-                                    }else{
-                                        echo htmlspecialchars(date("m/d/Y", strtotime($row["deadline_at"])));
-                                    }
-                                ?>
-                            </b>
-                        </div>
-
+                    <div class="cmp-reported">
+                        <p class="cmp-said"><?php echo htmlspecialchars($row["description"]);?></p>
                     </div>
 
-                </details>
+                    <div class="cmp-field">
+                        <small>Where it is</small>
+                        <b>
+                            <?php
+                                $place = [];
+                                if(($row["street"] ?? "") !== ""){
+                                    $place[] = $row["street"];
+                                }
+                                $place[] = "Purok " . $row["purok"];
+                                if(($row["landmark"] ?? "") !== ""){
+                                    $place[] = "near " . $row["landmark"];
+                                }
+                                echo htmlspecialchars(implode(", ", $place));
+                            ?>
+                        </b>
+                    </div>
 
-            </div>
+                    <div class="cmp-field">
+                        <small>Committee</small>
+                        <b><?php echo htmlspecialchars($row["department_name"] ?? "Not assigned yet");?></b>
+                    </div>
+
+                    <div class="cmp-field">
+                        <small>Priority</small>
+                        <b><?php echo $row["deadline_at"] === null ? "Not set" : htmlspecialchars($row["priority"]);?></b>
+                    </div>
+
+                    <div class="cmp-field">
+                        <small>Deadline</small>
+                        <b><?php echo $row["deadline_at"] === null ? "Not set" : htmlspecialchars(date("m/d/Y", strtotime($row["deadline_at"])));?></b>
+                    </div>
+
+                </div>
+
+                <div class="cmp-evidence">
+                    <h3>Photo evidence</h3>
+                    <?php if($row["status"] === "Resolved"){ ?>
+                        <a class="cmp-work-photo-link" href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>#work-photos">
+                            View before and after photos
+                        </a>
+                    <?php } ?>
+                    <?php if($photos_unavailable){ ?>
+                        <p class="muted">Photos are unavailable.</p>
+                    <?php }elseif(empty($photo_ids[$row["id"]])){ ?>
+                        <p class="muted">No photos uploaded.</p>
+                    <?php }else{ ?>
+                        <div class="photo-list">
+                            <?php foreach($photo_ids[$row["id"]] as $index => $photo_id){ ?>
+                                <?php $photo_url = BASE_URL . "evidence.php?id=" . rawurlencode($photo_id); ?>
+                                <a href="<?php echo htmlspecialchars($photo_url);?>">
+                                    <img src="<?php echo htmlspecialchars($photo_url);?>" loading="lazy"
+                                         alt="View evidence photo <?php echo $index + 1;?>">
+                                </a>
+                            <?php } ?>
+                        </div>
+                    <?php } ?>
+                </div>
+
+            </article>
         <?php
             }
         ?>
     </div>
+
+    <?php if($has_committee_queue){ ?>
+        <dialog id="assign-committee-dialog" class="confirm-dialog assign-dialog" aria-labelledby="assign-committee-title">
+            <div class="assign-dialog-form"></div>
+        </dialog>
+
+        <script>
+            (() => {
+                const dialog = document.getElementById("assign-committee-dialog");
+                const content = dialog.querySelector(".assign-dialog-form");
+                if(typeof dialog.showModal !== "function"){
+                    return;
+                }
+
+                let loading = false;
+                document.querySelector(".cmp-list").addEventListener("click", async (event) => {
+                    const link = event.target.closest("a[data-assign-committee]");
+                    if(!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey){
+                        return;
+                    }
+                    event.preventDefault();
+                    if(loading){
+                        return;
+                    }
+
+                    loading = true;
+                    try{
+                        const url = new URL(link.href);
+                        url.searchParams.set("form", "assign_committee");
+                        const response = await fetch(url);
+                        if(!response.ok){
+                            throw new Error("Could not load the committee form.");
+                        }
+
+                        const markup = new DOMParser().parseFromString(await response.text(), "text/html");
+                        const card = markup.querySelector(".assign-card");
+                        if(!card){
+                            throw new Error("Committee form is unavailable.");
+                        }
+
+                        card.querySelector("form").action = link.href;
+                        content.replaceChildren(card);
+                        dialog.showModal();
+                    }catch(error){
+                        window.location.assign(link.href);
+                    }finally{
+                        loading = false;
+                    }
+                });
+
+                dialog.addEventListener("click", (event) => {
+                    if(event.target.closest("[data-close-assignment]")){
+                        dialog.close();
+                    }
+                });
+                dialog.addEventListener("close", () => content.replaceChildren());
+            })();
+        </script>
+    <?php } ?>
 
 <?php require_once "../includes/footer.php"; ?>

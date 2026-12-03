@@ -136,7 +136,6 @@ require '../includes/header.php';
 
 
 <div class="page-intro">
-    <p class="eyebrow">Manage records</p>
     <h1>Committees</h1>
 </div>
 

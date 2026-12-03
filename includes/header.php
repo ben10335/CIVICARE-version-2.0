@@ -121,6 +121,68 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- civicare-zoom-fix
+         Browser zoom-out used to shrink the whole interface. This works
+         out how far the browser is zoomed out and sets --zoom-fix, which
+         style.css multiplies into the root text size, so everything
+         (all sizes are in rem) stays the size it has at 100 percent.
+         Zoom-in is left alone: the fix is 1 unless the zoom is below
+         100 percent. It sits before the stylesheet so the page never
+         flashes small first. -->
+    <script>
+        (function () {
+            var root = document.documentElement;
+            var steps = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9];
+
+            function zoomLevel() {
+                // A phone or tablet does not zoom the page this way.
+                if (window.matchMedia && window.matchMedia("(hover: none)").matches) {
+                    return 1;
+                }
+
+                var outer = window.outerWidth;
+                var inner = window.innerWidth;
+
+                if (!outer || !inner) {
+                    return 1;
+                }
+
+                // The window keeps its size on screen while the page
+                // inside it gets more CSS pixels as you zoom out.
+                var ratio = outer / inner;
+
+                if (ratio >= 0.95) {
+                    return 1;
+                }
+
+                // Browsers zoom in fixed steps, so snap to the nearest
+                // one when it is close. This also hides the few pixels
+                // of window border that throw the ratio off a little.
+                for (var i = 0; i < steps.length; i++) {
+                    if (Math.abs(steps[i] - ratio) < 0.04) {
+                        return steps[i];
+                    }
+                }
+
+                return Math.max(ratio, 0.2);
+            }
+
+            function apply() {
+                var level = zoomLevel();
+
+                if (level < 1) {
+                    root.style.setProperty("--zoom-fix", String(1 / level));
+                } else {
+                    root.style.removeProperty("--zoom-fix");
+                }
+            }
+
+            apply();
+            window.addEventListener("resize", apply);
+        })();
+    </script>
+
     <title><?php echo htmlspecialchars($page_title . " | " . $system_name);?></title>
     <?php
         $style_path = __DIR__ . "/../assets/css/style.css";
@@ -146,16 +208,26 @@
         if($current_user === null){
     ?>
 
-        <header class="top-nav">
+        <header class="top-nav<?php if(isset($is_home)){ echo " login-nav"; } ?>">
 
             <a class="top-brand" href="<?php echo BASE_URL;?>index.php">
                 <img src="<?php echo $seal_url;?>" alt="Barangay seal">
                 <span class="brand-text">
+                    <?php if(isset($is_home)){ ?>
+                    <span class="brand-lgu">Republic of the Philippines &middot; City of Baguio</span>
+                    <?php } ?>
                     <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
+                    <?php if(!isset($is_home)){ ?>
                     <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
+                    <?php } ?>
                 </span>
             </a>
 
+            <?php
+                // The login page has the announcements on it already, so the
+                // Home and Announcements links are left off there.
+                if(!isset($is_home)){
+            ?>
             <nav class="top-links" aria-label="Main menu">
                 <?php
                     foreach($nav_links as $link){
@@ -169,6 +241,9 @@
                     }
                 ?>
             </nav>
+            <?php
+                }
+            ?>
 
         </header>
 

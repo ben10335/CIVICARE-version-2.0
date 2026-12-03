@@ -211,9 +211,7 @@
 
                     <h3 class="post-title"><?php echo htmlspecialchars($one_news["title"]);?></h3>
 
-                    <p class="post-text"><?php echo htmlspecialchars(mb_strimwidth($plain, 0, 220, "..."));?></p>
-
-                    <a class="post-more" href="<?php echo BASE_URL;?>Announcement_view.php?id=<?php echo htmlspecialchars($one_news["id"]);?>">Read the full post</a>
+                    <p class="post-text"><?php echo nl2br(htmlspecialchars($plain));?></p>
 
                 </article>
             <?php

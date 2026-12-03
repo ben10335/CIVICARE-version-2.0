@@ -43,10 +43,18 @@
     $latest = [];
 
     try{
-        $latest = array_slice((new Announcements($pdo))->show_public_announcements("", ""), 0, 3);
+        $latest = array_slice((new Announcements($pdo))->show_public_announcements("", ""), 0, 30);
     }catch(PDOException $e){
         error_log("Home announcement error: " . $e->getMessage());
     }
+
+    // The categories shown above the list, with the short names used on
+    // the Announcements page.
+    $news_types = [
+        "Service Advisory"    => "Advisory",
+        "Public Announcement" => "Announcement",
+        "Community Update"    => "Update",
+    ];
 
     $page_title = "Home";
     $is_home = true;
@@ -54,21 +62,11 @@
     require_once "includes/header.php";
 ?>
 
-    <div class="intro-band">
+    <div class="intro-band split">
 
-    <div class="intro-inner">
+        <section class="split-login">
 
-        <div class="masthead">
-            <img class="masthead-seal" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="Official seal of the barangay">
-
-            <div class="masthead-text">
-                <span class="masthead-republic">Republic of the Philippines &middot; City of Baguio</span>
-                <span class="masthead-name"><?php echo htmlspecialchars($lgu_name);?></span>
-                <span class="masthead-system">Public Complaint and Service Monitoring System</span>
-            </div>
-        </div>
-
-        <p class="intro-line">Report garbage, broken streetlights, clogged canals, stray dogs and noise at night. The barangay office keeps you updated until it is fixed.</p>
+            <div class="split-login-inner">
 
         <?php
             if($message !== ""){
@@ -84,6 +82,7 @@
             <?php
                 if($user === null){
             ?>
+                <p class="login-system-title">Public Complaint and Service Monitoring System</p>
                 <h2>Log in</h2>
 
                 <form method="POST" action="<?php echo BASE_URL;?>index.php">
@@ -112,9 +111,6 @@
                     <button name="login" class="btn btn-primary btn-block">Log in</button>
                 </form>
 
-                <p class="center-link">
-                    No account yet? <a href="<?php echo BASE_URL;?>register.php">Create one</a>
-                </p>
 
                 <p class="login-help">Accounts are made at the barangay office. Bring a valid ID and proof of address.</p>
             <?php
@@ -129,23 +125,42 @@
             ?>
         </div>
 
-    </div>
+            </div>
 
-    </div>
+        </section>
 
-    <div class="page-wrap">
+        <section class="split-news">
 
-    <div class="section-heading with-action">
-        <h2>Announcements</h2>
-        <a href="<?php echo BASE_URL;?>announcements.php" class="btn btn-small">All announcements</a>
-    </div>
+            <div class="intro-news" role="region" aria-labelledby="news-title">
+
+                <div class="intro-news-head">
+                    <h2 id="news-title">Announcements</h2>
+                    <p class="news-sub">Advisories and updates from the barangay.</p>
+                </div>
+
+                <?php
+                    if(count($latest) > 0){
+                ?>
+                    <div class="news-chips" role="group" aria-label="Choose a category">
+                        <button type="button" class="news-chip on" data-type="" aria-pressed="true">All</button>
+                        <?php
+                            foreach($news_types as $full_name => $short_name){
+                        ?>
+                            <button type="button" class="news-chip" data-type="<?php echo m1h($full_name);?>" aria-pressed="false"><?php echo m1h($short_name);?></button>
+                        <?php
+                            }
+                        ?>
+                    </div>
+                <?php
+                    }
+                ?>
+
+                <div class="intro-news-list">
 
     <?php
         if(count($latest) === 0){
     ?>
-        <section class="card">
-            <p class="muted">Nothing has been posted yet.</p>
-        </section>
+        <p class="muted intro-news-empty">Nothing has been posted yet.</p>
     <?php
         }
 
@@ -153,13 +168,10 @@
             $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
             $plain = strip_tags($row["content"]);
     ?>
-        <article class="post <?php echo m1h($type_class);?>">
+        <article class="post <?php echo m1h($type_class);?>" data-type="<?php echo m1h($row["announcement_type"]);?>">
 
             <div class="post-head">
-                <img class="post-avatar" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
-
                 <div class="post-who">
-                    <span class="post-author"><?php echo htmlspecialchars($lgu_name);?></span>
                     <span class="post-time"><?php echo m1h(date("m/d/Y g:i A", strtotime($row["publish_at"])));?></span>
                 </div>
 
@@ -168,42 +180,20 @@
 
             <h3 class="post-title"><?php echo m1h($row["title"]);?></h3>
 
-            <p class="post-text"><?php echo m1h(mb_strimwidth($plain, 0, 220, "..."));?></p>
-
-            <a class="post-more" href="<?php echo BASE_URL;?>announcement_view.php?id=<?php echo m1h($row["id"]);?>">Read the full post</a>
+            <p class="post-text"><?php echo nl2br(m1h($plain));?></p>
 
         </article>
     <?php
         }
     ?>
 
-    <section class="steps">
-        <h2>How to report</h2>
+                    <p class="muted intro-news-empty is-off" id="news_empty">Nothing has been posted in this category yet.</p>
 
-        <ol class="how-list">
-            <li>
-                <span class="how-no">1</span>
-                <div class="how-text">
-                    <strong>Create an account</strong>
-                    <span>Once only. The barangay office checks your details first.</span>
                 </div>
-            </li>
-            <li>
-                <span class="how-no">2</span>
-                <div class="how-text">
-                    <strong>Send your report</strong>
-                    <span>Say what the problem is, mark the place on the map, add photos.</span>
-                </div>
-            </li>
-            <li>
-                <span class="how-no">3</span>
-                <div class="how-text">
-                    <strong>Follow it up</strong>
-                    <span>You get a reference number and see every update until it is done.</span>
-                </div>
-            </li>
-        </ol>
-    </section>
+
+            </div>
+
+        </section>
 
     </div>
 
@@ -318,6 +308,47 @@
 
                 window.requestAnimationFrame(step);
             });
+        }
+
+        var chips = document.querySelectorAll(".news-chip");
+        var newsList = document.querySelector(".intro-news-list");
+
+        if(chips.length > 0 && newsList !== null){
+            var newsPosts = newsList.querySelectorAll(".post");
+            var newsEmpty = document.getElementById("news_empty");
+
+            var showType = function(type){
+                var shown = 0;
+
+                for(var a = 0; a < newsPosts.length; a++){
+                    var match = (type === "" || newsPosts[a].getAttribute("data-type") === type);
+
+                    newsPosts[a].classList.toggle("is-off", !match);
+
+                    if(match){
+                        shown++;
+                    }
+                }
+
+                if(newsEmpty !== null){
+                    newsEmpty.classList.toggle("is-off", shown > 0);
+                }
+
+                newsList.scrollTop = 0;
+            };
+
+            for(var c = 0; c < chips.length; c++){
+                chips[c].addEventListener("click", function(){
+                    for(var d = 0; d < chips.length; d++){
+                        chips[d].classList.remove("on");
+                        chips[d].setAttribute("aria-pressed", "false");
+                    }
+
+                    this.classList.add("on");
+                    this.setAttribute("aria-pressed", "true");
+                    showType(this.getAttribute("data-type"));
+                });
+            }
         }
 
         var pwToggle = document.getElementById("pw_toggle");

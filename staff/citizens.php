@@ -306,7 +306,6 @@ require '../includes/header.php';
 <div class="page-intro<?= $can_create ? ' with-action' : '' ?>">
 
     <div>
-        <p class="eyebrow">Manage records</p>
         <h1>Resident accounts</h1>
     </div>
 

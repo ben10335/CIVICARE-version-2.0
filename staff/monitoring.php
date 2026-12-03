@@ -27,7 +27,7 @@
     $date_from     = trim($_GET["date_from"] ?? "");
     $date_to       = trim($_GET["date_to"] ?? "");
 
-    $all_statuses = ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
+    $all_statuses = ["Pending", "Resolved"];
 
     if($department_id !== "" && !filter_var($department_id, FILTER_VALIDATE_INT)){
         $department_id = "";
@@ -112,7 +112,6 @@
 
 
     <div class="page-intro no-print">
-        <p class="eyebrow">Monitor service</p>
         <h1>Service monitoring</h1>
     </div>
 

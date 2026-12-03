@@ -91,7 +91,6 @@
 
 
     <div class="page-intro no-print">
-        <p class="eyebrow">Monitor service</p>
         <h1>Committee performance</h1>
     </div>
 

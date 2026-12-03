@@ -206,7 +206,6 @@
 
     $rows = [];
     $selected = [];
-    $counts = ["Draft" => 0, "Published" => 0, "Archived" => 0];
 
     // Filter the list by status (?status= in the address).
     $filter_status = $_GET["status"] ?? "";
@@ -217,7 +216,6 @@
 
     try{
         $rows = $announcements->show_announcements($filter_status);
-        $counts = $announcements->count_by_status();
 
         // An announcement was chosen for editing (?id= in the address).
         if($edit_id !== ""){
@@ -244,7 +242,6 @@
         <a class="back-link" href="announcements.php">&larr; Back to Announcements</a>
 
         <div class="page-intro">
-            <p class="eyebrow">Manage records</p>
             <h1>Post an announcement</h1>
         </div>
 
@@ -255,7 +252,6 @@
                 <div class="form-group">
                     <label for="title">1. Title</label>
                     <input type="text" id="title" name="title" value="<?php echo m1h($title);?>" maxlength="150" required>
-                    <span class="form-hint">Example: Water interruption on Purok 3, November 25</span>
                 </div>
 
                 <div class="form-group">
@@ -280,10 +276,9 @@
                 <div class="form-group">
                     <label for="content">3. Content</label>
                     <div class="req-field">
-                        <textarea id="content" name="content" rows="10" required>
+                        <textarea id="content" name="content" rows="10" required><?php echo m1h($content);?></textarea>
                         <span class="req">*</span>
-                    </div><?php echo m1h($content);?></textarea>
-                    <span class="form-hint">Write it plainly. Line breaks are kept.</span>
+                    </div>
                 </div>
 
                 <div class="form-group">
@@ -302,13 +297,11 @@
                             }
                         ?>
                     </select>
-                    <span class="form-hint">Keep it as a Draft until it is ready.</span>
                 </div>
 
                 <div class="form-group">
                     <label for="publish_at">5. Publish date and time <span class="optional">Required when published</span></label>
                     <input type="datetime-local" id="publish_at" name="publish_at" value="<?php echo m1h($publish_at);?>">
-                    <span class="form-hint">Set a future time to let it appear on its own.</span>
                 </div>
 
                 <div class="button-row">
@@ -336,7 +329,6 @@
         <a class="back-link" href="announcements.php">&larr; Back to Announcements</a>
 
         <div class="page-intro">
-            <p class="eyebrow">Manage records</p>
             <h1>Edit announcement</h1>
         </div>
 
@@ -414,17 +406,13 @@
         if(!$show_add && count($selected) === 0){
     ?>
 
-        <div class="page-intro">
-            <p class="eyebrow">Manage records</p>
-            <h1>Announcements</h1>
-            <p>
-                <?php echo m1h($counts["Published"]);?> published,
-                <?php echo m1h($counts["Draft"]);?> draft,
-                <?php echo m1h($counts["Archived"]);?> archived.
-            </p>
+        <div class="page-intro with-action">
+            <div>
+                <h1>Announcements</h1>
+            </div>
+            <a href="announcements.php?add=1" class="btn btn-primary">Post an announcement</a>
         </div>
 
-        <!-- The filter and the way to post sit on the same row -->
         <section class="card">
             <div class="filter-grid">
 
@@ -443,10 +431,6 @@
                         ?>
                     </select>
                 </form>
-
-                <div class="filter-buttons">
-                    <a href="announcements.php?add=1" class="btn btn-primary">Post an announcement</a>
-                </div>
 
             </div>
         </section>
@@ -471,40 +455,18 @@
                     $is_scheduled = $row["status"] === "Published"
                         && $row["publish_at"] !== null
                         && strtotime($row["publish_at"]) > time();
+                    $display_status = $is_scheduled ? "Scheduled" : $row["status"];
 
-                    // "Service Advisory" becomes "service-advisory",
-                    // which gives the row its light background.
-                    $type_class = strtolower(str_replace(" ", "-", $row["announcement_type"]));
             ?>
 
-                <div class="ann-row <?php echo m1h($type_class);?>">
+                <div class="ann-row ann-row-<?php echo m1h(strtolower($display_status));?>">
 
                     <div class="ann-row-main">
 
                         <div class="ann-row-top">
                             <span class="ann-row-title"><?php echo m1h($row["title"]);?></span>
 
-                            <?php
-                                if($row["status"] === "Published"){
-                            ?>
-                                <span class="status active">Published</span>
-                            <?php
-                                }elseif($row["status"] === "Draft"){
-                            ?>
-                                <span class="status">Draft</span>
-                            <?php
-                                }else{
-                            ?>
-                                <span class="status inactive">Archived</span>
-                            <?php
-                                }
-
-                                if($is_scheduled){
-                            ?>
-                                <span class="mark waiting">Scheduled</span>
-                            <?php
-                                }
-                            ?>
+                            <span class="sr-only"><?php echo m1h($display_status);?></span>
                         </div>
 
                         <p class="ann-row-meta">

@@ -55,6 +55,26 @@
 
     $can_assign_department = ($user["role"] === "lgu_admin" && !in_array($complaint["status"], $closed_statuses));
 
+    if($_SERVER["REQUEST_METHOD"] === "GET" && ($_GET["form"] ?? "") === "assign_committee"){
+        if(!$can_assign_department){
+            http_response_code(403);
+            exit();
+        }
+
+        try{
+            $departments = $complaints->show_active_departments();
+        }catch(PDOException $e){
+            error_log("Committee form error: " . $e->getMessage());
+            http_response_code(503);
+            exit();
+        }
+
+        header("Cache-Control: no-store");
+        $assignment_in_dialog = true;
+        require "../includes/assign_committee_form.php";
+        exit();
+    }
+
     $can_record = count($allowed_statuses) > 0
         && $complaint["department_id"] !== null
         && (!in_array($complaint["status"], $closed_statuses) || $user["role"] === "lgu_admin");
@@ -335,10 +355,12 @@
 
     <a class="back-link" href="complaints.php">&larr; Back to Complaints</a>
 
-    <div class="page-intro">
-        <p class="eyebrow">Reference No. <?php echo htmlspecialchars($complaint["reference_no"]);?></p>
-        <h1><?php echo htmlspecialchars($complaint["subject"]);?></h1>
-        <p>
+    <div class="page-intro cv-heading">
+        <div class="cv-heading-copy">
+            <h1><?php echo htmlspecialchars($complaint["subject"]);?></h1>
+            <p class="cv-heading-reference">Reference No. <?php echo htmlspecialchars($complaint["reference_no"]);?></p>
+        </div>
+        <div class="cv-heading-status">
             <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
 
             <?php
@@ -348,7 +370,7 @@
             <?php
                 }
             ?>
-        </p>
+        </div>
     </div>
 
     <div class="alert alert-<?php echo htmlspecialchars($next_step_type);?>">
@@ -362,91 +384,8 @@
             // Administrator's main job here, so it has its own short
             // form at the top of the page, open from the start.
             if($can_assign_department){
-                $chosen = $complaint["department_id"];
-
-                if($chosen === null){
-                    $chosen = $complaint["default_department_id"];
-                }
         ?>
-            <section class="card assign-card">
-
-                <h2><?php echo $complaint["department_id"] === null ? "Assign a committee" : "Change the committee";?></h2>
-
-                <form method="POST">
-
-                    <?php echo $auth->csrf_field();?>
-
-                    <input type="hidden" name="assign_committee" value="1">
-
-                    <div class="form-row cols-2">
-
-                        <div class="form-group">
-                            <label for="department_id">Committee</label>
-                            <div class="req-field has-icon">
-                            <select id="department_id" name="department_id" required>
-                                <option value="">Choose a committee</option>
-                                <?php
-                                    foreach($departments as $department){
-                                ?>
-                                    <option value="<?php echo htmlspecialchars($department["id"]);?>" <?php if($chosen == $department["id"]){ echo "selected"; } ?>>
-                                        <?php echo htmlspecialchars($department["name"]);?>
-                                    </option>
-                                <?php
-                                    }
-                                ?>
-                            </select>
-                            <span class="req">*</span>
-                            </div>
-
-                            <?php
-                                if($complaint["department_id"] === null && $complaint["default_department_id"] !== null){
-                            ?>
-                                <span class="form-hint">Suggested for <?php echo htmlspecialchars($complaint["category_name"]);?>. You can choose another.</span>
-                            <?php
-                                }
-                            ?>
-                        </div>
-
-                        <div class="form-group">
-                            <label for="assign_priority">Priority</label>
-                            <div class="req-field has-icon">
-                            <select id="assign_priority" name="priority" required>
-                                <option value="">Choose a priority</option>
-                                <?php
-                                    foreach($priorities as $level){
-                                        $days = $settings->get("deadline_days_" . strtolower($level), "7");
-                                ?>
-                                    <option value="<?php echo htmlspecialchars($level);?>" <?php if($complaint["priority"] === $level){ echo "selected"; } ?>>
-                                        <?php echo htmlspecialchars($level . ": within " . $days . " day" . ($days == 1 ? "" : "s"));?>
-                                    </option>
-                                <?php
-                                    }
-                                ?>
-                            </select>
-                            <span class="req">*</span>
-                            </div>
-                            <span class="form-hint">The deadline is counted from today.</span>
-                        </div>
-
-                    </div>
-
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="assign_remarks">Note to the committee <span class="optional">Optional</span></label>
-                            <input type="text" id="assign_remarks" name="remarks" maxlength="255">
-                        </div>
-                    </div>
-
-                    <div class="button-row">
-                        <button name="save_complaint" class="btn btn-primary"
-                                data-confirm="<?php echo $complaint["department_id"] === null ? "Assign this committee?" : "Change the committee?";?>"
-                                data-confirm-note="The committee will see this complaint in its list, and you will be taken back to the complaint list."
-                                data-confirm-yes="Yes, assign"><?php echo $complaint["department_id"] === null ? "Assign committee" : "Save committee";?></button>
-                    </div>
-
-                </form>
-
-            </section>
+            <?php require "../includes/assign_committee_form.php"; ?>
         <?php
             }
         ?>
@@ -513,19 +452,14 @@
                                 <div class="form-group">
                                     <label for="internal_notes">Private note, staff only <span class="optional">Optional</span></label>
                                     <input type="text" id="internal_notes" name="internal_notes" maxlength="1000">
-                                    <span class="form-hint">The resident never sees this.</span>
                                 </div>
 
                             </div>
 
                             <div class="form-row">
                                 <div class="form-group">
-                                    <label for="public_remarks">What should the resident be told?</label>
+                                    <label for="public_remarks">What should the resident be told? <span class="optional">Required to resolve</span></label>
                                     <textarea id="public_remarks" name="public_remarks" rows="4" maxlength="1000"></textarea>
-                                    <span class="form-hint">
-                                        Needed when you choose a stage. For Resolved or Rejected,
-                                        this is kept as the record of how the complaint ended.
-                                    </span>
                                 </div>
                             </div>
                         <?php
@@ -758,7 +692,7 @@
                  words, shows what is already there, and carries its own
                  Add photos control.
             =================================================== -->
-            <section class="card work-photos">
+            <section class="card work-photos" id="work-photos">
 
                 <h2>Before and after the work</h2>
 
@@ -822,16 +756,13 @@
 
                                     <label for="work_photos_<?php echo htmlspecialchars(strtolower($stage_key));?>">
                                         Add <?php echo htmlspecialchars(strtolower($stage["heading"]));?> photos
+                                        <span class="optional">Up to <?php echo htmlspecialchars($max_files);?> JPG, PNG or WEBP photos, <?php echo htmlspecialchars($max_mb);?> MB each</span>
                                     </label>
 
                                     <input type="file" class="file-input"
                                            id="work_photos_<?php echo htmlspecialchars(strtolower($stage_key));?>"
                                            name="work_photos[]" accept="image/jpeg,image/png,image/webp" multiple>
 
-                                    <span class="form-hint">
-                                        Up to <?php echo htmlspecialchars($max_files);?> photos,
-                                        <?php echo htmlspecialchars($max_mb);?> MB each. JPG, PNG or WEBP.
-                                    </span>
 
                                     <button name="add_work_photos" class="btn btn-primary btn-block">
                                         Save these <?php echo htmlspecialchars(strtolower($stage["heading"]));?> photos

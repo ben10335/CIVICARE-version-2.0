@@ -285,6 +285,21 @@
             return $prep->fetchAll();
         }
 
+        public function list_report_photo_ids(array $complaint_ids){
+            if($complaint_ids === []){
+                return [];
+            }
+
+            $placeholders = implode(", ", array_fill(0, count($complaint_ids), "?"));
+            $prep = $this->pdo->prepare(
+                "SELECT complaint_id, id FROM complaint_evidence
+                 WHERE complaint_id IN ($placeholders) AND photo_stage = 'Report'
+                 ORDER BY id"
+            );
+            $prep->execute($complaint_ids);
+            return $prep->fetchAll(PDO::FETCH_GROUP | PDO::FETCH_COLUMN);
+        }
+
         public function show_complaints(){
             $fetch = "SELECT complaints.id, complaints.reference_no, complaints.subject, complaints.status,
                         complaints.description, complaints.purok, complaints.street, complaints.landmark,

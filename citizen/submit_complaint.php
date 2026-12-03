@@ -296,10 +296,9 @@
             </div>
 
             <div class="sb-row">
-                <label for="description">What happened</label>
+                <label for="description">What happened <span class="optional">At least 20 characters</span></label>
                 <div class="sb-field">
                     <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="Tell us what happened and what help you need." required><?php echo htmlspecialchars($description);?></textarea>
-                    <span class="form-hint">At least 20 characters. Say what happened, when, and who is affected.</span>
                 </div>
             </div>
 
@@ -319,7 +318,7 @@
             <div class="sb-row wide">
                 <label for="map">Point to the place</label>
                 <div class="sb-field">
-                    <span class="form-hint">The yellow area is Barangay Lopez Jaena. Hold the blue pin and drag it to the exact place, or tap any spot inside the yellow area.</span>
+                    <span class="form-hint">Tap inside the yellow area or drag the pin to the location.</span>
 
                     <div id="map" class="map-pick"></div>
 
@@ -338,7 +337,6 @@
                 <label for="landmark">Extra directions <span class="optional">Optional</span></label>
                 <div class="sb-field">
                     <input type="text" id="landmark" name="landmark" value="<?php echo htmlspecialchars($landmark);?>" maxlength="150" placeholder="Beside the blue gate, second house from the corner">
-                    <span class="form-hint">A gate, a store, a house colour, a corner. No links.</span>
                 </div>
             </div>
 
@@ -349,7 +347,7 @@
             <h2 class="sb-head"><span class="sb-step">3</span> Photos <span class="optional">Optional</span></h2>
 
             <div class="sb-row wide">
-                <label for="photos">Up to <?php echo htmlspecialchars($max_files);?> photos</label>
+                <label for="photos">Up to <?php echo htmlspecialchars($max_files);?> photos <span class="optional">JPG, PNG or WEBP, up to <?php echo htmlspecialchars($max_mb);?> MB each</span></label>
                 <div class="sb-field">
 
                     <label class="drop-zone" id="drop_zone" for="photos">
@@ -364,7 +362,6 @@
                     <!-- A small picture of every photo chosen -->
                     <div id="photo_previews" class="photo-previews"></div>
 
-                    <span class="form-hint">JPG, PNG or WEBP. Each photo must be <?php echo htmlspecialchars($max_mb);?> MB or smaller.</span>
 
                 </div>
             </div>

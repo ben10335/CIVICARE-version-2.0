@@ -106,12 +106,11 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="new_password">2. Your new password</label>
+                    <label for="new_password">2. Your new password <span class="optional">10 to 72 characters</span></label>
                     <div class="req-field">
                         <input type="password" id="new_password" name="new_password" required autocomplete="new-password">
                         <span class="req">*</span>
                     </div>
-                    <span class="form-hint">10 to 72 characters.</span>
                 </div>
 
                 <div class="form-group">

@@ -50,7 +50,7 @@
         $department_id = "";
     }
 
-    if(!in_array($status, ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"], true)){
+    if(!in_array($status, ["Pending", "Resolved"], true)){
         $status = "";
     }
 

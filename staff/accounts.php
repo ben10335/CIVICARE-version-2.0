@@ -303,7 +303,6 @@ require '../includes/header.php';
 
 
 <div class="page-intro">
-    <p class="eyebrow">Manage records</p>
     <h1>Create a staff account</h1>
 </div>
 
@@ -397,7 +396,7 @@ require '../includes/header.php';
 
             <div class="form-group">
 
-                <label for="department_id">Committee</label>
+                <label for="department_id">Committee <span class="optional">Required for committee heads</span></label>
 
                 <select id="department_id" name="department_id">
 
@@ -411,7 +410,6 @@ require '../includes/header.php';
 
                 </select>
 
-                <span class="form-hint">Required for committee heads.</span>
 
             </div>
 
@@ -428,12 +426,11 @@ require '../includes/header.php';
         <div class="form-row">
 
             <div class="form-group">
-                <label for="password">Initial password</label>
+                <label for="password">Initial password <span class="optional">At least 10 characters</span></label>
                 <div class="req-field">
                     <input id="password" name="password" type="password" minlength="10" required>
                     <span class="req">*</span>
                 </div>
-                <span class="form-hint">At least 10 characters.</span>
             </div>
 
         </div>
@@ -477,7 +474,6 @@ require '../includes/header.php';
 
 <div class="page-intro with-action">
     <div>
-        <p class="eyebrow">Manage records</p>
         <h1>Staff accounts</h1>
     </div>
     <a href="accounts.php?add=1" class="btn btn-primary">Create a staff account</a>

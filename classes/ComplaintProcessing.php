@@ -3,9 +3,7 @@
     // =================================================================
     // ComplaintProcessing.php  -  Module 4
     //
-    // Moving a complaint through its stages:
-    //   Pending -> Under Investigation -> Action Taken -> Resolved
-    // with Rejected as the other way out.
+    // New complaints start as Pending. Staff can record their resolution.
     //
     // Every change writes a row to complaint_status_history, so the
     // complaint always carries a record of who changed what and when.
@@ -25,7 +23,7 @@
         }
 
         public function statuses(){
-            return ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
+            return ["Pending", "Resolved"];
         }
 
         // Statuses where the complaint is finished.
@@ -33,23 +31,9 @@
             return ["Resolved", "Rejected"];
         }
 
-        // -------------------------------------------------------------
-        // Who may set what.
-        //
-        //   Committee Head does the work, records its progress and
-        //                  closes it as Resolved.
-        //   LGU Admin      can do either, and is the only one who can
-        //                  reject a complaint as invalid.
-        //   System Admin   watches; the work is done by the others.
-        // -------------------------------------------------------------
         public function allowed_statuses($role){
-
-            if($role === "dept_head"){
-                return ["Under Investigation", "Action Taken", "Resolved"];
-            }
-
-            if($role === "lgu_admin"){
-                return ["Under Investigation", "Action Taken", "Resolved", "Rejected"];
+            if(in_array($role, ["dept_head", "lgu_admin"], true)){
+                return ["Resolved"];
             }
 
             return [];
