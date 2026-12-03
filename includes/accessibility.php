@@ -37,7 +37,7 @@
 <!-- The tab itself -->
 <button type="button" class="a11y-tab" id="a11y-tab"
         aria-expanded="false" aria-controls="a11y-panel"
-        title="Text size and contrast">
+        title="Text size and contrast" aria-label="Text size and contrast">
 
     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
         <path d="M4 19L9 5l5 14M5.5 15h7"/>
@@ -150,12 +150,13 @@
             panel.hidden = false;
             tab.setAttribute("aria-expanded", "true");
             showCurrent();
+            closeButton.focus({ preventScroll: true });
         }
 
         function closePanel() {
             panel.hidden = true;
             tab.setAttribute("aria-expanded", "false");
-            tab.focus();
+            tab.focus({ preventScroll: true });
         }
 
         tab.addEventListener("click", function () {
@@ -167,6 +168,35 @@
         });
 
         closeButton.addEventListener("click", closePanel);
+
+        document.addEventListener("DOMContentLoaded", function () {
+            var mobileHeader = document.querySelector(".appbar ~ .mobile-header");
+
+            if (!mobileHeader) {
+                return;
+            }
+
+            var menuButton = mobileHeader.querySelector(".menu-button");
+            var desktopPosition = tab.nextSibling;
+            var mobile = window.matchMedia("(max-width: 900px)");
+
+            function placeTab() {
+                var hadFocus = document.activeElement === tab;
+
+                if (mobile.matches) {
+                    mobileHeader.insertBefore(tab, menuButton);
+                } else {
+                    desktopPosition.before(tab);
+                }
+
+                if (hadFocus) {
+                    tab.focus({ preventScroll: true });
+                }
+            }
+
+            mobile.addEventListener("change", placeTab);
+            placeTab();
+        });
 
         // Escape closes the panel, as people expect.
         document.addEventListener("keydown", function (event) {

@@ -13283,18 +13283,27 @@ body:has(.profile-page) {
 
 @media (max-width: 900px) {
     body:has(> .appbar) {
-        --resident-mobile-nav: 4rem;
+        --resident-mobile-nav: 3.5rem;
         --resident-mobile-bottom: calc(var(--resident-mobile-nav) + env(safe-area-inset-bottom, 0px));
+        display: flex;
+        flex-direction: column;
         min-width: 0;
+        min-height: 100vh;
+        min-height: 100dvh;
     }
 
     body:has(> .appbar) > .mobile-header {
         position: sticky;
         top: 0;
         z-index: 30;
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr) auto auto;
+        flex: none;
         height: auto;
-        gap: 0.6rem;
+        gap: 0.4rem;
+        padding-block: 0.4rem;
         padding-inline: var(--s3);
+        box-shadow: 0 0.125rem 0.5rem rgba(10, 28, 14, 0.16);
     }
 
     body:has(> .appbar) > .mobile-header > div {
@@ -13302,19 +13311,39 @@ body:has(.profile-page) {
         overflow-wrap: anywhere;
     }
 
-    body:has(> .appbar) .mobile-header .menu-button {
+    body:has(> .appbar) .mobile-header :is(.menu-button, .a11y-tab) {
+        position: static;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        flex: none;
-        gap: 0.35rem;
+        gap: 0.3rem;
         width: auto;
         height: auto;
-        min-height: 2.75rem;
-        padding: 0.35rem 0.55rem;
-        border: 1px solid rgba(255, 255, 255, 0.65);
+        min-width: 44px;
+        min-height: 44px;
+        margin: 0;
+        padding: 0.3rem 0.45rem;
+        border: 1px solid rgba(255, 255, 255, 0.52);
         border-radius: 0.5rem;
+        background: rgba(255, 255, 255, 0.1);
+        color: #ffffff;
+        box-shadow: none;
         font-size: 0.875rem;
+        line-height: 1.2;
+    }
+
+    body:has(> .appbar) .mobile-header :is(.menu-button, .a11y-tab) .icon {
+        width: 1.2rem;
+        height: 1.2rem;
+        flex: none;
+    }
+
+    body:has(> .appbar) .mobile-header .a11y-tab span {
+        display: none;
+    }
+
+    body:has(> .appbar) .mobile-header .a11y-tab[aria-expanded="true"] {
+        background: rgba(255, 255, 255, 0.24);
     }
 
     body:has(> .appbar) > .side-nav {
@@ -13374,25 +13403,16 @@ body:has(.profile-page) {
 
     body:has(> .appbar) .tabbar .tab.on {
         background: var(--navy-soft);
-    }
-
-    body:has(> .appbar) > .a11y-tab,
-    body:has(> .appbar) > .to-top {
-        bottom: calc(var(--resident-mobile-bottom) + 0.5rem);
+        box-shadow: inset 0 2px var(--navy);
     }
 
     body:has(> .appbar) > .a11y-tab {
-        right: var(--s3);
-        min-height: 2.75rem;
-        padding: 0.35rem 0.65rem;
-    }
-
-    body:has(> .appbar) > .a11y-tab span {
-        display: inline;
+        display: none;
     }
 
     body:has(> .appbar) > .to-top {
         right: auto;
+        bottom: calc(var(--resident-mobile-bottom) + 0.5rem);
         left: var(--s3);
         width: 2.75rem;
         height: 2.75rem;
@@ -13400,10 +13420,11 @@ body:has(.profile-page) {
 
     body:has(> .appbar) > .a11y-panel {
         inset-inline: var(--s3);
-        bottom: calc(var(--resident-mobile-bottom) + 3.75rem);
-        width: auto;
-        max-height: calc(100vh - var(--resident-mobile-bottom) - 4.5rem);
-        max-height: calc(100dvh - var(--resident-mobile-bottom) - 4.5rem);
+        bottom: calc(var(--resident-mobile-bottom) + 0.5rem);
+        width: min(24rem, calc(100% - var(--s3) * 2));
+        max-height: calc(100vh - var(--resident-mobile-bottom) - 1.5rem);
+        max-height: calc(100dvh - var(--resident-mobile-bottom) - 1.5rem);
+        margin-inline: auto;
         overflow-y: auto;
         overscroll-behavior: contain;
     }
@@ -13418,45 +13439,131 @@ body:has(.profile-page) {
     }
 
     body:has(> .appbar) > .main-content.resident {
+        flex: 1 0 auto;
         min-width: 0;
-        padding-inline: var(--s3);
-        padding-bottom: calc(var(--resident-mobile-bottom) + 3.75rem);
+        min-height: 0;
+        padding: var(--s3) var(--s3) calc(var(--resident-mobile-bottom) + var(--s3));
     }
 
     .main-content.resident :is(input:not([type="hidden"]), select, textarea, button, .btn) {
-        scroll-margin-bottom: calc(var(--resident-mobile-bottom) + 3.75rem);
+        scroll-margin-block: 5rem calc(var(--resident-mobile-bottom) + 1rem);
+    }
+
+    .main-content.resident > .site-footer {
+        margin-top: auto;
+        padding-block: var(--s3);
+    }
+
+    .main-content.resident > :is(.resident-dashboard, .resident-page) {
+        margin-bottom: var(--s4);
     }
 }
 
 @media (max-width: 560px) {
+    .main-content.resident > :is(.resident-dashboard, .resident-page) {
+        gap: 0.75rem;
+    }
+
     .main-content.resident .dashboard-welcome > .btn {
         width: 100%;
     }
 
     .main-content.resident .dashboard-stats {
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 6rem), 1fr));
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 0.45rem;
     }
 
     .main-content.resident .dashboard-stats > div {
         grid-template-columns: minmax(0, 1fr);
+        grid-template-rows: auto auto 1fr;
+        align-items: start;
         justify-items: center;
+        gap: 0.3rem;
+        padding: 0.65rem 0.2rem;
         text-align: center;
     }
 
     .main-content.resident .dashboard-stats .icon {
-        grid-row: auto;
+        grid-row: 1;
+        padding: 0.35rem;
+    }
+
+    .main-content.resident .dashboard-stats dd {
+        grid-row: 2;
     }
 
     .main-content.resident .dashboard-stats dt {
-        font-size: 0.85rem;
-        line-height: 1.3;
+        grid-row: 3;
+        font-size: 0.8rem;
+        line-height: 1.25;
         overflow-wrap: anywhere;
+    }
+
+    .main-content.resident .resident-page .rl-search {
+        align-items: center;
+        gap: 0.45rem;
+    }
+
+    .main-content.resident .resident-page .rl-search input {
+        flex: 3 1 10rem;
+        min-width: 0;
+        width: 100%;
+        max-width: 100%;
+        font-size: max(16px, 0.9rem);
+    }
+
+    .main-content.resident .resident-page .rl-search .btn {
+        flex: 1 0 auto;
+        justify-content: center;
+        padding-inline: 0.6rem;
+        white-space: nowrap;
+    }
+
+    .main-content.resident .resident-page .rl-search .rl-search-btn {
+        border: 1px solid var(--hair);
+        border-radius: 0.5rem;
+        background: var(--navy-soft);
+        color: var(--navy-ink);
+    }
+
+    .main-content.resident .resident-page .feed-tabs {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(min-content, 1fr));
+        gap: 0.4rem;
+    }
+
+    .main-content.resident .resident-page .feed-tab {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 44px;
+        padding: 0.35rem 0.25rem;
+        font-size: 0.85rem;
+        text-align: center;
+        white-space: normal;
+    }
+
+    .main-content.resident .profile-page > .pg-head {
+        align-items: flex-start;
+        padding: 0.85rem 1rem;
     }
 
     .main-content.resident .report-form .sb-bar .btn,
     .main-content.resident .rating-actions .btn {
         flex: 1 1 9rem;
         white-space: normal;
+    }
+}
+
+@media (max-width: 420px) {
+    body:has(> .appbar) .mobile-header .menu-button span {
+        display: none;
+    }
+}
+
+@media (max-width: 370px) {
+    html:is([data-text-size="large"], [data-text-size="xlarge"]) .main-content.resident .resident-page .feed-tabs {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 
