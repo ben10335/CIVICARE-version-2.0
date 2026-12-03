@@ -1697,11 +1697,40 @@ tr:last-child td {
     color: #3c4f6e;
 }
 
+.ann-status-filters {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    padding-bottom: var(--s4);
+    margin-bottom: var(--s4);
+    border-bottom: 1px solid var(--hair-2);
+}
+
+.ann-status-filters .btn {
+    min-width: 0;
+    padding-inline: 0.25rem;
+    justify-content: center;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+.ann-sort {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    margin-bottom: var(--s3);
+}
+
+.ann-sort > span {
+    margin-inline-start: auto;
+    color: #5b5b5b;
+}
+
 .ann-rows {
-    border: 0.0556rem solid var(--line);
-    border-radius: 0.1667rem;
-    background: var(--white);
-    overflow: hidden;
+    display: grid;
+    gap: 0.5rem;
 }
 
 .ann-row {
@@ -1709,23 +1738,9 @@ tr:last-child td {
     align-items: flex-end;
     gap: 0.889rem;
     padding: 0.889rem 1.222rem;
-    border-bottom: 0.0556rem solid var(--line);
-}
-
-.ann-row:last-child {
-    border-bottom: 0;
-}
-
-.ann-row-published {
-    background: #edf5eb;
-}
-
-.ann-row-scheduled {
-    background: #fbf5e6;
-}
-
-.ann-row-archived {
-    background: #efefed;
+    border: 0.0556rem solid var(--line);
+    border-radius: var(--round);
+    background: var(--white);
 }
 
 .ann-row-actions .btn {
@@ -2135,7 +2150,7 @@ html[data-contrast="high"] .card,
 html[data-contrast="high"] .form-card,
 html[data-contrast="high"] .table-wrap,
 html[data-contrast="high"] .res-list,
-html[data-contrast="high"] .ann-rows,
+html[data-contrast="high"] .ann-row,
 html[data-contrast="high"] .stat-card {
     border-width: 0.1111rem;
     box-shadow: none;
@@ -2376,6 +2391,13 @@ html[data-contrast="high"] .menu-row {
 
 .report-actions {
     margin-bottom: 1.333rem;
+}
+
+.monitoring-report-actions .monitoring-report-downloads {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
 }
 
 .res-row:nth-of-type(even),
@@ -4229,12 +4251,15 @@ details:focus-visible,
 .main-content > .profile-card,
 .main-content > .action-grid,
 .main-content > .stat-grid,
+.main-content > .monitoring-chart,
 .main-content > .cv-layout,
 .main-content > .cmp-sort-bar,
 .main-content > .cmp-filters,
 .main-content > .cmp-list,
 .main-content > .res-list,
 .main-content > .cat-list,
+.main-content > .ann-status-filters,
+.main-content > .ann-sort,
 .main-content > .ann-rows,
 .main-content > .feed,
 .main-content > .success-card,
@@ -4325,7 +4350,6 @@ details:focus-visible,
 .table-wrap,
 .res-list,
 .cat-list,
-.ann-rows,
 .cmp-list,
 .success-card,
 .complaint-card,
@@ -5752,7 +5776,7 @@ html[data-contrast="high"] .action-grid,
 html[data-contrast="high"] .cmp-list,
 html[data-contrast="high"] .res-list,
 html[data-contrast="high"] .cat-list,
-html[data-contrast="high"] .ann-rows,
+html[data-contrast="high"] .ann-row,
 html[data-contrast="high"] .alert,
 html[data-contrast="high"] .btn,
 html[data-contrast="high"] input,
@@ -6085,7 +6109,6 @@ h2 {
 .action-grid,
 .res-list,
 .cat-list,
-.ann-rows,
 .btn,
 input,
 select,
@@ -10333,6 +10356,84 @@ textarea,
     width: auto;
 }
 
+.announcement-dialog {
+    width: min(38rem, 92vw);
+    max-height: 90vh;
+    padding: 0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+}
+
+.announcement-dialog[open] {
+    display: flex;
+    flex-direction: column;
+}
+
+.announcement-dialog-header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s3);
+    padding: var(--s3) var(--s5);
+    border-bottom: 1px solid var(--line);
+    background: var(--navy);
+}
+
+.announcement-dialog-header h2 {
+    margin: 0;
+    color: #fff;
+}
+
+.announcement-dialog-header .btn {
+    flex: none;
+    width: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0;
+    justify-content: center;
+    border-radius: 50%;
+}
+
+.announcement-dialog form {
+    min-height: 0;
+    padding: var(--s5);
+    overflow-y: auto;
+}
+
+.announcement-dialog .alert[hidden] {
+    display: none;
+}
+
+.announcement-content-field textarea {
+    min-height: 9rem;
+    overflow-y: auto;
+    resize: none;
+}
+
+.announcement-post-options {
+    padding: var(--s3);
+    border: 1px solid var(--line);
+    border-radius: 0.5rem;
+    background: #f5f8f4;
+}
+
+.announcement-post-options .form-group {
+    min-width: 0;
+    margin: 0;
+}
+
+.announcement-post-actions {
+    margin-top: var(--s4);
+}
+
+@media (max-width: 480px) {
+    .announcement-dialog-header,
+    .announcement-dialog form {
+        padding-inline: var(--s3);
+    }
+
+}
+
 .page-intro.with-action .btn-primary {
     flex: none;
     padding: 0.75rem 1.5rem;
@@ -11074,6 +11175,26 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    74. Complaint card header
 --------------------------------------------------------------- */
 
+.record-category-filter {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    min-width: 0;
+    margin: 0;
+}
+
+.record-category-filter label {
+    margin: 0;
+}
+
+.record-category-filter select {
+    min-width: 0;
+    width: min(20rem, 100%);
+    min-height: 2.25rem;
+    padding-block: 0.3125rem;
+    font-size: 0.875rem;
+}
+
 .cmp-sort-bar {
     display: flex;
     align-items: center;
@@ -11086,36 +11207,13 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     color: #5b5b5b;
 }
 
-.cmp-status-legend {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2);
-    margin: 0;
-    padding: 0;
-    color: #5b5b5b;
-    font-size: 0.875rem;
-    list-style: none;
-}
-
-.cmp-status-legend li {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-}
-
-.cmp-status-swatch {
-    width: 0.8rem;
-    height: 0.8rem;
-    border: 1px solid currentColor;
-    border-radius: 0.2rem;
-}
-
 @media (max-width: 640px) {
-    .cmp-sort-bar {
+    .cmp-sort-bar,
+    .ann-sort {
         flex-wrap: wrap;
     }
 
-    .cmp-status-legend {
+    .record-category-filter {
         flex-basis: 100%;
     }
 }
@@ -11128,7 +11226,8 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     border-bottom: 1px solid var(--hair-2);
 }
 
-.cmp-sort {
+.cmp-sort,
+.ann-sort .btn {
     min-width: 2.5rem;
     padding-inline: 0.5rem;
     justify-content: center;
@@ -11146,7 +11245,9 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 .cmp-filters .cmp-filter-all[aria-current="page"] {
-    background: #e5ece6;
+    border-color: var(--navy);
+    background: var(--navy);
+    color: #fff;
 }
 
 .cmp-list {
@@ -11208,25 +11309,21 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     --cmp-filter-color: #8a6a12;
 }
 
-.cmp-status-swatch.cmp-filter-todo,
 .cmp-filters .cmp-filter-todo:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #d7e7f7;
 }
 
 .cmp-row .cmp-summary-overdue,
-.cmp-status-swatch.cmp-filter-overdue,
 .cmp-filters .cmp-filter-overdue:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #f7dddd;
 }
 
 .cmp-row-resolved .cmp-summary,
-.cmp-status-swatch.cmp-filter-resolved,
 .cmp-filters .cmp-filter-resolved:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #eaf4e7;
 }
 
 .cmp-row-pending .cmp-summary,
-.cmp-status-swatch.cmp-filter-pending,
 .cmp-filters .cmp-filter-pending:is(:hover, :focus-visible, [aria-current="page"]) {
     background: #faf0cf;
 }
@@ -11247,6 +11344,55 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 
 .cmp-summary .status::before {
     display: none;
+}
+
+.cmp-badges [data-assign-committee] {
+    min-height: 2.5rem;
+    padding-inline: 0.8rem;
+    border-radius: 0.5rem;
+}
+
+.cmp-badges [data-assign-committee].btn-primary {
+    border-color: #244d78;
+    background: #244d78;
+    color: #fff;
+}
+
+.cmp-badges [data-assign-committee].btn-primary:is(:hover, :focus-visible) {
+    border-color: #1a3a5c;
+    background: #1a3a5c;
+}
+
+.cmp-badges .cmp-change-committee {
+    border-color: #68416f;
+    background: #68416f;
+    color: #fff;
+}
+
+.cmp-badges .cmp-change-committee:is(:hover, :focus-visible) {
+    border-color: #523259;
+    background: #523259;
+    color: #fff;
+}
+
+.cmp-row-overdue .cmp-badges .cmp-change-committee {
+    border-color: #7e2628;
+    background: #7e2628;
+}
+
+.cmp-row-overdue .cmp-badges .cmp-change-committee:is(:hover, :focus-visible) {
+    border-color: #611c1e;
+    background: #611c1e;
+}
+
+.cmp-row-pending .cmp-badges .cmp-change-committee {
+    border-color: #795b18;
+    background: #795b18;
+}
+
+.cmp-row-pending .cmp-badges .cmp-change-committee:is(:hover, :focus-visible) {
+    border-color: #604713;
+    background: #604713;
 }
 
 .cmp-row .cmp-details {
@@ -11817,9 +11963,7 @@ input[type="date"]::-webkit-calendar-picker-indicator {
 }
 
 /* ---------------------------------------------------------------
-   82. The search button stands out
-   Every search is marked by a filled green button with a white
-   magnifier, so it is found at a glance.
+   82. Search controls
 --------------------------------------------------------------- */
 
 .res-search-btn,
@@ -11829,18 +11973,28 @@ input[type="date"]::-webkit-calendar-picker-indicator {
     width: 2.25rem;
     min-height: 2.25rem;
     margin: 0 0.25rem 0.25rem 0;
-    background: var(--green);
-    color: #ffffff;
     border-radius: var(--round);
+}
+
+.res-search-btn,
+.ann-search-btn,
+.post-search-btn,
+.feed-search-btn,
+.rl-search-btn {
+    border: 0;
+    background: transparent;
+    color: var(--green);
+    box-shadow: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
     .res-search-btn:hover,
     .ann-search-btn:hover,
     .post-search-btn:hover,
-    .feed-search-btn:hover {
-        background: var(--deep);
-        color: #ffffff;
+    .feed-search-btn:hover,
+    .rl-search-btn:hover {
+        background: transparent;
+        color: var(--deep);
     }
 }
 
@@ -11921,12 +12075,19 @@ input[type="date"]::-webkit-calendar-picker-indicator {
    --------------------------------------------------------------- */
 
 .res-row.is-you,
-.res-row.is-you:hover {
+.res-row.is-you:hover,
+.res-row.is-protected,
+.res-row.is-protected:hover {
     background: #eceeef;
 }
 
-.res-row.is-you .res-face {
+.res-row.is-you .res-face,
+.res-row.is-protected .res-face {
     background: #8a9296;
+}
+
+.res-row.is-protected .res-dot {
+    background: #737b7f;
 }
 
 
@@ -12395,7 +12556,6 @@ html[data-text-size="xlarge"] {
     max-width: 36rem;
     justify-self: center;
 }
-
 
 .appbar-out,
 .appbar ~ .side-nav .nav-logout {
@@ -13297,5 +13457,200 @@ body:has(.profile-page) {
     .main-content.resident .rating-actions .btn {
         flex: 1 1 9rem;
         white-space: normal;
+    }
+}
+
+.monitoring-chart-group {
+    min-width: 0;
+    margin: 0;
+}
+
+.monitoring-gauges {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: var(--s2);
+    padding: 0;
+    margin: 0;
+    list-style: none;
+    text-align: center;
+}
+
+.monitoring-gauge {
+    position: relative;
+    width: min(6rem, 100%);
+    margin-inline: auto;
+}
+
+.monitoring-gauge svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.monitoring-gauge-percent {
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 16%;
+    font-size: clamp(0.7rem, 1.5vw, 1rem);
+    font-variant-numeric: tabular-nums;
+}
+
+.monitoring-gauge-label {
+    overflow-wrap: anywhere;
+}
+
+.monitoring-time-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--s3);
+    margin: 0;
+}
+
+.monitoring-time-metrics dd {
+    margin: 0;
+    font-weight: 700;
+}
+
+.monitoring-time-metrics dd:not(.monitoring-time-note) {
+    font-variant-numeric: tabular-nums;
+}
+
+.monitoring-time-metrics .monitoring-time-note {
+    color: var(--muted);
+    font-size: 0.8em;
+    font-weight: 400;
+}
+
+@media screen {
+    .monitoring-chart {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: var(--s4);
+        margin: 0 0 var(--s4);
+    }
+
+    .monitoring-chart-group {
+        padding: var(--s4) var(--s5);
+        border: 1px solid var(--line);
+        border-radius: var(--round);
+        background: var(--surface);
+    }
+
+    .monitoring-chart-group h2 {
+        margin: 0 0 var(--s3);
+        font-size: 1rem;
+    }
+
+    .monitoring-time-metrics dd:not(.monitoring-time-note) {
+        margin-block: var(--s1);
+        font-size: 1.5rem;
+    }
+}
+
+@media screen and (max-width: 640px) {
+    .monitoring-chart {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}
+
+@media print {
+    .main-content:has(> .print-head-compact),
+    .main-content:has(> .print-head-compact) :is(h1, h2, p, table, th, td, small, dl, dt, dd, .status, .mark) {
+        font-family: Arial, Helvetica, sans-serif;
+    }
+
+    .print-head-compact {
+        margin-bottom: 10pt;
+        padding-bottom: 0;
+    }
+
+    .print-head-compact .print-letterhead {
+        gap: 8pt;
+        padding-bottom: 4pt;
+        margin-bottom: 5pt;
+        border-bottom-width: 0.75pt;
+    }
+
+    .print-head-compact .print-seal {
+        width: 31pt;
+        height: 31pt;
+    }
+
+    .print-head-compact .print-letterhead-text p {
+        font-size: 8.5pt;
+        line-height: 1.2;
+    }
+
+    .print-head-compact .print-letterhead .print-org {
+        font-weight: 400;
+        letter-spacing: 0;
+        text-transform: none;
+    }
+
+    .print-head-compact .print-title {
+        margin: 0;
+        font-size: 13pt;
+        letter-spacing: 0;
+    }
+
+    .monitoring-chart {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14pt;
+        margin: 0 0 12pt;
+        break-inside: avoid;
+    }
+
+    .monitoring-chart-group h2,
+    .monitoring-table-heading h2 {
+        margin: 0 0 4pt;
+        font-size: 10pt;
+    }
+
+    .monitoring-chart-group {
+        font-size: 8pt;
+    }
+
+    .monitoring-gauge {
+        width: min(50pt, 100%);
+    }
+
+    .monitoring-gauge-percent {
+        font-size: 8pt;
+    }
+
+    .monitoring-time-metrics {
+        gap: 10pt;
+    }
+
+    .monitoring-time-metrics dd:not(.monitoring-time-note) {
+        font-size: 11pt;
+    }
+
+    .monitoring-table table {
+        table-layout: fixed;
+        font-size: 8pt;
+    }
+
+    .monitoring-table :is(th, td) {
+        padding: 3pt;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+
+    .monitoring-table th:nth-child(1) {
+        width: 15%;
+    }
+
+    .monitoring-table th:nth-child(2) {
+        width: 24%;
+    }
+
+    .monitoring-table th:nth-child(3) {
+        width: 17%;
+    }
+
+    .monitoring-table tr {
+        break-inside: avoid;
     }
 }

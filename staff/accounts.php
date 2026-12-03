@@ -647,7 +647,7 @@ require '../includes/header.php';
             );
             ?>
 
-            <div class="res-row <?= $staff_member['id'] == $actor['id'] ? 'is-you' : '' ?>">
+            <div class="res-row<?= $staff_member['id'] == $actor['id'] ? ' is-you' : '' ?><?= $staff_member['role'] === 'system_admin' ? ' is-protected' : '' ?>">
 
                 <!-- Green when the account is active, red when it is not -->
                 <span

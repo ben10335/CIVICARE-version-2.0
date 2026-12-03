@@ -379,5 +379,29 @@
     })();
     </script>
 
+<?php if($current_user === null || $current_user["role"] === "citizen"){ ?>
+    <script>
+        (() => {
+            const textFields = "input:not([type]), input[type=text], input[type=email], input[type=tel], input[type=search], textarea";
+
+            function trimField(field){
+                if(!field.readOnly && !field.disabled){
+                    field.value = field.value.trim();
+                }
+            }
+
+            document.addEventListener("focusout", (event) => {
+                if(event.target.matches(textFields)){
+                    trimField(event.target);
+                }
+            });
+
+            document.addEventListener("submit", (event) => {
+                event.target.querySelectorAll(textFields).forEach(trimField);
+            });
+        })();
+    </script>
+<?php } ?>
+
 </body>
 </html>

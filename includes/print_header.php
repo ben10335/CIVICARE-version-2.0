@@ -14,6 +14,7 @@
     //   $print_filters      ["Committee" => "Peace and Order", ...]
     //                       the filters the user actually chose, so the
     //                       paper says what it is a report of
+    //   $print_compact      one compact letterhead and title
     //
     // $pdo and $auth already exist on every page that includes this.
     // =================================================================
@@ -61,7 +62,7 @@
 <!-- The paper size itself is set in includes/header.php, because an
      @page rule has to be inside the document head. -->
 
-<div class="print-only print-head">
+<div class="print-only print-head<?php if(!empty($print_compact)){ echo " print-head-compact"; } ?>">
 
     <!-- The letterhead: the seal on the left, the barangay in the
          middle, the way an official barangay paper is headed. -->
@@ -106,13 +107,14 @@
     <h1 class="print-title"><?php echo htmlspecialchars($print_title);?></h1>
 
     <?php
-        if($print_subtitle !== ""){
+        if(empty($print_compact) && $print_subtitle !== ""){
     ?>
         <p class="print-subtitle"><?php echo htmlspecialchars($print_subtitle);?></p>
     <?php
         }
     ?>
 
+    <?php if(empty($print_compact)){ ?>
     <dl class="print-meta">
 
         <dt>Generated on</dt>
@@ -148,5 +150,6 @@
         </dd>
 
     </dl>
+    <?php } ?>
 
 </div>

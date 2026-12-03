@@ -19,9 +19,9 @@
             return ["Service Advisory", "Public Announcement", "Community Update"];
         }
 
-        // The three states an announcement can be in.
+        // The statuses offered in the staff list.
         public function statuses(){
-            return ["Draft", "Published", "Archived"];
+            return ["Published", "Archived"];
         }
 
         // =============================================================
@@ -130,7 +130,7 @@
         // Staff see every row, whatever the status.
         // =============================================================
 
-        public function show_announcements($status = ""){
+        public function show_announcements($status = "", $sort = "newest", $type = ""){
 
             $sql = "SELECT a.id,
                            a.title,
@@ -143,13 +143,22 @@
                     INNER JOIN users u ON u.id = a.created_by";
 
             $values = [];
+            $conditions = [];
 
             if($status !== ""){
-                $sql = $sql . " WHERE a.status = ?";
+                $conditions[] = "a.status = ?";
                 $values[] = $status;
             }
+            if($type !== ""){
+                $conditions[] = "a.announcement_type = ?";
+                $values[] = $type;
+            }
+            if($conditions){
+                $sql .= " WHERE " . implode(" AND ", $conditions);
+            }
 
-            $sql = $sql . " ORDER BY a.created_at DESC";
+            $order = $sort === "oldest" ? "ASC" : "DESC";
+            $sql .= " ORDER BY a.created_at $order, a.id $order";
 
             $statement = $this->pdo->prepare($sql);
             $statement->execute($values);
@@ -185,14 +194,12 @@
             ]);
         }
 
-        public function update_announcement($title, $content, $type, $status, $publish_at, $updated_by, $id){
+        public function update_announcement($title, $content, $type, $updated_by, $id){
 
             $sql = "UPDATE announcements
                     SET title             = ?,
                         content           = ?,
                         announcement_type = ?,
-                        status            = ?,
-                        publish_at        = ?,
                         updated_by        = ?
                     WHERE id = ?";
 
@@ -202,15 +209,12 @@
                 $title,
                 $content,
                 $type,
-                $status,
-                $publish_at,
                 $updated_by,
                 $id
             ]);
         }
 
-        // Archiving keeps the row. Nothing is ever deleted, because
-        // created_by and updated_by point at the users table.
+        // Archiving keeps the announcement available in the staff list.
         public function set_announcement_status($status, $updated_by, $id){
 
             $sql = "UPDATE announcements
@@ -220,6 +224,12 @@
             $statement = $this->pdo->prepare($sql);
 
             return $statement->execute([$status, $updated_by, $id]);
+        }
+
+        public function delete_announcement($id){
+            $statement = $this->pdo->prepare("DELETE FROM announcements WHERE id = ?");
+            $statement->execute([$id]);
+            return $statement->rowCount() > 0;
         }
 
         // Counts for the page intro: how many drafts, published, archived.

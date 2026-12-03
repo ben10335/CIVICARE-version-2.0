@@ -21,210 +21,146 @@
     }
 
     $announcements = new Announcements($pdo);
-    $message = "";
-    $message_type = "error";
-
-    // The page shows one thing at a time: the list, the "add" form
-    // (?add=1 in the address), or the "edit" form (?id=... in the address).
-    $show_add = isset($_GET["add"]);
-    $edit_id = $_GET["id"] ?? "";
-
-    // Empty values so the add form can print them before the first submit.
-    $title = "";
-    $content = "";
-    $announcement_type = "";
-    $status = "Draft";
-    $publish_at = "";
+    $message = $_SESSION["announcement_notice"] ?? "";
+    unset($_SESSION["announcement_notice"]);
+    $message_type = $message === "" ? "error" : "success";
 
     $types = $announcements->types();
     $statuses = $announcements->statuses();
+    $filter_status = $_GET["status"] ?? "";
+    if(!in_array($filter_status, $statuses, true)){
+        $filter_status = "";
+    }
+    $category = $_GET["category"] ?? "";
+    if(!in_array($category, $types, true)){
+        $category = "";
+    }
+    $sort = ($_GET["sort"] ?? "") === "oldest" ? "oldest" : "newest";
+    $list_params = ["status" => $filter_status, "sort" => $sort, "category" => $category];
+    $list_url = "announcements.php?" . http_build_query($list_params);
 
-    // ---------------------------------------------------------------
-    // Checks used by both the add form and the edit form.
-    // Returns an error message, or "" when everything is in order.
-    // ---------------------------------------------------------------
-    function m5_check_announcement($title, $content, $type, $status, $publish_at, $types, $statuses){
+    $open_dialog = isset($_GET["add"]);
+    $form_error = "";
+    $editing_id = "";
+    $title = "";
+    $content = "";
+    $announcement_type = "";
 
-        if($title === "" || mb_strlen($title) > 150){
-            return "Please type a title (up to 150 characters).";
+    if($_SERVER["REQUEST_METHOD"] === "GET" && isset($_GET["edit_data"])){
+        header("Content-Type: application/json; charset=UTF-8");
+        header("Cache-Control: no-store");
+
+        try{
+            $id = filter_var($_GET["edit_data"], FILTER_VALIDATE_INT);
+            $row = $id ? ($announcements->show_announcement($id)[0] ?? null) : null;
+            if($row === null){
+                http_response_code(404);
+                echo json_encode(["error" => "Announcement not found."]);
+            }else{
+                echo json_encode([
+                    "id" => $row["id"],
+                    "title" => $row["title"],
+                    "content" => $row["content"],
+                    "type" => $row["announcement_type"],
+                ], JSON_INVALID_UTF8_SUBSTITUTE);
+            }
+        }catch(PDOException $e){
+            error_log("Announcement editor error: " . $e->getMessage());
+            http_response_code(503);
+            echo json_encode(["error" => "The announcement could not be loaded."]);
         }
-
-        if($content === ""){
-            return "Please type the content of the announcement.";
-        }
-
-        if(!in_array($type, $types, true)){
-            return "Please choose a type from the list.";
-        }
-
-        if(!in_array($status, $statuses, true)){
-            return "Please choose a status from the list.";
-        }
-
-        if($publish_at !== "" && strtotime($publish_at) === false){
-            return "Please give a valid publish date and time.";
-        }
-
-        // A published announcement with no date would never appear.
-        if($status === "Published" && $publish_at === ""){
-            return "A published announcement needs a publish date and time.";
-        }
-
-        return "";
+        exit();
     }
 
-    // Turn the datetime-local value into what MySQL stores, or NULL.
-    function m5_publish_value($publish_at){
-
-        if($publish_at === ""){
-            return null;
-        }
-
-        return date("Y-m-d H:i:s", strtotime($publish_at));
-    }
-
-    // Add a new announcement
-    if(isset($_POST["add"])){
+    if(isset($_POST["add"]) || isset($_POST["update"])){
         $auth->check_csrf();
-
-        $title             = trim($_POST["title"] ?? "");
-        $content           = trim($_POST["content"] ?? "");
+        $open_dialog = true;
+        $is_edit = isset($_POST["update"]);
+        $editing_id = $is_edit ? filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT) : "";
+        $title = trim($_POST["title"] ?? "");
+        $content = trim($_POST["content"] ?? "");
         $announcement_type = trim($_POST["announcement_type"] ?? "");
-        $status            = trim($_POST["status"] ?? "Draft");
-        $publish_at        = trim($_POST["publish_at"] ?? "");
 
-        $message = m5_check_announcement($title, $content, $announcement_type, $status, $publish_at, $types, $statuses);
-
-        if($message === ""){
-            try{
-                $announcements->insert_announcement(
-                    $title,
-                    $content,
-                    $announcement_type,
-                    $status,
-                    m5_publish_value($publish_at),
-                    $actor["id"]
-                );
-
-                $message = "The announcement \"" . $title . "\" was saved.";
-                $message_type = "success";
-
-                // Go back to the list and clear the form.
-                $show_add = false;
-                $title = "";
-                $content = "";
-                $announcement_type = "";
-                $status = "Draft";
-                $publish_at = "";
-            }catch(PDOException $e){
-                error_log("Announcement add error: " . $e->getMessage());
-                $message = "The announcement could not be saved. Please try again.";
-            }
-        }
-    }
-
-    // Update an existing announcement
-    if(isset($_POST["update"])){
-        $auth->check_csrf();
-
-        $id                    = $_POST["id"] ?? "";
-        $new_title             = trim($_POST["title"] ?? "");
-        $new_content           = trim($_POST["content"] ?? "");
-        $new_announcement_type = trim($_POST["announcement_type"] ?? "");
-        $new_status            = trim($_POST["status"] ?? "Draft");
-        $new_publish_at        = trim($_POST["publish_at"] ?? "");
-
-        if(!filter_var($id, FILTER_VALIDATE_INT)){
-            $message = "Announcement not found.";
+        if($is_edit && !$editing_id){
+            $form_error = "Announcement not found.";
+        }elseif($title === "" || mb_strlen($title) > 150){
+            $form_error = "Please type a title (up to 150 characters).";
+        }elseif($content === ""){
+            $form_error = "Please type the content of the announcement.";
+        }elseif(!in_array($announcement_type, $types, true)){
+            $form_error = "Please choose a type from the list.";
         }else{
-            $message = m5_check_announcement($new_title, $new_content, $new_announcement_type, $new_status, $new_publish_at, $types, $statuses);
-
-            if($message === ""){
-                try{
-                    $rows = $announcements->show_announcement($id);
-
-                    if(count($rows) === 0){
-                        $message = "Announcement not found.";
-                    }else{
-                        $announcements->update_announcement(
-                            $new_title,
-                            $new_content,
-                            $new_announcement_type,
-                            $new_status,
-                            m5_publish_value($new_publish_at),
-                            $actor["id"],
-                            $id
-                        );
-
-                        $message = "Your changes to \"" . $new_title . "\" were saved.";
-                        $message_type = "success";
-
-                        // Go back to the list.
-                        $edit_id = "";
+            try{
+                if($is_edit){
+                    $existing = $announcements->show_announcement($editing_id)[0] ?? null;
+                    if($existing === null){
+                        throw new InvalidArgumentException("Announcement not found.");
                     }
-                }catch(PDOException $e){
-                    error_log("Announcement update error: " . $e->getMessage());
-                    $message = "The announcement could not be saved. Please try again.";
-                }
-            }
-        }
-    }
 
-    // Archive an announcement, or put an archived one back as a draft
-    if(isset($_POST["toggle"])){
-        $auth->check_csrf();
-
-        $id = $_POST["id"] ?? "";
-
-        if(!filter_var($id, FILTER_VALIDATE_INT)){
-            $message = "Announcement not found.";
-        }else{
-            try{
-                $rows = $announcements->show_announcement($id);
-
-                if(count($rows) === 0){
-                    $message = "Announcement not found.";
+                    $has_changes = $title !== trim($existing["title"])
+                        || str_replace("\r\n", "\n", $content) !== str_replace("\r\n", "\n", trim($existing["content"]))
+                        || $announcement_type !== $existing["announcement_type"];
+                    if($has_changes){
+                        $announcements->update_announcement($title, $content, $announcement_type, $actor["id"], $editing_id);
+                        $_SESSION["announcement_notice"] = "Your changes to \"" . $title . "\" were saved.";
+                    }
                 }else{
-                    // Archiving never deletes the row, so the record of
-                    // who posted it is kept.
-                    if($rows[0]["status"] === "Archived"){
-                        $announcements->set_announcement_status("Draft", $actor["id"], $id);
-                        $message = "\"" . $rows[0]["title"] . "\" was moved back to drafts.";
-                    }else{
-                        $announcements->set_announcement_status("Archived", $actor["id"], $id);
-                        $message = "\"" . $rows[0]["title"] . "\" is now archived.";
-                    }
-
-                    $message_type = "success";
+                    $announcements->insert_announcement($title, $content, $announcement_type, "Published", date("Y-m-d H:i:s"), $actor["id"]);
+                    $_SESSION["announcement_notice"] = "The announcement \"" . $title . "\" was published.";
                 }
+
+                header("Location: " . ($is_edit ? $list_url : "announcements.php"), true, 303);
+                exit();
+            }catch(InvalidArgumentException $e){
+                $form_error = $e->getMessage();
             }catch(PDOException $e){
-                error_log("Announcement status error: " . $e->getMessage());
-                $message = "The announcement could not be saved. Please try again.";
+                error_log("Announcement save error: " . $e->getMessage());
+                $form_error = "The announcement could not be saved. Please try again.";
             }
+        }
+    }elseif(isset($_POST["archive"]) || isset($_POST["delete"])){
+        $auth->check_csrf();
+        $id = filter_var($_POST["id"] ?? "", FILTER_VALIDATE_INT);
+        $archive = isset($_POST["archive"]);
+
+        try{
+            $row = $id ? ($announcements->show_announcement($id)[0] ?? null) : null;
+            if($row === null){
+                $message = "Announcement not found.";
+            }elseif($archive){
+                $announcements->set_announcement_status("Archived", $actor["id"], $id);
+                $_SESSION["announcement_notice"] = "The announcement was archived.";
+            }elseif($announcements->delete_announcement($id)){
+                $_SESSION["announcement_notice"] = "The announcement was deleted.";
+            }else{
+                $message = "Announcement not found.";
+            }
+
+            if(isset($_SESSION["announcement_notice"])){
+                header("Location: " . $list_url, true, 303);
+                exit();
+            }
+        }catch(PDOException $e){
+            error_log("Announcement removal error: " . $e->getMessage());
+            $message = "The announcement could not be updated. Please try again.";
         }
     }
 
     $rows = [];
-    $selected = [];
-
-    // Filter the list by status (?status= in the address).
-    $filter_status = $_GET["status"] ?? "";
-
-    if(!in_array($filter_status, $statuses, true)){
-        $filter_status = "";
-    }
-
     try{
-        $rows = $announcements->show_announcements($filter_status);
+        $rows = $announcements->show_announcements($filter_status, $sort, $category);
 
-        // An announcement was chosen for editing (?id= in the address).
-        if($edit_id !== ""){
-            if(filter_var($edit_id, FILTER_VALIDATE_INT)){
-                $selected = $announcements->show_announcement($edit_id);
-            }
-
-            if(count($selected) === 0 && $message === ""){
+        if($_SERVER["REQUEST_METHOD"] === "GET" && isset($_GET["id"])){
+            $id = filter_var($_GET["id"], FILTER_VALIDATE_INT);
+            $row = $id ? ($announcements->show_announcement($id)[0] ?? null) : null;
+            if($row === null){
                 $message = "Announcement not found.";
+            }else{
+                $open_dialog = true;
+                $editing_id = $row["id"];
+                $title = $row["title"];
+                $content = $row["content"];
+                $announcement_type = $row["announcement_type"];
             }
         }
     }catch(PDOException $e){
@@ -232,214 +168,112 @@
         $message = "The announcements could not be loaded.";
     }
 
+
     $page_title = "Announcements";
     require_once "../includes/header.php";
 ?>
 
-    <?php
-        if($show_add){
-    ?>
-        <a class="back-link" href="announcements.php">&larr; Back to Announcements</a>
-
-        <div class="page-intro">
-            <h1>Post an announcement</h1>
-        </div>
-
-        <section class="card wide-form">
-            <form method="POST">
+        <dialog id="announcement-post-dialog" class="confirm-dialog announcement-dialog" aria-labelledby="announcement-post-title"<?php if($open_dialog){ echo " data-open-on-load"; } ?>>
+            <header class="announcement-dialog-header">
+                <h2 id="announcement-post-title"><?php echo $editing_id !== "" ? "Edit announcement" : "Post an announcement";?></h2>
+                <button type="button" class="btn" id="cancel-announcement-post" aria-label="Close announcement form">
+                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="m6 6 12 12M18 6 6 18"/>
+                    </svg>
+                </button>
+            </header>
+            <form method="POST" action="<?php echo m1h($list_url);?>">
                 <?php echo $auth->csrf_field();?>
+                <input type="hidden" name="id" value="<?php echo m1h((string)$editing_id);?>">
+                <p id="announcement-form-error" class="alert alert-error" role="alert"<?php if($form_error === ""){ echo " hidden"; } ?>><?php echo m1h($form_error);?></p>
 
                 <div class="form-group">
-                    <label for="title">1. Title</label>
-                    <input type="text" id="title" name="title" value="<?php echo m1h($title);?>" maxlength="150" required>
+                    <label for="title">Title</label>
+                    <input type="text" id="title" name="title" value="<?php echo m1h($title);?>" maxlength="150" required autofocus>
                 </div>
 
-                <div class="form-group">
-                    <label for="announcement_type">2. Type of announcement</label>
-                    <div class="req-field has-icon">
-                        <select id="announcement_type" name="announcement_type" required>
-                        <span class="req">*</span>
-                    </div>
-                        <option value="">Choose a type</option>
-                        <?php
-                            foreach($types as $type){
-                        ?>
-                            <option value="<?php echo m1h($type);?>" <?php if($announcement_type === $type){ echo "selected"; } ?>>
-                                <?php echo m1h($type);?>
-                            </option>
-                        <?php
-                            }
-                        ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="content">3. Content</label>
+                <div class="form-group announcement-content-field">
+                    <label for="content">Content</label>
                     <div class="req-field">
-                        <textarea id="content" name="content" rows="10" required><?php echo m1h($content);?></textarea>
+                        <textarea id="content" name="content" rows="7" required><?php echo m1h($content);?></textarea>
                         <span class="req">*</span>
                     </div>
                 </div>
 
-                <div class="form-group">
-                    <label for="status">4. Status</label>
-                    <div class="req-field has-icon">
-                        <select id="status" name="status" required>
-                        <span class="req">*</span>
+                <div class="announcement-post-options">
+                    <div class="form-group">
+                        <label for="announcement_type">Type of announcement</label>
+                        <div class="req-field has-icon">
+                            <select id="announcement_type" name="announcement_type" required>
+                                <option value="" disabled hidden <?php if(!in_array($announcement_type, $types, true)){ echo "selected"; } ?>>Choose a type</option>
+                                <?php foreach($types as $type){ ?>
+                                    <option value="<?php echo m1h($type);?>" <?php if($announcement_type === $type){ echo "selected"; } ?>>
+                                        <?php echo m1h($type);?>
+                                    </option>
+                                <?php } ?>
+                            </select>
+                            <span class="req">*</span>
+                        </div>
                     </div>
-                        <?php
-                            foreach($statuses as $one_status){
-                        ?>
-                            <option value="<?php echo m1h($one_status);?>" <?php if($status === $one_status){ echo "selected"; } ?>>
-                                <?php echo m1h($one_status);?>
-                            </option>
-                        <?php
-                            }
-                        ?>
-                    </select>
+
                 </div>
 
-                <div class="form-group">
-                    <label for="publish_at">5. Publish date and time <span class="optional">Required when published</span></label>
-                    <input type="datetime-local" id="publish_at" name="publish_at" value="<?php echo m1h($publish_at);?>">
-                </div>
-
-                <div class="button-row">
-                    <button name="add" class="btn btn-primary"
-                            data-confirm="Save this announcement?"
-                            data-confirm-note="Residents see it once the status is Published and the publish time has passed."
-                            data-confirm-yes="Yes, save">Save announcement</button>
-                    <a href="announcements.php" class="btn">Cancel</a>
+                <div class="announcement-post-actions">
+                    <button type="submit" name="<?php echo $editing_id !== "" ? "update" : "add";?>" class="btn btn-primary btn-block">
+                        <?php echo $editing_id !== "" ? "Save changes" : "Post announcement";?>
+                    </button>
                 </div>
             </form>
-        </section>
-    <?php
-        }
-
-        foreach($selected as $row){
-
-            // The database keeps "2026-11-25 09:00:00"; the date field
-            // needs "2026-11-25T09:00".
-            $edit_publish_at = "";
-
-            if($row["publish_at"] !== null){
-                $edit_publish_at = date("Y-m-d\TH:i", strtotime($row["publish_at"]));
-            }
-    ?>
-        <a class="back-link" href="announcements.php">&larr; Back to Announcements</a>
-
-        <div class="page-intro">
-            <h1>Edit announcement</h1>
-        </div>
-
-        <section class="card wide-form">
-            <form method="POST">
-                <?php echo $auth->csrf_field();?>
-                <input type="hidden" name="id" value="<?php echo m1h($row["id"]);?>">
-
-                <div class="form-group">
-                    <label for="title">1. Title</label>
-                    <input type="text" id="title" name="title" value="<?php echo m1h($row["title"]);?>" maxlength="150" required>
-                </div>
-
-                <div class="form-group">
-                    <label for="announcement_type">2. Type of announcement</label>
-                    <div class="req-field has-icon">
-                        <select id="announcement_type" name="announcement_type" required>
-                        <span class="req">*</span>
-                    </div>
-                        <?php
-                            foreach($types as $type){
-                        ?>
-                            <option value="<?php echo m1h($type);?>" <?php if($row["announcement_type"] === $type){ echo "selected"; } ?>>
-                                <?php echo m1h($type);?>
-                            </option>
-                        <?php
-                            }
-                        ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="content">3. Content</label>
-                    <div class="req-field">
-                        <textarea id="content" name="content" rows="10" required>
-                        <span class="req">*</span>
-                    </div><?php echo m1h($row["content"]);?></textarea>
-                </div>
-
-                <div class="form-group">
-                    <label for="status">4. Status</label>
-                    <div class="req-field has-icon">
-                        <select id="status" name="status" required>
-                        <span class="req">*</span>
-                    </div>
-                        <?php
-                            foreach($statuses as $one_status){
-                        ?>
-                            <option value="<?php echo m1h($one_status);?>" <?php if($row["status"] === $one_status){ echo "selected"; } ?>>
-                                <?php echo m1h($one_status);?>
-                            </option>
-                        <?php
-                            }
-                        ?>
-                    </select>
-                </div>
-
-                <div class="form-group">
-                    <label for="publish_at">5. Publish date and time <span class="optional">Required when published</span></label>
-                    <input type="datetime-local" id="publish_at" name="publish_at" value="<?php echo m1h($edit_publish_at);?>">
-                </div>
-
-                <div class="button-row">
-                    <button name="update" class="btn btn-primary"
-                            data-confirm="Save these changes?"
-                            data-confirm-yes="Yes, save">Save changes</button>
-                    <a href="announcements.php" class="btn">Cancel</a>
-                </div>
-            </form>
-        </section>
-    <?php
-        }
-
-        // The list is shown only when no form is open.
-        if(!$show_add && count($selected) === 0){
-    ?>
-
+        </dialog>
         <div class="page-intro with-action">
             <div>
                 <h1>Announcements</h1>
             </div>
-            <a href="announcements.php?add=1" class="btn btn-primary">Post an announcement</a>
+            <button type="button" id="open-announcement-post" class="btn btn-primary" aria-haspopup="dialog">Post an announcement</button>
         </div>
 
-        <section class="card">
-            <div class="filter-grid">
+        <nav class="ann-status-filters" aria-label="Filter announcements by status">
+            <?php foreach(array_merge([""], $statuses) as $one_status){ ?>
+                <a href="announcements.php?<?php echo m1h(http_build_query(array_replace($list_params, ["status" => $one_status])));?>"
+                   class="btn btn-small<?php if($filter_status === $one_status){ echo " btn-primary"; } ?>"
+                   <?php if($filter_status === $one_status){ echo 'aria-current="page"'; } ?>>
+                    <?php echo $one_status === "" ? "All announcements" : m1h($one_status);?>
+                </a>
+            <?php } ?>
+        </nav>
 
-                <form method="GET" class="form-group wide">
-                    <label for="status_filter">Show</label>
-                    <select id="status_filter" name="status" onchange="this.form.submit()">
-                        <option value="">All announcements</option>
-                        <?php
-                            foreach($statuses as $one_status){
-                        ?>
-                            <option value="<?php echo m1h($one_status);?>" <?php if($filter_status === $one_status){ echo "selected"; } ?>>
-                                <?php echo m1h($one_status);?>
-                            </option>
-                        <?php
-                            }
-                        ?>
-                    </select>
-                </form>
-
-            </div>
-        </section>
+        <div class="ann-sort">
+            <form method="get" class="record-category-filter">
+                <input type="hidden" name="status" value="<?php echo m1h($filter_status);?>">
+                <input type="hidden" name="sort" value="<?php echo $sort;?>">
+                <label for="announcement-category-filter">Category</label>
+                <select id="announcement-category-filter" name="category" onchange="this.form.submit()">
+                    <option value="">All categories</option>
+                    <?php foreach($types as $type){ ?>
+                        <option value="<?php echo m1h($type);?>" <?php if($category === $type){ echo "selected"; } ?>>
+                            <?php echo m1h($type);?>
+                        </option>
+                    <?php } ?>
+                </select>
+                <noscript><button class="btn btn-small">Apply</button></noscript>
+            </form>
+            <?php $sort_label = $sort === "oldest" ? "Sort newest to oldest" : "Sort oldest to newest"; ?>
+            <span><?php echo $sort === "oldest" ? "Oldest to newest" : "Newest to oldest";?></span>
+            <a class="btn btn-small"
+               href="announcements.php?<?php echo m1h(http_build_query(array_replace($list_params, ["sort" => $sort === "oldest" ? "newest" : "oldest"])));?>"
+               aria-label="<?php echo $sort_label;?>" title="<?php echo $sort_label;?>">
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M4 6h9M4 12h7M4 18h5"/>
+                    <path d="<?php echo $sort === "oldest" ? "M18 18V6m-3 3 3-3 3 3" : "M18 6v12m-3-3 3 3 3-3";?>"/>
+                </svg>
+            </a>
+        </div>
 
         <?php
             if(count($rows) === 0){
         ?>
             <section class="card">
-                <p class="muted">There are no announcements here yet. Add the first one with the "Post an announcement" button.</p>
+                <p class="muted"><?php echo $filter_status !== "" || $category !== "" ? "No announcements match these filters." : "There are no announcements here yet.";?></p>
             </section>
         <?php
             }else{
@@ -455,11 +289,11 @@
                     $is_scheduled = $row["status"] === "Published"
                         && $row["publish_at"] !== null
                         && strtotime($row["publish_at"]) > time();
-                    $display_status = $is_scheduled ? "Scheduled" : $row["status"];
+                    $display_status = $is_scheduled ? "Scheduled" : ($row["status"] === "Draft" ? "Unpublished" : $row["status"]);
 
             ?>
 
-                <div class="ann-row ann-row-<?php echo m1h(strtolower($display_status));?>">
+                <div class="ann-row">
 
                     <div class="ann-row-main">
 
@@ -487,32 +321,22 @@
 
                     <div class="ann-row-actions">
 
-                        <a href="announcements.php?id=<?php echo m1h($row["id"]);?>" class="btn btn-icon-sm" title="Edit" aria-label="Edit">
+                        <a href="<?php echo m1h($list_url);?>&amp;id=<?php echo m1h($row["id"]);?>"
+                           class="btn btn-icon-sm" title="Edit" aria-label="Edit" aria-haspopup="dialog" data-edit-announcement="<?php echo m1h($row["id"]);?>">
                             <!-- Pencil -->
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 5l4 4"/>
                             </svg>
                         </a>
 
-                        <form method="POST" action="announcements.php">
+                        <form method="POST" action="<?php echo m1h($list_url);?>">
                             <?php echo $auth->csrf_field();?>
                             <input type="hidden" name="id" value="<?php echo m1h($row["id"]);?>">
 
                             <?php
-                                if($row["status"] === "Archived"){
+                                if($row["status"] !== "Archived"){
                             ?>
-                                <button name="toggle" class="btn btn-icon-sm" title="Move back to drafts" aria-label="Move back to drafts"
-                                        data-confirm="Move this back to drafts?"
-                                        data-confirm-note="Residents will no longer see it.">
-                                    <!-- Arrow out of a box -->
-                                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                                        <path d="M3 8h18v12H3z"/><path d="M12 16V5M8 9l4-4 4 4"/>
-                                    </svg>
-                                </button>
-                            <?php
-                                }else{
-                            ?>
-                                <button name="toggle" class="btn btn-icon-sm btn-danger" title="Archive" aria-label="Archive"
+                                <button name="archive" class="btn btn-icon-sm" title="Archive" aria-label="Archive"
                                         data-confirm="Archive this announcement?"
                                         data-confirm-note="It is kept, but residents will no longer see it."
                                         data-confirm-yes="Yes, archive">
@@ -524,6 +348,14 @@
                             <?php
                                 }
                             ?>
+                            <button name="delete" class="btn btn-icon-sm btn-danger" title="Delete" aria-label="Delete"
+                                    data-confirm="Delete this announcement?"
+                                    data-confirm-note="This permanently removes the announcement."
+                                    data-confirm-yes="Yes, delete">
+                                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 7h16m-10 0V4h4v3M6 7l1 13h10l1-13m-8 4v5m4-5v5"/>
+                                </svg>
+                            </button>
                         </form>
 
                     </div>
@@ -538,7 +370,68 @@
 
         <?php
             }
-        }
     ?>
+
+    <script>
+        (() => {
+            const dialog = document.getElementById("announcement-post-dialog");
+            if(typeof dialog.showModal !== "function"){
+                return;
+            }
+
+            const form = dialog.querySelector("form");
+            const heading = document.getElementById("announcement-post-title");
+            const submit = form.querySelector("button[type=submit]");
+            const error = document.getElementById("announcement-form-error");
+
+            function openComposer(announcement){
+                const editing = announcement !== null;
+                heading.textContent = editing ? "Edit announcement" : "Post an announcement";
+                submit.name = editing ? "update" : "add";
+                submit.textContent = editing ? "Save changes" : "Post announcement";
+                form.elements.namedItem("id").value = editing ? announcement.id : "";
+                form.elements.namedItem("title").value = editing ? announcement.title : "";
+                form.elements.namedItem("content").value = editing ? announcement.content : "";
+                form.elements.namedItem("announcement_type").value = editing ? announcement.type : "";
+                error.hidden = true;
+                dialog.showModal();
+            }
+
+            document.getElementById("open-announcement-post").addEventListener("click", () => openComposer(null));
+            document.getElementById("cancel-announcement-post").addEventListener("click", () => dialog.close());
+
+            let loading = false;
+            document.querySelector(".ann-rows")?.addEventListener("click", async (event) => {
+                const link = event.target.closest("[data-edit-announcement]");
+                if(!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey){
+                    return;
+                }
+                event.preventDefault();
+                if(loading){
+                    return;
+                }
+
+                loading = true;
+                try{
+                    const url = new URL(link.href);
+                    url.searchParams.delete("id");
+                    url.searchParams.set("edit_data", link.dataset.editAnnouncement);
+                    const response = await fetch(url);
+                    if(!response.ok){
+                        throw new Error("Announcement could not be loaded.");
+                    }
+                    openComposer(await response.json());
+                }catch(error){
+                    window.location.assign(link.href);
+                }finally{
+                    loading = false;
+                }
+            });
+
+            if(dialog.hasAttribute("data-open-on-load")){
+                dialog.showModal();
+            }
+        })();
+    </script>
 
 <?php require_once "../includes/footer.php"; ?>

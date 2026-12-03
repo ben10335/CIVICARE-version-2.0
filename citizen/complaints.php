@@ -210,7 +210,7 @@
     <form class="rl-search resident-surface" method="GET">
         <label class="sr-only" for="search">Search by reference number</label>
         <input type="text" id="search" name="search" value="<?php echo htmlspecialchars($search);?>" placeholder="Search a reference number, like CMP-2026-000001">
-        <button class="btn btn-primary rl-search-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg> Search</button>
+        <button class="btn rl-search-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg> Search</button>
         <?php
             if($search !== ""){
         ?>

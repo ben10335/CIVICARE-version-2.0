@@ -62,7 +62,7 @@
             <label for="q" class="sr-only">Search announcements</label>
             <input type="text" id="q" name="q" value="<?php echo m1h($search);?>" maxlength="100" placeholder="Search announcements">
 
-            <button class="btn btn-primary rl-search-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg> Search</button>
+            <button class="btn rl-search-btn"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><line x1="16.5" y1="16.5" x2="21" y2="21"></line></svg> Search</button>
 
             <?php
                 if($search !== ""){

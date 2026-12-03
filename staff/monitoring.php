@@ -51,11 +51,7 @@
         $date_to = "";
     }
 
-    // The boxes are typed as MM/DD/YYYY, the format this system shows
-    // everywhere. The database keeps a date as YYYY-MM-DD, so each one
-    // is turned round here: the typed text stays for the boxes and for
-    // the line that says what the report covers, and the turned-round
-    // copy is what the queries and the CSV link are given.
+    // Keep MM/DD/YYYY for the fields and YYYY-MM-DD for the database and CSV.
     if($date_from !== ""){
         $date_from = date("m/d/Y", strtotime($date_from));
     }
@@ -85,25 +81,17 @@
 
     $page_title = "Service Monitoring";
 
-    // What the printed copy says it is. The filters are passed in so
-    // the paper states which records it covers.
     $print_title = "Service Monitoring Report";
-    $print_subtitle = "How quickly complaints were answered and closed, complaint by complaint.";
+    $print_compact = true;
     $print_orientation = "landscape";
 
-    $print_department_name = "";
-
-    foreach($departments as $one_department){
-        if($department_id !== "" && $department_id == $one_department["id"]){
-            $print_department_name = $one_department["name"];
-        }
-    }
-
-    $print_filters = [
-        "Committee"    => $print_department_name,
-        "Status"        => $status,
-        "Reported from" => $date_from,
-        "Reported to"   => $date_to,
+    $total = (int)$summary["total"];
+    $resolved = (int)$summary["resolved"];
+    $overdue = (int)$summary["overdue"];
+    $complaint_breakdown = [
+        ["Resolved", $resolved, "#306347"],
+        ["Past deadline", $overdue, "#a23c38"],
+        ["Other complaints", $total - $resolved - $overdue, "#8094a5"],
     ];
 
     require_once "../includes/header.php";
@@ -115,48 +103,53 @@
         <h1>Service monitoring</h1>
     </div>
 
-    <div class="button-row report-actions">
-        <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "monitoring", "date_from" => $date_from_db, "date_to" => $date_to_db, "department_id" => $department_id, "status" => $status]);?>">Download CSV</a>
-        <button type="button" class="btn" onclick="window.print()">Print or save as PDF</button>
+    <div class="button-row report-actions monitoring-report-actions">
+        <div class="monitoring-report-downloads">
+            <a class="btn btn-primary" href="export.php?<?php echo http_build_query(["report" => "monitoring", "date_from" => $date_from_db, "date_to" => $date_to_db, "department_id" => $department_id, "status" => $status]);?>">Download CSV</a>
+            <button type="button" class="btn btn-primary" onclick="window.print()" title="Choose Save as PDF in the browser dialog">Save as PDF</button>
+        </div>
+        <button type="button" class="btn" onclick="window.print()">Print</button>
     </div>
 
-    <div class="stat-grid">
+    <div class="monitoring-chart">
+        <figure class="monitoring-chart-group" aria-labelledby="monitoring-counts-title">
+            <h2 id="monitoring-counts-title">Complaint counts</h2>
+            <ul class="monitoring-gauges">
+                <?php foreach($complaint_breakdown as [$label, $value, $color]){ ?>
+                    <?php $percent = $total > 0 ? round($value * 100 / $total, 1) : 0; ?>
+                    <li>
+                        <div class="monitoring-gauge">
+                            <svg viewBox="0 0 100 58" aria-hidden="true" fill="none" stroke-width="11">
+                                <path d="M10 50a40 40 0 0 1 80 0" stroke="#dce4db"/>
+                                <?php if($percent > 0){ ?>
+                                    <path d="M10 50a40 40 0 0 1 80 0" pathLength="100"
+                                          stroke="<?php echo $color;?>" stroke-dasharray="<?php echo $percent;?> 100"/>
+                                <?php } ?>
+                            </svg>
+                            <strong class="monitoring-gauge-percent"><?php echo $total > 0 ? $percent . "%" : "—";?></strong>
+                        </div>
+                        <div class="monitoring-gauge-label"><?php echo m1h($label);?></div>
+                        <strong><?php echo $value;?></strong>
+                    </li>
+                <?php } ?>
+            </ul>
+        </figure>
 
-        <div class="stat-card">
-            <p class="stat-label">Complaints</p>
-            <p class="stat-value"><?php echo m1h($summary["total"]);?></p>
-        </div>
-
-        <div class="stat-card">
-            <p class="stat-label">Resolved</p>
-            <p class="stat-value"><?php echo m1h($summary["resolved"]);?></p>
-            <p class="stat-note">
-                <?php
-                    if($summary["total"] > 0){
-                        echo m1h(round($summary["resolved"] * 100 / $summary["total"], 1)) . "% of the total";
-                    }else{
-                        echo "Nothing yet";
-                    }
-                ?>
-            </p>
-        </div>
-
-        <div class="stat-card">
-            <p class="stat-label">Average response</p>
-            <p class="stat-value"><?php echo m1h(m5_hours($summary["avg_response_hours"], "—"));?></p>
-            <p class="stat-note">Until the committee first acted</p>
-        </div>
-
-        <div class="stat-card">
-            <p class="stat-label">Average resolution</p>
-            <p class="stat-value"><?php echo m1h(m5_hours($summary["avg_resolution_hours"], "—"));?></p>
-        </div>
-
-        <div class="stat-card <?php if($summary["overdue"] > 0){ echo "warn"; } ?>">
-            <p class="stat-label">Past deadline</p>
-            <p class="stat-value"><?php echo m1h($summary["overdue"]);?></p>
-        </div>
-
+        <section class="monitoring-chart-group" aria-labelledby="monitoring-times-title">
+            <h2 id="monitoring-times-title">Average time</h2>
+            <dl class="monitoring-time-metrics">
+                <div>
+                    <dt>Average response</dt>
+                    <dd><?php echo m1h(m5_hours($summary["avg_response_hours"], "No data"));?></dd>
+                    <dd class="monitoring-time-note">Until the committee first acted</dd>
+                </div>
+                <div>
+                    <dt>Average resolution</dt>
+                    <dd><?php echo m1h(m5_hours($summary["avg_resolution_hours"], "No data"));?></dd>
+                    <dd class="monitoring-time-note">Until the complaint was resolved</dd>
+                </div>
+            </dl>
+        </section>
     </div>
 
     <section class="card no-print">
@@ -235,8 +228,8 @@
 
     </section>
 
-    <div class="section-heading">
-        <h2>Complaint by complaint</h2>
+    <div class="section-heading monitoring-table-heading">
+        <h2>Complaints (<?php echo $total;?>)</h2>
     </div>
 
     <?php
@@ -248,7 +241,7 @@
     <?php
         }else{
     ?>
-        <div class="table-wrap">
+        <div class="table-wrap monitoring-table">
             <table>
                 <thead>
                     <tr>
@@ -268,14 +261,14 @@
                         <tr>
                             <td>
                                 <strong><?php echo m1h($row["reference_no"] ?? "—");?></strong>
-                                <br>
-                                <small class="muted"><?php echo m1h(date("m/d/Y", strtotime($row["created_at"])));?></small>
+                                <br class="no-print">
+                                <small class="muted no-print"><?php echo m1h(date("m/d/Y", strtotime($row["created_at"])));?></small>
                             </td>
 
                             <td>
                                 <?php echo m1h($row["subject"]);?>
-                                <br>
-                                <small class="muted"><?php echo m1h($row["category_name"] ?? "No category");?></small>
+                                <br class="no-print">
+                                <small class="muted no-print"><?php echo m1h($row["category_name"] ?? "No category");?></small>
                             </td>
 
                             <td>
@@ -283,8 +276,8 @@
                                 <?php
                                     if($row["personnel_name"] !== null){
                                 ?>
-                                    <br>
-                                    <small class="muted"><?php echo m1h($row["personnel_name"]);?></small>
+                                    <br class="no-print">
+                                    <small class="muted no-print"><?php echo m1h($row["personnel_name"]);?></small>
                                 <?php
                                     }
                                 ?>
@@ -331,7 +324,6 @@
             </table>
         </div>
 
-        <p class="muted"><?php echo m1h(count($rows));?> complaint<?php if(count($rows) !== 1){ echo "s"; } ?> shown.</p>
     <?php
         }
     ?>

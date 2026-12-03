@@ -85,6 +85,17 @@
         $message = "Unable to load complaints.";
     }
 
+    $categories = array_values(array_unique(array_column($all_rows, "category_name")));
+    natcasesort($categories);
+    $selected_category = $_GET["category"] ?? "";
+    if(!in_array($selected_category, $categories, true)){
+        $selected_category = "";
+    }
+    if($selected_category !== ""){
+        $all_rows = array_filter($all_rows, static fn($row) => $row["category_name"] === $selected_category);
+    }
+    $category_query = $selected_category === "" ? "" : "&amp;category=" . rawurlencode($selected_category);
+
     $now = date("Y-m-d H:i:s");
 
     // How many complaints sit at each stage, so the list on the filter
@@ -147,7 +158,6 @@
 
 
     <div class="page-intro">
-        <p class="eyebrow">Complaint records</p>
         <h1>Complaints</h1>
     </div>
 
@@ -163,7 +173,7 @@
     ?>
     <nav class="cmp-filters" aria-label="Filter complaints">
         <?php foreach($filters as $value => [$label, $count]){ ?>
-            <a href="?show=<?php echo rawurlencode($value);?>&amp;sort=<?php echo $sort;?>"
+            <a href="?show=<?php echo rawurlencode($value);?>&amp;sort=<?php echo $sort . $category_query;?>"
                class="btn btn-small cmp-filter-<?php echo htmlspecialchars(strtolower($value));?>"
                <?php if($show === $value){ echo 'aria-current="page"'; } ?>>
                 <?php echo htmlspecialchars($label);?> (<?php echo $count;?>)
@@ -172,19 +182,23 @@
     </nav>
 
     <div class="cmp-sort-bar">
-        <ul class="cmp-status-legend" aria-label="Complaint status colors">
-            <?php foreach($filters as $value => [$label]){ ?>
-                <?php if($value !== "all"){ ?>
-                    <li>
-                        <span class="cmp-status-swatch cmp-filter-<?php echo htmlspecialchars(strtolower($value));?>" aria-hidden="true"></span>
-                        <?php echo htmlspecialchars($label);?>
-                    </li>
+        <form method="get" class="record-category-filter">
+            <input type="hidden" name="show" value="<?php echo htmlspecialchars($show);?>">
+            <input type="hidden" name="sort" value="<?php echo $sort;?>">
+            <label for="complaint-category-filter">Category</label>
+            <select id="complaint-category-filter" name="category" onchange="this.form.submit()">
+                <option value="">All categories</option>
+                <?php foreach($categories as $category){ ?>
+                    <option value="<?php echo htmlspecialchars($category);?>" <?php if($selected_category === $category){ echo "selected"; } ?>>
+                        <?php echo htmlspecialchars($category);?>
+                    </option>
                 <?php } ?>
-            <?php } ?>
-        </ul>
+            </select>
+            <noscript><button class="btn btn-small">Apply</button></noscript>
+        </form>
         <span><?php echo $sort === "oldest" ? "Oldest to newest" : "Newest to oldest";?></span>
         <a class="btn btn-small cmp-sort"
-           href="?show=<?php echo rawurlencode($show);?>&amp;sort=<?php echo $sort === "oldest" ? "newest" : "oldest";?>"
+           href="?show=<?php echo rawurlencode($show);?>&amp;sort=<?php echo ($sort === "oldest" ? "newest" : "oldest") . $category_query;?>"
            aria-label="Sort <?php echo $sort === "oldest" ? "newest to oldest" : "oldest to newest";?>"
            title="Sort <?php echo $sort === "oldest" ? "newest to oldest" : "oldest to newest";?>">
             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -217,7 +231,8 @@
                 $is_overdue = in_array($row["id"], $overdue_ids);
                 $complaint_photos = $photo_ids[$row["id"]] ?? [];
                 $can_assign_committee = $user["role"] === "lgu_admin" && !in_array($row["status"], $closed_statuses);
-                $action_label = $can_assign_committee && $row["department_id"] !== null
+                $is_reassignment = $can_assign_committee && $row["department_id"] !== null;
+                $action_label = $is_reassignment
                     ? "Change committee"
                     : $todo_button;
 
@@ -245,7 +260,7 @@
                     <h2 class="cmp-title"><?php echo htmlspecialchars($row["subject"]);?></h2>
 
                     <span class="cmp-badges">
-                        <?php if($row["status"] !== "Pending" || (!$is_overdue && $row["department_id"] !== null)){ ?>
+                        <?php if($row["status"] !== "Pending"){ ?>
                             <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
                         <?php } ?>
 
@@ -258,7 +273,10 @@
                         ?>
                         <?php if($needs_action || $can_assign_committee){ ?>
                             <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
-                               class="btn btn-small btn-primary"<?php if($can_assign_committee){ echo ' data-assign-committee'; } ?>><?php echo htmlspecialchars($action_label);?></a>
+                               class="btn btn-small<?php echo $is_reassignment ? " cmp-change-committee" : " btn-primary";?>"
+                               <?php if($can_assign_committee){ echo 'data-assign-committee aria-haspopup="dialog"'; } ?>>
+                                <?php echo htmlspecialchars($action_label);?>
+                            </a>
                         <?php } ?>
                     </span>
 
