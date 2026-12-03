@@ -12302,3 +12302,9 @@ html[data-text-size="xlarge"] {
 .main-content.public.home .site-footer {
     display: none;
 }
+
+@media (min-width: 901px) {
+    .appbar ~ .side-nav .nav-user > form {
+        display: none;
+    }
+}
