@@ -13993,3 +13993,109 @@ html body .split-login .intro-login button[name="login"] { min-height:48px; widt
 /* Center recovery link even after earlier overrides. */
 html body .split-login .intro-login .forgot-password > summary { width:100%; justify-content:center !important; text-align:center !important; }
 
+
+/* Civicare system title and search fix */
+@media screen {
+html:not([data-contrast="high"]) body .main-content :is(.page-intro,.welcome-block,.dashboard-welcome,.census-heading) {
+ background:linear-gradient(120deg,#123c2d,#26734d); color:#fff; border-radius:12px; border-bottom:3px solid #d4af37;
+}
+html:not([data-contrast="high"]) body .main-content :is(.page-intro,.welcome-block,.dashboard-welcome,.census-heading) :is(h1,h2,p) {color:#fff;}
+html:not([data-contrast="high"]) body .main-content :is(.page-intro,.welcome-block,.dashboard-welcome,.census-heading) .eyebrow {color:#f4d987;}
+html:not([data-contrast="high"]) body .main-content :is(.page-intro,.welcome-block,.dashboard-welcome,.census-heading) .btn-primary {background:#f1d477 !important;color:#123c2d !important;border-color:#f1d477 !important;}
+html body :is(.res-search,.ann-search,.post-search,.feed-search) > .form-group:first-child input {box-sizing:border-box;width:100%;min-height:56px;padding-inline:14px 60px;border-radius:10px;}
+html body :is(button.res-search-btn,button.ann-search-btn,button.post-search-btn,button.feed-search-btn).btn {display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;margin:0 6px 6px 0;flex-shrink:0;}
+html body :is(.res-search-btn,.ann-search-btn,.post-search-btn,.feed-search-btn,.rl-search-btn) svg.icon {width:21px;height:21px;min-width:21px;flex:0 0 21px;stroke:currentColor;stroke-width:2;fill:none;}
+html body :is(.rl-search,.census-search) input {box-sizing:border-box;min-height:48px;min-width:0;padding:10px 14px;border-radius:10px;}
+html body .rl-search-btn {min-height:48px;justify-content:center;gap:8px;}
+html body .appbar-search input {min-height:44px;padding-left:42px;}
+html body .appbar-search svg.icon {width:20px;height:20px;}
+html:not([data-contrast="high"]) body :is(.res-search,.ann-search,.post-search,.feed-search,.rl-search,.census-search) input:focus {outline:2px solid #26734d;outline-offset:1px;}
+@media(max-width:760px) {
+html body :is(.res-search,.ann-search,.post-search,.feed-search) {grid-template-columns:minmax(0,1fr);}
+html body :is(.res-search,.ann-search,.post-search,.feed-search) > .form-group:first-child,
+html body :is(.res-search,.ann-search,.post-search,.feed-search) > :is(.res-search-btn,.ann-search-btn,.post-search-btn,.feed-search-btn) {grid-area:1 / 1 / 2 / 2;}
+}
+}
+
+
+/* Civicare resident left controls V2 */
+@media screen {
+  html body:not(.cc-staff):has(.main-content.resident) {
+    --cc-float-base: max(16px, 1rem);
+    --cc-float-left: max(12px, env(safe-area-inset-left, 0px));
+  }
+  html body:not(.cc-staff):has(.main-content.resident) :is(#a11y-tab, #to_top) {
+    position: fixed !important;
+    left: var(--cc-float-left) !important;
+    right: auto !important;
+    margin: 0 !important;
+  }
+  html body:not(.cc-staff):has(.main-content.resident) #a11y-tab {
+    bottom: var(--cc-float-base) !important;
+    width: max-content !important;
+    height: 3rem !important;
+    min-height: 44px !important;
+    box-sizing: border-box;
+    border-radius: 999px;
+  }
+  html body:not(.cc-staff):has(.main-content.resident) #a11y-tab span { display: inline; }
+  html body:not(.cc-staff):has(.main-content.resident) #to_top {
+    bottom: calc(var(--cc-float-base) + max(3rem, 44px) + 12px) !important;
+  }
+  html body:not(.cc-staff):has(.main-content.resident) #a11y-panel {
+    left: var(--cc-float-left) !important;
+    right: auto !important;
+    bottom: calc(var(--cc-float-base) + max(3rem, 44px) + 12px) !important;
+    width: min(20rem, calc(100vw - 32px));
+    max-height: calc(100dvh - var(--cc-float-base) - max(3rem, 44px) - 24px);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+}
+@media screen and (max-width: 900px) {
+  html body:not(.cc-staff):has(.main-content.resident) {
+    --cc-float-base: calc(var(--resident-mobile-bottom, 4.75rem) + 0.5rem);
+  }
+}
+
+
+/* Civicare resident right controls V3 */
+@media screen {
+  html body:not(.cc-staff):has(.main-content.resident) {
+    --cc-float-base: max(16px, 1rem);
+    --cc-float-right: max(12px, env(safe-area-inset-right, 0px));
+  }
+  html body:not(.cc-staff):has(.main-content.resident) :is(#a11y-tab, #to_top) {
+    position: fixed !important;
+    right: var(--cc-float-right) !important;
+    left: auto !important;
+    margin: 0 !important;
+  }
+  html body:not(.cc-staff):has(.main-content.resident) #a11y-tab {
+    bottom: var(--cc-float-base) !important;
+    width: max-content !important;
+    height: 3rem !important;
+    min-height: 44px !important;
+    box-sizing: border-box;
+    border-radius: 999px;
+  }
+  html body:not(.cc-staff):has(.main-content.resident) #a11y-tab span { display: inline; }
+  html body:not(.cc-staff):has(.main-content.resident) #to_top {
+    bottom: calc(var(--cc-float-base) + max(3rem, 44px) + 12px) !important;
+  }
+  html body:not(.cc-staff):has(.main-content.resident) #a11y-panel {
+    right: var(--cc-float-right) !important;
+    left: auto !important;
+    bottom: calc(var(--cc-float-base) + max(3rem, 44px) + 12px + 3rem + 12px) !important;
+    width: min(20rem, calc(100vw - 32px));
+    max-height: calc(100dvh - var(--cc-float-base) - max(3rem, 44px) - 3rem - 36px);
+    overflow-y: auto;
+    box-sizing: border-box;
+  }
+}
+@media screen and (max-width: 900px) {
+  html body:not(.cc-staff):has(.main-content.resident) {
+    --cc-float-base: calc(var(--resident-mobile-bottom, 4.75rem) + 0.5rem);
+  }
+}
+
