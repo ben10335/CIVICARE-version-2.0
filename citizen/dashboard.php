@@ -67,7 +67,7 @@
             $initials = mb_substr($row["first_name"], 0, 1) . mb_substr($row["last_name"], 0, 1);
     ?>
 
-    <div class="fb">
+    <div class="resident-dashboard">
 
     <div class="feed">
 
@@ -183,56 +183,45 @@
 
     </div>
 
+    <?php
+        if(count($news) > 0){
+    ?>
     <aside class="rail">
+        <h2 class="rail-head">From the barangay</h2>
 
         <?php
-            if(count($news) > 0){
+            foreach($news as $one_news){
+
+                $type_class = strtolower(str_replace(" ", "-", $one_news["announcement_type"]));
+                $plain = strip_tags($one_news["content"]);
         ?>
-            <h2 class="rail-head">From the barangay</h2>
+            <article class="post <?php echo htmlspecialchars($type_class);?>">
 
-            <?php
-                foreach($news as $one_news){
+                <div class="post-head">
+                    <img class="post-avatar" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
 
-                    $type_class = strtolower(str_replace(" ", "-", $one_news["announcement_type"]));
-                    $plain = strip_tags($one_news["content"]);
-            ?>
-                <article class="post <?php echo htmlspecialchars($type_class);?>">
+                    <span class="post-who">
+                        <span class="post-author"><?php echo htmlspecialchars($lgu_name);?></span>
+                        <span class="post-time"><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($one_news["publish_at"])));?></span>
+                    </span>
 
-                    <div class="post-head">
-                        <img class="post-avatar" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
+                    <span class="post-type"><?php echo htmlspecialchars($one_news["announcement_type"]);?></span>
+                </div>
 
-                        <span class="post-who">
-                            <span class="post-author"><?php echo htmlspecialchars($lgu_name);?></span>
-                            <span class="post-time"><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($one_news["publish_at"])));?></span>
-                        </span>
+                <h3 class="post-title"><?php echo htmlspecialchars($one_news["title"]);?></h3>
 
-                        <span class="post-type"><?php echo htmlspecialchars($one_news["announcement_type"]);?></span>
-                    </div>
+                <p class="post-text"><?php echo htmlspecialchars(mb_strimwidth($plain, 0, 220, "..."));?></p>
 
-                    <h3 class="post-title"><?php echo htmlspecialchars($one_news["title"]);?></h3>
+                <a class="post-more" href="<?php echo BASE_URL;?>Announcement_view.php?id=<?php echo htmlspecialchars($one_news["id"]);?>">Read the full post</a>
 
-                    <p class="post-text"><?php echo nl2br(htmlspecialchars($plain));?></p>
-
-                </article>
-            <?php
-                }
-            ?>
+            </article>
         <?php
             }
         ?>
-
-        <section class="rail-card">
-            <h2 class="rail-head">What you can report</h2>
-            <ul class="rail-list">
-                <li>Garbage that was not collected</li>
-                <li>A broken streetlight</li>
-                <li>A clogged canal or flooding</li>
-                <li>Stray dogs</li>
-                <li>Noise at night</li>
-            </ul>
-        </section>
-
     </aside>
+    <?php
+        }
+    ?>
 
     </div>
 
