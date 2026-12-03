@@ -1,232 +1,185 @@
 <?php
-    require_once "../dbconn.php";
-    require_once "../civicare_functions.php";
-    require_once "../classes/Announcements.php";
+require_once '../dbconn.php';
+require_once '../civicare_functions.php';
+require_once '../classes/Announcements.php';
 
-    $auth = new Auth($pdo);
-    $auth->require_role(["citizen"]);
+$auth = new Auth($pdo);
+$auth->require_role(['citizen']);
+$user = $auth->user();
 
-    $user = $auth->user();
+$my_complaints = null;
+$latest_announcements = null;
+$open_count = 0;
+$resolved_count = 0;
+$open_statuses = ['Pending', 'Under Investigation', 'Action Taken'];
 
-    $users = new Users($pdo);
-    $rows = $users->show_update_data($user["id"]);
+try {
+    $complaints = new Complaints($pdo);
+    $my_complaints = $complaints->show_citizen_complaints($user['id'], '');
 
-    $my_complaints = [];
-    $news = [];
+    foreach ($my_complaints as $complaint) {
+        $status = $complaint['status'];
 
-    $status_counts = [
-        "Pending"             => 0,
-        "Under Investigation" => 0,
-        "Action Taken"        => 0,
-        "Resolved"            => 0,
-        "Rejected"            => 0,
-    ];
-
-    try{
-        $complaints = new Complaints($pdo);
-        $my_complaints = $complaints->show_citizen_complaints($user["id"], "");
-
-        foreach($my_complaints as $one_complaint){
-
-            if(isset($status_counts[$one_complaint["status"]])){
-                $status_counts[$one_complaint["status"]] = $status_counts[$one_complaint["status"]] + 1;
-            }
+        if (in_array($status, $open_statuses, true)) {
+            $open_count++;
+        } elseif ($status === 'Resolved') {
+            $resolved_count++;
         }
-
-        $news = array_slice((new Announcements($pdo))->show_public_announcements("", ""), 0, 3);
-    }catch(PDOException $e){
-        error_log("Resident home error: " . $e->getMessage());
     }
+} catch (PDOException $e) {
+    error_log('Resident reports error: ' . $e->getMessage());
+}
 
-    $open_count = $status_counts["Pending"] + $status_counts["Under Investigation"] + $status_counts["Action Taken"];
+try {
+    $announcements = new Announcements($pdo);
+    $latest_announcements = array_slice($announcements->show_public_announcements(), 0, 3);
+} catch (PDOException $e) {
+    error_log('Resident announcements error: ' . $e->getMessage());
+}
 
-    function m2_status_class($status){
+$recent_reports = array_slice($my_complaints ?? [], 0, 4);
+$status_classes = [
+    'Pending' => 'pending',
+    'Under Investigation' => 'pending',
+    'Action Taken' => 'action-taken',
+    'Resolved' => '',
+    'Rejected' => 'rejected',
+];
 
-        if($status === "Resolved"){
-            return "";
-        }
+$submit_url = BASE_URL . 'citizen/submit_complaint.php';
+$reports_url = BASE_URL . 'citizen/complaints.php';
+$announcements_url = BASE_URL . 'Announcements.php';
 
-        if($status === "Rejected"){
-            return "rejected";
-        }
-
-        if($status === "Action Taken"){
-            return "action-taken";
-        }
-
-        return "pending";
-    }
-
-    $page_title = "My Dashboard";
-    require_once "../includes/header.php";
+$page_title = 'My Dashboard';
+require_once '../includes/header.php';
 ?>
 
-    <?php
-        foreach($rows as $row){
-
-            $initials = mb_substr($row["first_name"], 0, 1) . mb_substr($row["last_name"], 0, 1);
-    ?>
-
-    <div class="resident-dashboard">
-
-    <div class="feed">
-
-        <section class="composer">
-
-            <div class="composer-top">
-                <span class="composer-avatar"><?php echo htmlspecialchars(mb_strtoupper($initials));?></span>
-
-                <a class="composer-box" href="<?php echo BASE_URL;?>citizen/submit_complaint.php">
-                    Hi <?php echo htmlspecialchars($row["first_name"]);?>, anong problema sa inyong lugar?
-                </a>
-            </div>
-
-            <div class="composer-actions">
-
-                <a class="composer-link" href="<?php echo BASE_URL;?>citizen/submit_complaint.php">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-                    Report a problem
-                </a>
-
-                <a class="composer-link" href="<?php echo BASE_URL;?>citizen/complaints.php">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"/><path d="M14 3v5h5M8 13h8M8 17h6"/></svg>
-                    My reports
-                </a>
-
-                <a class="composer-link" href="<?php echo BASE_URL;?>citizen/feedback.php">
-                    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l2.4 4.9 5.4.8-3.9 3.8.9 5.4-4.8-2.5-4.8 2.5.9-5.4L4.2 9.7l5.4-.8z"/></svg>
-                    Rate a service
-                </a>
-
-            </div>
-
-        </section>
-
-        <div class="tally">
-
-            <a class="tally-item" href="<?php echo BASE_URL;?>citizen/complaints.php">
-                <span class="tally-num"><?php echo htmlspecialchars(count($my_complaints));?></span>
-                <span class="tally-word">Reports sent</span>
-            </a>
-
-            <a class="tally-item" href="<?php echo BASE_URL;?>citizen/complaints.php">
-                <span class="tally-num"><?php echo htmlspecialchars($open_count);?></span>
-                <span class="tally-word">Still being worked on</span>
-            </a>
-
-            <a class="tally-item" href="<?php echo BASE_URL;?>citizen/complaints.php">
-                <span class="tally-num"><?php echo htmlspecialchars($status_counts["Resolved"]);?></span>
-                <span class="tally-word">Fixed already</span>
-            </a>
-
+<div class="resident-dashboard">
+    <section class="dashboard-welcome">
+        <div>
+            <h1>Welcome, <?= m1h($user['first_name']) ?>!</h1>
+            <p>Report a problem and track its progress.</p>
         </div>
 
-        <?php
-            if(count($my_complaints) === 0){
-        ?>
-            <article class="post blank">
-                <h2 class="post-title">Nothing reported yet</h2>
-                <p class="post-text">Anything you send will show up here, with where it stands.</p>
-                <a class="btn btn-primary" href="<?php echo BASE_URL;?>citizen/submit_complaint.php">Report a problem</a>
-            </article>
-        <?php
-            }else{
-        ?>
-            <h2 class="feed-head">My recent reports</h2>
+        <a class="btn btn-primary" href="<?= m1h($submit_url) ?>">
+            <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14M5 12h14"/>
+            </svg>
+            Report a problem
+        </a>
+    </section>
 
-            <?php
-                foreach(array_slice($my_complaints, 0, 4) as $one_complaint){
-            ?>
-                <article class="post">
+    <?php if ($my_complaints !== null): ?>
+        <dl class="dashboard-stats" aria-label="Report totals">
+            <div>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="M5 3h10l4 4v14H5zM14 3v5h5M8 13h8M8 17h6"/>
+                </svg>
+                <dt>Reports sent</dt>
+                <dd><?= count($my_complaints) ?></dd>
+            </div>
 
-                    <div class="post-head">
-                        <span class="post-avatar as-text"><?php echo htmlspecialchars(mb_strtoupper($initials));?></span>
+            <div>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M12 7v5l3 2"/>
+                </svg>
+                <dt>In progress</dt>
+                <dd><?= $open_count ?></dd>
+            </div>
 
-                        <span class="post-who">
-                            <span class="post-author">You reported this</span>
-                            <span class="post-time">
-                                <?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($one_complaint["created_at"])));?>
-                                &middot;
-                                <?php echo htmlspecialchars($one_complaint["reference_no"]);?>
-                            </span>
-                        </span>
+            <div>
+                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M8 12l3 3 5-6"/>
+                </svg>
+                <dt>Resolved</dt>
+                <dd><?= $resolved_count ?></dd>
+            </div>
+        </dl>
+    <?php endif; ?>
 
-                        <span class="status <?php echo htmlspecialchars(m2_status_class($one_complaint["status"]));?>">
-                            <?php
-                                if($one_complaint["status"] === "Rejected"){
-                                    echo "Rejected / Invalid";
-                                }else{
-                                    echo htmlspecialchars($one_complaint["status"]);
-                                }
-                            ?>
-                        </span>
-                    </div>
+    <div class="dashboard-panels">
+        <section class="dashboard-panel" aria-labelledby="barangay_news">
+            <div class="dashboard-panel-heading">
+                <h2 id="barangay_news">Barangay announcements</h2>
 
-                    <h3 class="post-title"><?php echo htmlspecialchars($one_complaint["subject"]);?></h3>
+                <?php if (!empty($latest_announcements)): ?>
+                    <a href="<?= m1h($announcements_url) ?>">View all announcements</a>
+                <?php endif; ?>
+            </div>
 
-                    <p class="post-text">
-                        <?php echo htmlspecialchars($one_complaint["category_name"]);?>
-                        &middot;
-                        <?php echo htmlspecialchars($one_complaint["purok"]);?>
-                    </p>
-
-                    <a class="post-more" href="<?php echo BASE_URL;?>citizen/complaints.php">Follow this report</a>
-
-                </article>
-            <?php
-                }
-            ?>
-        <?php
-            }
-
-        ?>
-
-    </div>
-
-    <?php
-        if(count($news) > 0){
-    ?>
-    <aside class="rail">
-        <h2 class="rail-head">From the barangay</h2>
-
-        <?php
-            foreach($news as $one_news){
-
-                $type_class = strtolower(str_replace(" ", "-", $one_news["announcement_type"]));
-                $plain = strip_tags($one_news["content"]);
-        ?>
-            <article class="post <?php echo htmlspecialchars($type_class);?>">
-
-                <div class="post-head">
-                    <img class="post-avatar" src="<?php echo BASE_URL;?>assets/img/barangay-seal.png" alt="">
-
-                    <span class="post-who">
-                        <span class="post-author"><?php echo htmlspecialchars($lgu_name);?></span>
-                        <span class="post-time"><?php echo htmlspecialchars(date("m/d/Y g:i A", strtotime($one_news["publish_at"])));?></span>
-                    </span>
-
-                    <span class="post-type"><?php echo htmlspecialchars($one_news["announcement_type"]);?></span>
+            <?php if ($latest_announcements === null): ?>
+                <div class="dashboard-entry">
+                    <p>Announcements are temporarily unavailable.</p>
                 </div>
+            <?php elseif ($latest_announcements === []): ?>
+                <div class="dashboard-entry">
+                    <p>No announcements yet.</p>
+                </div>
+            <?php else: ?>
+                <?php foreach ($latest_announcements as $announcement): ?>
+                    <?php
+                    $announcement_url = BASE_URL . 'Announcement_view.php?id=' . (int) $announcement['id'];
+                    $publish_date = date('M j, Y', strtotime($announcement['publish_at']));
+                    $summary = mb_strimwidth(strip_tags($announcement['content']), 0, 220, '...');
+                    ?>
 
-                <h3 class="post-title"><?php echo htmlspecialchars($one_news["title"]);?></h3>
+                    <article class="dashboard-entry">
+                        <h3>
+                            <a href="<?= m1h($announcement_url) ?>"><?= m1h($announcement['title']) ?></a>
+                        </h3>
+                        <p>
+                            <?= m1h($announcement['announcement_type']) ?> &middot; <?= m1h($publish_date) ?>
+                        </p>
+                        <p><?= m1h($summary) ?></p>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
 
-                <p class="post-text"><?php echo htmlspecialchars(mb_strimwidth($plain, 0, 220, "..."));?></p>
+        <section class="dashboard-panel" aria-labelledby="recent_reports">
+            <div class="dashboard-panel-heading">
+                <h2 id="recent_reports">Recent reports</h2>
 
-                <a class="post-more" href="<?php echo BASE_URL;?>Announcement_view.php?id=<?php echo htmlspecialchars($one_news["id"]);?>">Read the full post</a>
+                <?php if ($recent_reports !== []): ?>
+                    <a href="<?= m1h($reports_url) ?>">View all reports</a>
+                <?php endif; ?>
+            </div>
 
-            </article>
-        <?php
-            }
-        ?>
-    </aside>
-    <?php
-        }
-    ?>
+            <?php if ($my_complaints === null): ?>
+                <div class="dashboard-entry">
+                    <p>Reports are temporarily unavailable.</p>
+                </div>
+            <?php elseif ($recent_reports === []): ?>
+                <div class="dashboard-entry">
+                    <h3>No reports yet</h3>
+                    <p>Reports you submit will appear here with their status.</p>
+                </div>
+            <?php else: ?>
+                <?php foreach ($recent_reports as $report): ?>
+                    <?php
+                    $report_url = $reports_url . '?id=' . (int) $report['id'];
+                    $report_date = date('M j, Y', strtotime($report['created_at']));
+                    $status = $report['status'];
+                    $status_class = $status_classes[$status] ?? '';
+                    $status_label = $status === 'Rejected' ? 'Rejected / Invalid' : $status;
+                    ?>
 
+                    <article class="dashboard-entry dashboard-report">
+                        <div>
+                            <h3>
+                                <a href="<?= m1h($report_url) ?>"><?= m1h($report['subject']) ?></a>
+                            </h3>
+                            <p><?= m1h($report['reference_no']) ?> &middot; <?= m1h($report_date) ?></p>
+                            <p><?= m1h($report['category_name']) ?> &middot; <?= m1h($report['purok']) ?></p>
+                        </div>
+                        <span class="status <?= m1h($status_class) ?>"><?= m1h($status_label) ?></span>
+                    </article>
+                <?php endforeach; ?>
+            <?php endif; ?>
+        </section>
     </div>
+</div>
 
-    <?php
-        }
-    ?>
-
-<?php require_once "../includes/footer.php"; ?>
+<?php require_once '../includes/footer.php'; ?>

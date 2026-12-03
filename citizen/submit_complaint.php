@@ -11,12 +11,6 @@
             return false;
         }
 
-        // Laughter typed out, and nothing else. The test used to look
-        // for "haha" anywhere in the text, which threw out ordinary
-        // Tagalog: naghahalungkat, naghihintay, nagtatanim. It has to
-        // be the whole word now, and three syllables of it, so a
-        // resident writing in their own language is not told their
-        // report is nonsense.
         if(preg_match("/\\b(?:ha|he|hi|ja|ja){3,}\\b|\\blol\\b|\\bhehe\\b|\\bhaha\\b/iu", $text) === 1){
             return false;
         }
@@ -77,7 +71,6 @@
     }
 
     $auth = new Auth($pdo);
-
     $auth->require_role(["citizen"]);
 
     $complaints = new Complaints($pdo);
@@ -86,9 +79,7 @@
     $message_type = "error";
 
     $citizen_id = $auth->user()["id"];
-
     $max_files = $settings->get("max_evidence_files", "3");
-
     $photos = [];
 
     if(isset($_FILES["photos"]) && is_array($_FILES["photos"]["name"])){
@@ -182,7 +173,7 @@
         }elseif(mb_strlen($purok) > 50){
             $message = "Location details are too long.";
         }elseif(mb_strlen($landmark) > 150){
-            $message = "The extra directions must be 150 characters or fewer.";
+            $message = "The extra directions are too long.";
         }elseif($landmark !== "" && mb_strlen($landmark) < 5){
             $message = "Please write the extra directions in full, or leave the box empty.";
         }elseif($landmark !== "" && !preg_match("/^[\p{L}\p{N} .,\-\/#'()]+$/u", $landmark)){
@@ -214,7 +205,15 @@
                         $save_landmark = null;
                     }
 
-                    $complaint_id = $complaints->insert_complaint($citizen_id, $category_id, $subject, $description, $purok, null, $save_landmark);
+                    $complaint_id = $complaints->insert_complaint(
+                        $citizen_id,
+                        $category_id,
+                        $subject,
+                        $description,
+                        $purok,
+                        null,
+                        $save_landmark
+                    );
 
                     $complaints->update_location($latitude, $longitude, $complaint_id);
 
@@ -226,7 +225,14 @@
                             $original_name = mb_substr(basename($photo["name"]), 0, 255);
 
                             if(move_uploaded_file($photo["tmp_name"], "../uploads/evidence/" . $stored_name)){
-                                $complaints->insert_evidence($complaint_id, $citizen_id, $stored_name, $original_name, $mime_type, $photo["size"]);
+                                $complaints->insert_evidence(
+                                    $complaint_id,
+                                    $citizen_id,
+                                    $stored_name,
+                                    $original_name,
+                                    $mime_type,
+                                    $photo["size"]
+                                );
                             }
                         }
                     }
@@ -257,33 +263,30 @@
     require_once "../includes/header.php";
 ?>
 
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 
+<form class="sb report-form" method="POST" enctype="multipart/form-data">
+    <?= $auth->csrf_field() ?>
 
-    <form class="sb" method="POST" enctype="multipart/form-data">
-
-        <?php echo $auth->csrf_field();?>
-
+    <header class="report-intro">
         <h1 class="sb-title">Report a problem</h1>
+        <p>Describe the problem and mark its location so the barangay knows where to help.</p>
+    </header>
 
-        <section class="sb-card">
-
-            <h2 class="sb-head"><span class="sb-step">1</span> What happened</h2>
+    <div class="report-grid">
+        <section class="sb-card" aria-labelledby="report_details">
+            <h2 class="sb-head" id="report_details"><span class="sb-step">1</span> What happened</h2>
 
             <div class="sb-row">
-                <label for="category_id">Kind of problem</label>
+                <label for="category_id">Type of problem</label>
                 <div class="sb-field">
                     <select id="category_id" name="category_id" required>
                         <option value="">Choose one</option>
-                        <?php
-                            foreach($categories as $category){
-                        ?>
-                            <option value="<?php echo htmlspecialchars($category["id"]);?>" <?php if($category_id == $category["id"]){ echo "selected"; } ?>>
-                                <?php echo htmlspecialchars($category["name"]);?>
+                        <?php foreach ($categories as $category): ?>
+                            <option value="<?= m1h($category['id']) ?>" <?= $category_id == $category['id'] ? 'selected' : '' ?>>
+                                <?= m1h($category['name']) ?>
                             </option>
-                        <?php
-                            }
-                        ?>
+                        <?php endforeach; ?>
                     </select>
                 </div>
             </div>
@@ -291,323 +294,348 @@
             <div class="sb-row">
                 <label for="subject">Short title</label>
                 <div class="sb-field">
-                    <input type="text" id="subject" name="subject" value="<?php echo htmlspecialchars($subject);?>" maxlength="150" placeholder="Streetlight not working" required>
+                    <input type="text" id="subject" name="subject" value="<?= m1h($subject) ?>"
+                           maxlength="150" placeholder="Streetlight not working" required>
                 </div>
             </div>
 
             <div class="sb-row">
-                <label for="description">What happened <span class="optional">At least 20 characters</span></label>
+                <label for="description">Description</label>
                 <div class="sb-field">
-                    <textarea id="description" name="description" rows="5" maxlength="2000" placeholder="Tell us what happened and what help you need." required><?php echo htmlspecialchars($description);?></textarea>
+                    <textarea id="description" name="description" rows="5" maxlength="2000"
+                              placeholder="Tell us what happened and what help you need."
+                              aria-describedby="description_hint" required><?= m1h($description) ?></textarea>
+                    <span class="form-hint" id="description_hint">Use at least 20 characters. Include when it happened and who is affected.</span>
                 </div>
             </div>
-
         </section>
 
-        <section class="sb-card">
-
-            <h2 class="sb-head"><span class="sb-step">2</span> Where it is</h2>
+        <section class="sb-card" aria-labelledby="report_location">
+            <h2 class="sb-head" id="report_location"><span class="sb-step">2</span> Where it is</h2>
 
             <div class="sb-row">
                 <label for="purok">Purok or zone</label>
                 <div class="sb-field">
-                    <input type="text" id="purok" name="purok" value="<?php echo htmlspecialchars($purok);?>" maxlength="50" placeholder="Purok 3" required>
+                    <input type="text" id="purok" name="purok" value="<?= m1h($purok) ?>"
+                           maxlength="50" placeholder="Purok 3" required>
                 </div>
             </div>
 
-            <div class="sb-row wide">
-                <label for="map">Point to the place</label>
+            <div class="sb-row">
                 <div class="sb-field">
-                    <span class="form-hint">Tap inside the yellow area or drag the pin to the location.</span>
-
-                    <div id="map" class="map-pick"></div>
+                    <h3 class="report-map-heading" id="location_map_heading">Mark the location on the map</h3>
+                    <p class="form-hint" id="location_hint">Tap inside the yellow area or drag the blue pin to the right spot.</p>
+                    <div id="map" class="map-pick" role="region" aria-labelledby="location_map_heading" aria-describedby="location_hint"></div>
 
                     <div class="map-tools">
-                        <button type="button" id="locate_btn" class="btn btn-block">Use my location</button>
+                        <button type="button" id="locate_btn" class="btn">Use my location</button>
+                        <p id="map_note" class="map-note" role="status">Drag the blue pin to the exact place of the problem.</p>
                     </div>
 
-                    <p id="map_note" class="map-note">Drag the blue pin to the exact place of the problem.</p>
-
-                    <input type="hidden" id="latitude" name="latitude" value="<?php echo htmlspecialchars($latitude);?>">
-                    <input type="hidden" id="longitude" name="longitude" value="<?php echo htmlspecialchars($longitude);?>">
+                    <input type="hidden" id="latitude" name="latitude" value="<?= m1h($latitude) ?>">
+                    <input type="hidden" id="longitude" name="longitude" value="<?= m1h($longitude) ?>">
                 </div>
             </div>
 
             <div class="sb-row">
                 <label for="landmark">Extra directions <span class="optional">Optional</span></label>
                 <div class="sb-field">
-                    <input type="text" id="landmark" name="landmark" value="<?php echo htmlspecialchars($landmark);?>" maxlength="150" placeholder="Beside the blue gate, second house from the corner">
+                    <input type="text" id="landmark" name="landmark" value="<?= m1h($landmark) ?>"
+                           maxlength="150" placeholder="Beside the blue gate" aria-describedby="landmark_hint">
+                    <span class="form-hint" id="landmark_hint">Tell us about a nearby landmark. Leave out links.</span>
                 </div>
             </div>
-
         </section>
+    </div>
 
-        <section class="sb-card">
+    <section class="sb-card" aria-labelledby="report_photos">
+        <h2 class="sb-head" id="report_photos"><span class="sb-step">3</span> Photos <span class="optional">Optional</span></h2>
 
-            <h2 class="sb-head"><span class="sb-step">3</span> Photos <span class="optional">Optional</span></h2>
+        <input class="sr-only" type="file" id="photos" name="photos[]"
+               accept="image/jpeg,image/png,image/webp" aria-describedby="photo_hint" multiple>
+        <label class="drop-zone" id="drop_zone" for="photos">
+            <span class="drop-main">Choose photos</span>
+            <span class="drop-sub">You can also drag photos into this box.</span>
+        </label>
+        <p class="form-hint" id="photo_hint">Up to <?= m1h($max_files) ?> JPG, PNG, or WEBP photos. Each photo can be up to <?= m1h($max_mb) ?> MB.</p>
+        <p id="photo_list" class="photo-names" role="status">No photos chosen yet.</p>
+        <div id="photo_previews" class="photo-previews"></div>
+    </section>
 
-            <div class="sb-row wide">
-                <label for="photos">Up to <?php echo htmlspecialchars($max_files);?> photos <span class="optional">JPG, PNG or WEBP, up to <?php echo htmlspecialchars($max_mb);?> MB each</span></label>
-                <div class="sb-field">
+    <div class="sb-bar">
+        <a href="complaints.php" class="btn">Cancel</a>
+        <button type="submit" name="submit" class="btn btn-primary">Submit report</button>
+    </div>
+</form>
 
-                    <label class="drop-zone" id="drop_zone" for="photos">
-                        <span class="drop-main">Tap here to choose photos</span>
-                        <span class="drop-sub">On a phone this opens your gallery or camera. On a computer you may also drag photos into this box.</span>
-                    </label>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+    var areaPoints = <?php echo json_encode($area_points);?>;
 
-                    <input class="sr-only" type="file" id="photos" name="photos[]" accept="image/jpeg,image/png,image/webp" multiple>
+    var areaLatLngs = [];
 
-                    <p id="photo_list" class="photo-names">No photos chosen yet.</p>
+    for(var i = 0; i < areaPoints.length; i++){
+        areaLatLngs.push([areaPoints[i][1], areaPoints[i][0]]);
+    }
 
-                    <!-- A small picture of every photo chosen -->
-                    <div id="photo_previews" class="photo-previews"></div>
+    var areaBounds = L.latLngBounds(areaLatLngs);
+    var viewBounds = L.latLngBounds(
+        [areaBounds.getSouth() - 0.0006, areaBounds.getWest() - 0.0008],
+        [areaBounds.getNorth() + 0.0006, areaBounds.getEast() + 0.0008]
+    );
 
+    var map = L.map("map", {
+        maxBounds: viewBounds,
+        maxBoundsViscosity: 1.0,
+        zoomControl: false,
+        zoomSnap: 0.25,
+        zoomDelta: 0.5
+    });
 
-                </div>
-            </div>
+    L.control.zoom({ position: "topright" }).addTo(map);
 
-        </section>
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        minZoom: 14,
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+    }).addTo(map);
 
-        <div class="sb-bar">
-            <a href="complaints.php" class="btn">Cancel</a>
-            <button name="submit" class="btn btn-primary">Submit my complaint</button>
-        </div>
+    map.fitBounds(areaBounds);
 
-    </form>
+    function lockZoomOut(){
+        var fillZoom = map.getBoundsZoom(viewBounds, true);
+        map.setMinZoom(fillZoom);
 
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-    <script>
-        var areaPoints = <?php echo json_encode($area_points);?>;
-
-        var areaLatLngs = [];
-
-        for(var i = 0; i < areaPoints.length; i++){
-            areaLatLngs.push([areaPoints[i][1], areaPoints[i][0]]);
+        if(map.getZoom() < fillZoom){
+            map.setZoom(fillZoom);
         }
+    }
 
-        var areaBounds = L.latLngBounds(areaLatLngs);
-        var viewBounds = L.latLngBounds(
-            [areaBounds.getSouth() - 0.0006, areaBounds.getWest() - 0.0008],
-            [areaBounds.getNorth() + 0.0006, areaBounds.getEast() + 0.0008]
-        );
+    lockZoomOut();
+    window.addEventListener("resize", lockZoomOut);
 
-        var map = L.map("map", {
-            maxBounds: viewBounds,
-            maxBoundsViscosity: 1.0,
-            zoomControl: false,
-            zoomSnap: 0.25,
-            zoomDelta: 0.5
-        });
+    L.polygon(areaLatLngs, {
+        color: "#1b4332",
+        weight: 4,
+        fillColor: "#ffd600",
+        fillOpacity: 0.18
+    }).addTo(map);
 
-        L.control.zoom({ position: "topright" }).addTo(map);
+    var latField = document.getElementById("latitude");
+    var lngField = document.getElementById("longitude");
+    var noteBox = document.getElementById("map_note");
+    var locateBtn = document.getElementById("locate_btn");
+    var pin = null;
 
-        L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-            minZoom: 14,
-            maxZoom: 19,
-            attribution: "&copy; OpenStreetMap contributors"
-        }).addTo(map);
+    var bigPin = L.icon({
+        iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
+        shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
+        iconSize: [38, 62],
+        iconAnchor: [19, 62],
+        shadowSize: [62, 62],
+        shadowAnchor: [19, 62]
+    });
 
-        map.fitBounds(areaBounds);
+    function insideBarangay(latlng){
+        var inside = false;
+        var total = areaLatLngs.length;
+        var previous = total - 1;
 
-        function lockZoomOut(){
-            var fillZoom = map.getBoundsZoom(viewBounds, true);
-            map.setMinZoom(fillZoom);
+        for(var i = 0; i < total; i++){
+            var latA = areaLatLngs[i][0];
+            var lngA = areaLatLngs[i][1];
+            var latB = areaLatLngs[previous][0];
+            var lngB = areaLatLngs[previous][1];
 
-            if(map.getZoom() < fillZoom){
-                map.setZoom(fillZoom);
+            if((latA > latlng.lat) !== (latB > latlng.lat)){
+                var crossing = (lngB - lngA) * (latlng.lat - latA) / (latB - latA) + lngA;
+
+                if(latlng.lng < crossing){
+                    inside = !inside;
+                }
             }
+
+            previous = i;
         }
 
-        lockZoomOut();
-        window.addEventListener("resize", lockZoomOut);
+        return inside;
+    }
 
-        L.polygon(areaLatLngs, {
-            color: "#1b4332",
-            weight: 4,
-            fillColor: "#ffd600",
-            fillOpacity: 0.18
-        }).addTo(map);
+    function setNote(text, kind){
+        noteBox.textContent = text;
+        noteBox.className = "map-note " + kind;
+    }
 
-        var latField = document.getElementById("latitude");
-        var lngField = document.getElementById("longitude");
-        var noteBox = document.getElementById("map_note");
-        var locateBtn = document.getElementById("locate_btn");
-        var pin = null;
+    function markPlace(latlng){
+        if(!insideBarangay(latlng)){
+            setNote("That place is outside Barangay Lopez Jaena. Please put the pin inside the yellow area.", "warn");
 
-        var bigPin = L.icon({
-            iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-            shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-            iconSize: [38, 62],
-            iconAnchor: [19, 62],
-            shadowSize: [62, 62],
-            shadowAnchor: [19, 62]
-        });
+            if(pin !== null && latField.value !== ""){
+                pin.setLatLng(L.latLng(parseFloat(latField.value), parseFloat(lngField.value)));
+            }
 
-        function insideBarangay(latlng){
-            var inside = false;
-            var total = areaLatLngs.length;
-            var previous = total - 1;
+            return;
+        }
 
-            for(var i = 0; i < total; i++){
-                var latA = areaLatLngs[i][0];
-                var lngA = areaLatLngs[i][1];
-                var latB = areaLatLngs[previous][0];
-                var lngB = areaLatLngs[previous][1];
+        if(pin === null){
+            pin = L.marker(latlng, { draggable: true, icon: bigPin, autoPan: true }).addTo(map);
 
-                if((latA > latlng.lat) !== (latB > latlng.lat)){
-                    var crossing = (lngB - lngA) * (latlng.lat - latA) / (latB - latA) + lngA;
+            pin.on("dragend", function(){
+                markPlace(pin.getLatLng());
+            });
+        }else{
+            pin.setLatLng(latlng);
+        }
 
-                    if(latlng.lng < crossing){
-                        inside = !inside;
+        latField.value = latlng.lat.toFixed(7);
+        lngField.value = latlng.lng.toFixed(7);
+        setNote("Place marked. Drag the pin again if it is not the right spot.", "done");
+    }
+
+    map.on("click", function(event){
+        markPlace(event.latlng);
+    });
+
+    locateBtn.addEventListener("click", function(){
+        setNote("Looking for your location. Please wait.", "");
+        map.locate({ setView: false, enableHighAccuracy: true, timeout: 10000 });
+    });
+
+    map.on("locationfound", function(event){
+        if(!insideBarangay(event.latlng)){
+            setNote("You are outside Barangay Lopez Jaena right now. Please drag the pin to the place instead.", "warn");
+            return;
+        }
+
+        markPlace(event.latlng);
+    });
+
+    map.on("locationerror", function(){
+        setNote("We could not get your location. Please drag the pin to the place instead.", "warn");
+    });
+
+    if(latField.value !== "" && lngField.value !== ""){
+        markPlace(L.latLng(parseFloat(latField.value), parseFloat(lngField.value)));
+    }else{
+        markPlace(L.latLng(<?php echo $start_lat;?>, <?php echo $start_lng;?>));
+        setNote("Drag the blue pin to the exact place of the problem.", "");
+    }
+</script>
+
+    <script>
+        (function(){
+            var dropZone = document.getElementById("drop_zone");
+            var photoInput = document.getElementById("photos");
+            var photoList = document.getElementById("photo_list");
+            var photoPreviews = document.getElementById("photo_previews");
+            var maxFiles = <?php echo (int) $max_files;?>;
+            var maxSize = <?php echo (int) $max_size;?>;
+            var maxMb = <?php echo (int) $max_mb;?>;
+            var photoTypes = ["image/jpeg", "image/png", "image/webp"];
+            var selectedPhotos = [];
+
+            function renderPhotos(message){
+                var files = new DataTransfer();
+
+                photoPreviews.querySelectorAll("img").forEach(function(image){
+                    URL.revokeObjectURL(image.src);
+                });
+                photoPreviews.replaceChildren();
+
+                selectedPhotos.forEach(function(file, index){
+                    files.items.add(file);
+
+                    var preview = document.createElement("div");
+                    preview.className = "photo-preview-item";
+
+                    var image = document.createElement("img");
+                    image.src = URL.createObjectURL(file);
+                    image.alt = file.name;
+
+                    var remove = document.createElement("button");
+                    remove.type = "button";
+                    remove.className = "photo-remove";
+                    remove.textContent = "×";
+                    remove.setAttribute("aria-label", "Remove photo: " + file.name);
+                    remove.addEventListener("click", function(){
+                        selectedPhotos.splice(index, 1);
+                        renderPhotos();
+
+                        var buttons = photoPreviews.querySelectorAll(".photo-remove");
+                        var next = buttons[Math.min(index, buttons.length - 1)];
+                        (next || photoInput).focus();
+                    });
+
+                    preview.append(image, remove);
+                    photoPreviews.appendChild(preview);
+                });
+
+                photoInput.files = files.files;
+
+                if(message){
+                    photoList.textContent = message;
+                    photoList.className = "photo-names warn";
+                }else if(selectedPhotos.length > 0){
+                    photoList.textContent = selectedPhotos.length + " of " + maxFiles + " photos selected.";
+                    photoList.className = "photo-names done";
+                }else{
+                    photoList.textContent = "No photos chosen yet.";
+                    photoList.className = "photo-names";
+                }
+            }
+
+            function addPhotos(incoming){
+                var message = "";
+
+                for(var file of incoming){
+                    var alreadySelected = selectedPhotos.some(function(photo){
+                        return photo.name === file.name && photo.size === file.size && photo.lastModified === file.lastModified;
+                    });
+
+                    if(alreadySelected){
+                        continue;
+                    }
+
+                    if(selectedPhotos.length >= maxFiles){
+                        message = "You can add up to " + maxFiles + " photos. Remove one before adding another.";
+                        break;
+                    }
+
+                    var validType = file.type ? photoTypes.includes(file.type) : /\.(jpe?g|png|webp)$/i.test(file.name);
+
+                    if(!validType){
+                        message = "Photos must be JPG, PNG, or WEBP images.";
+                    }else if(file.size > maxSize){
+                        message = "Each photo must be " + maxMb + " MB or smaller.";
+                    }else{
+                        selectedPhotos.push(file);
                     }
                 }
 
-                previous = i;
+                renderPhotos(message);
             }
 
-            return inside;
-        }
+            photoInput.addEventListener("change", function(){
+                addPhotos(photoInput.files);
+            });
 
-        function setNote(text, kind){
-            noteBox.textContent = text;
-            noteBox.className = "map-note " + kind;
-        }
+            dropZone.addEventListener("dragover", function(event){
+                event.preventDefault();
+                dropZone.classList.add("dragging");
+            });
 
-        function markPlace(latlng){
-            if(!insideBarangay(latlng)){
-                setNote("That place is outside Barangay Lopez Jaena. Please put the pin inside the yellow area.", "warn");
+            dropZone.addEventListener("dragleave", function(){
+                dropZone.classList.remove("dragging");
+            });
 
-                if(pin !== null && latField.value !== ""){
-                    pin.setLatLng(L.latLng(parseFloat(latField.value), parseFloat(lngField.value)));
-                }
+            dropZone.addEventListener("drop", function(event){
+                event.preventDefault();
+                dropZone.classList.remove("dragging");
+                addPhotos(event.dataTransfer.files);
+            });
 
-                return;
-            }
-
-            if(pin === null){
-                pin = L.marker(latlng, { draggable: true, icon: bigPin, autoPan: true }).addTo(map);
-
-                pin.on("dragend", function(){
-                    markPlace(pin.getLatLng());
-                });
-            }else{
-                pin.setLatLng(latlng);
-            }
-
-            latField.value = latlng.lat.toFixed(7);
-            lngField.value = latlng.lng.toFixed(7);
-            setNote("Place marked. Drag the pin again if it is not the right spot.", "done");
-        }
-
-        map.on("click", function(event){
-            markPlace(event.latlng);
-        });
-
-        locateBtn.addEventListener("click", function(){
-            setNote("Looking for your location. Please wait.", "");
-            map.locate({ setView: false, enableHighAccuracy: true, timeout: 10000 });
-        });
-
-        map.on("locationfound", function(event){
-            if(!insideBarangay(event.latlng)){
-                setNote("You are outside Barangay Lopez Jaena right now. Please drag the pin to the place instead.", "warn");
-                return;
-            }
-
-            markPlace(event.latlng);
-        });
-
-        map.on("locationerror", function(){
-            setNote("We could not get your location. Please drag the pin to the place instead.", "warn");
-        });
-
-        if(latField.value !== "" && lngField.value !== ""){
-            markPlace(L.latLng(parseFloat(latField.value), parseFloat(lngField.value)));
-        }else{
-            markPlace(L.latLng(<?php echo $start_lat;?>, <?php echo $start_lng;?>));
-            setNote("Drag the blue pin to the exact place of the problem.", "");
-        }
-
-    </script>
-
-    <script>
-        var dropZone = document.getElementById("drop_zone");
-        var photoInput = document.getElementById("photos");
-        var photoList = document.getElementById("photo_list");
-        var maxFiles = <?php echo (int) $max_files;?>;
-        var photoPreviews = document.getElementById("photo_previews");
-
-        function showPreviews(){
-            var old = photoPreviews.querySelectorAll("img");
-
-            for(var j = 0; j < old.length; j++){
-                URL.revokeObjectURL(old[j].src);
-            }
-
-            photoPreviews.innerHTML = "";
-
-            for(var k = 0; k < photoInput.files.length; k++){
-                var thumb = document.createElement("img");
-                thumb.src = URL.createObjectURL(photoInput.files[k]);
-                thumb.alt = photoInput.files[k].name;
-                photoPreviews.appendChild(thumb);
-            }
-        }
-
-        function showChosen(){
-            showPreviews();
-
-            if(photoInput.files.length === 0){
-                photoList.textContent = "No photos chosen yet.";
-                photoList.className = "photo-names";
-                return;
-            }
-
-            if(photoInput.files.length > maxFiles){
-                photoList.textContent = "You chose " + photoInput.files.length + " photos. Please choose " + maxFiles + " or fewer.";
-                photoList.className = "photo-names warn";
-                return;
-            }
-
-            var names = [];
-
-            for(var i = 0; i < photoInput.files.length; i++){
-                names.push(photoInput.files[i].name);
-            }
-
-            photoList.textContent = "Chosen: " + names.join(", ");
-            photoList.className = "photo-names done";
-        }
-
-        photoInput.addEventListener("change", showChosen);
-
-        dropZone.addEventListener("dragover", function(event){
-            event.preventDefault();
-            dropZone.classList.add("dragging");
-        });
-
-        dropZone.addEventListener("dragleave", function(){
-            dropZone.classList.remove("dragging");
-        });
-
-        dropZone.addEventListener("drop", function(event){
-            event.preventDefault();
-            dropZone.classList.remove("dragging");
-
-            var holder = new DataTransfer();
-            var files = event.dataTransfer.files;
-
-            for(var i = 0; i < files.length && i < maxFiles; i++){
-                if(files[i].type.indexOf("image/") === 0){
-                    holder.items.add(files[i]);
-                }
-            }
-
-            photoInput.files = holder.files;
-            showChosen();
-        });
-
-        showChosen();
+            addPhotos(photoInput.files);
+        })();
     </script>
 
 <?php require_once "../includes/footer.php"; ?>

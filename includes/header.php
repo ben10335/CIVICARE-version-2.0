@@ -59,14 +59,6 @@
             ["Profile", "citizen/profile.php", "user"],
         ];
     }elseif($current_user["role"] === "system_admin"){
-
-        // The System Administrator looks after accounts, the technical
-        // settings and the audit trail. Every operational page - the
-        // complaints, the feedback, the reports, the announcements, the
-        // committees and the categories - is refused to this role by
-        // RolePolicy, so those links are not put in the menu at all. A
-        // link that only answers "You do not have permission" is worse
-        // than no link.
         $nav_links = [
             ["Home", "staff/dashboard.php", "home"],
             ["My account", "staff/my_account.php", "user"],
@@ -91,8 +83,6 @@
                 ["Residents", "staff/citizens.php"],
                 ["Staff accounts", "staff/accounts.php"],
             ],
-            // Posting a notice is not watching a service, so
-            // Announcements sits on its own above, under Complaints.
             "Monitor service" => [
                 ["Service monitoring", "staff/monitoring.php"],
                 ["Committee performance", "staff/performance.php"],
@@ -121,68 +111,6 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- civicare-zoom-fix
-         Browser zoom-out used to shrink the whole interface. This works
-         out how far the browser is zoomed out and sets --zoom-fix, which
-         style.css multiplies into the root text size, so everything
-         (all sizes are in rem) stays the size it has at 100 percent.
-         Zoom-in is left alone: the fix is 1 unless the zoom is below
-         100 percent. It sits before the stylesheet so the page never
-         flashes small first. -->
-    <script>
-        (function () {
-            var root = document.documentElement;
-            var steps = [0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9];
-
-            function zoomLevel() {
-                // A phone or tablet does not zoom the page this way.
-                if (window.matchMedia && window.matchMedia("(hover: none)").matches) {
-                    return 1;
-                }
-
-                var outer = window.outerWidth;
-                var inner = window.innerWidth;
-
-                if (!outer || !inner) {
-                    return 1;
-                }
-
-                // The window keeps its size on screen while the page
-                // inside it gets more CSS pixels as you zoom out.
-                var ratio = outer / inner;
-
-                if (ratio >= 0.95) {
-                    return 1;
-                }
-
-                // Browsers zoom in fixed steps, so snap to the nearest
-                // one when it is close. This also hides the few pixels
-                // of window border that throw the ratio off a little.
-                for (var i = 0; i < steps.length; i++) {
-                    if (Math.abs(steps[i] - ratio) < 0.04) {
-                        return steps[i];
-                    }
-                }
-
-                return Math.max(ratio, 0.2);
-            }
-
-            function apply() {
-                var level = zoomLevel();
-
-                if (level < 1) {
-                    root.style.setProperty("--zoom-fix", String(1 / level));
-                } else {
-                    root.style.removeProperty("--zoom-fix");
-                }
-            }
-
-            apply();
-            window.addEventListener("resize", apply);
-        })();
-    </script>
-
     <title><?php echo htmlspecialchars($page_title . " | " . $system_name);?></title>
     <?php
         $style_path = __DIR__ . "/../assets/css/style.css";
@@ -208,26 +136,16 @@
         if($current_user === null){
     ?>
 
-        <header class="top-nav<?php if(isset($is_home)){ echo " login-nav"; } ?>">
+        <header class="top-nav">
 
             <a class="top-brand" href="<?php echo BASE_URL;?>index.php">
                 <img src="<?php echo $seal_url;?>" alt="Barangay seal">
                 <span class="brand-text">
-                    <?php if(isset($is_home)){ ?>
-                    <span class="brand-lgu">Republic of the Philippines &middot; City of Baguio</span>
-                    <?php } ?>
                     <span class="brand-name"><?php echo htmlspecialchars($lgu_name);?></span>
-                    <?php if(!isset($is_home)){ ?>
                     <span class="brand-lgu"><?php echo htmlspecialchars($system_name);?></span>
-                    <?php } ?>
                 </span>
             </a>
 
-            <?php
-                // The login page has the announcements on it already, so the
-                // Home and Announcements links are left off there.
-                if(!isset($is_home)){
-            ?>
             <nav class="top-links" aria-label="Main menu">
                 <?php
                     foreach($nav_links as $link){
@@ -241,9 +159,6 @@
                     }
                 ?>
             </nav>
-            <?php
-                }
-            ?>
 
         </header>
 
@@ -256,13 +171,6 @@
 
                 $initials_top = mb_strtoupper(mb_substr($current_user["first_name"], 0, 1)
                                             . mb_substr($current_user["last_name"], 0, 1));
-
-                $top_tabs = [
-                    ["Home", "citizen/dashboard.php", "home"],
-                    ["Report a problem", "citizen/submit_complaint.php", "plus"],
-                    ["My reports", "citizen/complaints.php", "list"],
-                    ["Announcements", "announcements.php", "megaphone"],
-                ];
         ?>
 
         <header class="appbar">
@@ -281,39 +189,6 @@
                 </form>
             </div>
 
-            <nav class="appbar-tabs" aria-label="Main menu">
-                <?php
-                    foreach($top_tabs as $tab){
-                        $is_tab = str_ends_with($_SERVER["SCRIPT_NAME"], "/" . $tab[1]);
-                ?>
-                    <a class="appbar-tab<?php if($is_tab){ echo " on"; } ?>" href="<?php echo BASE_URL . htmlspecialchars($tab[1]);?>" title="<?php echo htmlspecialchars($tab[0]);?>" aria-label="<?php echo htmlspecialchars($tab[0]);?>">
-                        <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                            <?php
-                                if($tab[2] === "home"){
-                            ?>
-                                <path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/>
-                            <?php
-                                }elseif($tab[2] === "plus"){
-                            ?>
-                                <circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>
-                            <?php
-                                }elseif($tab[2] === "list"){
-                            ?>
-                                <path d="M4 6h16M4 12h16M4 18h10"/>
-                            <?php
-                                }else{
-                            ?>
-                                <path d="M3 10v4h4l6 4V6l-6 4z"/><path d="M17 9c1 1 1 5 0 6"/>
-                            <?php
-                                }
-                            ?>
-                        </svg>
-                    </a>
-                <?php
-                    }
-                ?>
-            </nav>
-
             <div class="appbar-right">
                 <a class="appbar-me" href="<?php echo BASE_URL;?>citizen/profile.php" title="My profile">
                     <span class="appbar-avatar"><?php echo htmlspecialchars($initials_top);?></span>
@@ -329,6 +204,7 @@
                         <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                             <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
                         </svg>
+                        <span>Log out</span>
                     </button>
                 </form>
             </div>
@@ -489,9 +365,6 @@
             ?>
 
             <?php
-                // Pressing your own name opens your account. A resident
-                // goes to their profile, a member of staff to My
-                // account.
                 if($current_user["role"] === "citizen"){
                     $account_url = BASE_URL . "citizen/profile.php";
                 }else{
@@ -525,6 +398,9 @@
                             <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
                                 <path d="M10 4H5v16h5M15 8l4 4-4 4M19 12H9"/>
                             </svg>
+                            <?php if($current_user["role"] === "citizen"){ ?>
+                                <span>Log out</span>
+                            <?php } ?>
                         </button>
                     </form>
 
@@ -682,8 +558,6 @@
     <?php
         }
     ?>
-
-
 
     <main class="main-content<?php if($current_user === null){ echo " public"; } ?><?php if($current_user !== null && $current_user["role"] === "citizen"){ echo " resident"; } ?><?php if(isset($is_home)){ echo " home"; } ?><?php if($current_user !== null && $current_user["role"] === "system_admin"){ echo " sysadmin"; } ?>">
         <?php
