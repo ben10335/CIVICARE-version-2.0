@@ -1,0 +1,1 @@
+V3.3: Back up the three PHP files before extracting into Civicare. No SQL migration. Before and After must each have a readable saved image. Secretary returns Action Taken to Under Investigation with public remarks. Existing evidence is retained. Kapitan retains forwarded and Action Taken access. Test on XAMPP.

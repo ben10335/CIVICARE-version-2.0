@@ -477,7 +477,7 @@ require '../includes/header.php';
     <div>
         <h1>Staff accounts</h1>
     </div>
-    <a href="accounts.php?add=1" class="btn btn-primary">Create a staff account</a>
+    <a href="accounts.php?add=1" class="btn btn-primary" style="background:#176344;color:#fff;border:2px solid #176344;min-height:48px;padding:12px 20px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-shadow:0 3px 10px #123c2d26"><span aria-hidden="true">+</span> Create a staff account</a>
 </div>
 
 <!-- Search and filter, all on one line -->

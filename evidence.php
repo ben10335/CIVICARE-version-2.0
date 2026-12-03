@@ -38,26 +38,41 @@
     }
 
     if(count($rows) === 0){
-        echo "Photo not found.";
+        http_response_code(404);
+        echo "Photo not found. The original upload may be missing.";
         exit();
     }
 
     // A citizen can only see photos of their own complaints.
     if($user["role"] === "citizen" && $rows[0]["citizen_id"] != $user["id"]){
+        http_response_code(403);
         echo "You are not allowed to view this photo.";
         exit();
+    }
+
+    // Use the same complaint visibility rules as the complaint detail page.
+    if($user["role"] !== "citizen"){
+        $details = $complaints->show_complaint($rows[0]["complaint_id"]);
+        if(!$details){
+            http_response_code(404);
+            exit();
+        }
+        $rows[0]["forwarded_at"] = $details[0]["forwarded_at"];
+        $rows[0]["complaint_status"] = $details[0]["status"];
     }
 
     // Staff can only see photos of complaints they are allowed to open.
-    if($user["role"] !== "citizen" && !$complaints->can_view_complaint($rows[0]["department_id"], $rows[0]["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"])){
+    if($user["role"] !== "citizen" && !$complaints->can_view_complaint($rows[0]["department_id"], $rows[0]["assigned_personnel_id"], $user["role"], $user["id"], $user["department_id"], $rows[0]["forwarded_at"], $rows[0]["complaint_status"])){
+        http_response_code(403);
         echo "You are not allowed to view this photo.";
         exit();
     }
 
-    $path = "uploads/evidence/" . $rows[0]["stored_name"];
+    $path = __DIR__ . "/uploads/evidence/" . basename($rows[0]["stored_name"]);
 
     if(!is_file($path)){
-        echo "Photo not found.";
+        http_response_code(404);
+        echo "Photo not found. The original upload may be missing.";
         exit();
     }
 
@@ -67,6 +82,8 @@
         ob_end_clean();
     }
 
+    header("Cache-Control: private, no-store");
+    header("X-Content-Type-Options: nosniff");
     header("Content-Type: " . $rows[0]["mime_type"]);
     header("Content-Length: " . filesize($path));
     readfile($path);

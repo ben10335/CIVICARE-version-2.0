@@ -2,6 +2,15 @@
     class Complaints{
         function __construct(private PDO $pdo){}
 
+        private function assert_open_locked($id){
+            $stmt = $this->pdo->prepare("SELECT status FROM complaints WHERE id = ? FOR UPDATE");
+            $stmt->execute([$id]);
+            $status = $stmt->fetchColumn();
+            if($status === false || in_array($status, ["Resolved", "Rejected"], true)){
+                throw new PDOException("Complaint is closed or missing.");
+            }
+        }
+
         public function show_categories(){
             // "Others" is the catch-all, so it sits at the bottom of the
             // list instead of in the middle where the alphabet puts it.
@@ -205,8 +214,11 @@
         public function insert_work_photo($complaint_id, $uploaded_by, $photo_stage, $stored_name, $original_name, $mime_type, $file_size){
             $insert = "INSERT INTO complaint_evidence(complaint_id, uploaded_by, photo_stage, stored_name, original_name, mime_type, file_size)
                     VALUES(:complaint_id, :uploaded_by, :photo_stage, :stored_name, :original_name, :mime_type, :file_size)";
+            $this->pdo->beginTransaction();
+            try {
+            $this->assert_open_locked($complaint_id);
             $prep = $this->pdo->prepare($insert);
-            return $prep->execute([
+            $prep->execute([
                 ":complaint_id"  => $complaint_id,
                 ":uploaded_by"   => $uploaded_by,
                 ":photo_stage"   => $photo_stage,
@@ -215,6 +227,12 @@
                 ":mime_type"     => $mime_type,
                 ":file_size"     => $file_size,
             ]);
+            $this->pdo->commit();
+            return true;
+            } catch (PDOException $e) {
+                $this->pdo->rollBack();
+                throw $e;
+            }
         }
 
         // The photos of one stage, oldest first, with the name of the
@@ -243,7 +261,7 @@
         // looked like. A complaint that has been thrown out takes no
         // more photos.
         public function can_add_work_photo($role, $user_id, $user_department_id, $complaint_department_id, $complaint_personnel_id, $status){
-            if($status === "Rejected"){
+            if(in_array($status, ["Resolved", "Rejected"], true)){
                 return false;
             }
 
@@ -397,7 +415,7 @@
                         SET forwarded_at = NOW(),
                             forwarded_by = :forwarded_by,
                             forward_note = :forward_note
-                        WHERE id = :id";
+                        WHERE id = :id AND status NOT IN ('Resolved', 'Rejected')";
             $prep = $this->pdo->prepare($update);
             return $prep->execute([
                 ":forwarded_by" => $forwarded_by,
@@ -414,7 +432,7 @@
                         SET forwarded_at = NULL,
                             forwarded_by = NULL,
                             forward_note = NULL
-                        WHERE id = :id";
+                        WHERE id = :id AND status NOT IN ('Resolved', 'Rejected')";
             $prep = $this->pdo->prepare($update);
             return $prep->execute([
                 ":id" => $id,
@@ -503,6 +521,7 @@
 
             try{
                 $this->pdo->beginTransaction();
+                $this->assert_open_locked($id);
 
                 $prep = $this->pdo->prepare($update);
                 $prep->execute([

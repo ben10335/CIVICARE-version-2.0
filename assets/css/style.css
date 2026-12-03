@@ -13814,3 +13814,182 @@ html[data-contrast="high"] .cc-staff .main-content.home .action-grid .action-car
 .cc-staff .main-content .table-wrap th { background:#24502f; color:#fff; }
 .cc-staff .main-content .form-card > h2 { padding-bottom:.65rem; border-bottom:1px solid #d7e2d7; }
 }
+
+/* CIVICARE V2.1 — presentation only. Keep print and high-contrast modes intact. */
+@media screen {
+html:not([data-contrast="high"]) {
+ --page:#f5f7f3; --navy:#26734d; --navy-ink:#123c2d; --navy-soft:#e8f0ea;
+ --gold:#d4af37; --hair:#dce5dc; --ink:#24312b; --ink-2:#34483c;
+}
+html:not([data-contrast="high"]) :is(.cc-staff .main-content,.main-content.resident) {background:radial-gradient(ellipse at top right,#e6eee5 0,transparent 36rem),#f5f7f3;}
+html:not([data-contrast="high"]) .cc-staff .side-nav {background:linear-gradient(160deg,#123c2d,#1b5038 65%,#102f24);}
+html:not([data-contrast="high"]) .cc-staff .side-nav a.menu-row.active {background:#ffffff20;box-shadow:inset 3px 0 #d4af37;}
+html:not([data-contrast="high"]) .cc-staff .menu-row:hover {background:#ffffff15;}
+html:not([data-contrast="high"]) :is(.top-nav,.appbar) {box-shadow:0 3px 18px #123c2d16;border-bottom:2px solid #d4af37;}
+html:not([data-contrast="high"]) .appbar ~ .side-nav a.menu-row.active {background:#e8f0ea;color:#123c2d;box-shadow:inset 3px 0 #b28c26;}
+html:not([data-contrast="high"]) :is(.cc-staff .main-content.home .welcome-block,.resident-dashboard .dashboard-welcome,.census-page .census-heading) {
+ background:radial-gradient(circle at 96% 0%,#ffffff19 0 5rem,transparent 5.1rem),radial-gradient(circle at 90% 110%,#d4af3729 0 7rem,transparent 7.1rem),linear-gradient(120deg,#123c2d,#26734d);color:#fff;border:0;border-bottom:3px solid #d4af37;border-radius:1rem;padding:clamp(1.2rem,3vw,2rem);box-shadow:0 8px 24px #123c2d20;
+}
+html:not([data-contrast="high"]) :is(.cc-staff .main-content.home .welcome-block,.resident-dashboard .dashboard-welcome,.census-page .census-heading) :is(h1,p) {color:#fff;}
+html:not([data-contrast="high"]) .cc-staff .main-content.home .welcome-block .eyebrow {color:#f4d987;letter-spacing:.1em;}
+html:not([data-contrast="high"]) :is(.resident-dashboard .dashboard-welcome,.census-page .census-heading) .btn {background:#f1d477;color:#123c2d;border-color:#f1d477;font-weight:700;}
+html:not([data-contrast="high"]) :is(.resident-dashboard .dashboard-welcome,.census-page .census-heading) .btn:hover {background:#ffe59a;color:#123c2d;}
+html:not([data-contrast="high"]) :is(.cc-staff .main-content.home .stat-grid .stat-card,.resident-dashboard .dashboard-stats > div,.census-page .census-stat) {background:linear-gradient(145deg,#fff,#f8fbf7);border:1px solid #dce5dc;border-top:3px solid #26734d;border-radius:.9rem;box-shadow:0 4px 14px #123c2d0b;}
+html:not([data-contrast="high"]) :is(.cc-staff .main-content.home .stat-grid .stat-card:nth-child(2),.resident-dashboard .dashboard-stats > div:nth-child(2),.census-page .census-stat:first-child) {border-top-color:#d4af37;}
+html:not([data-contrast="high"]) :is(.stat-value,.dashboard-stats dd,.census-stat strong) {font-variant-numeric:tabular-nums;letter-spacing:-.04em;}
+html:not([data-contrast="high"]) :is(.main-content .card,.main-content .form-card,.main-content .sb-card,.main-content .dashboard-panel,.main-content .cc-dashboard-panel,.main-content .census-panel,.main-content .cmp-list,.main-content .rl,.main-content .resident-surface) {border-radius:.9rem;box-shadow:0 4px 18px #123c2d0b;}
+html:not([data-contrast="high"]) :is(.dashboard-panel-heading,.cc-panel-heading) {border-bottom:1px solid #dce5dc;padding-bottom:.75rem;}
+html:not([data-contrast="high"]) .dashboard-panel-heading {background:#f1f6ef;border-radius:.9rem .9rem 0 0;}
+html:not([data-contrast="high"]) .cc-staff .main-content.home .action-grid .action-card {border-radius:.85rem;box-shadow:0 3px 12px #123c2d0b;}
+html:not([data-contrast="high"]) .cc-staff .main-content.home .action-grid .action-card.primary-action {background:linear-gradient(135deg,#123c2d,#26734d);}
+html:not([data-contrast="high"]) :is(.main-content .page-intro,.main-content .pg-head,.main-content .report-intro) {border-bottom:1px solid #dce5dc;padding-bottom:1rem;}
+html:not([data-contrast="high"]) :is(.main-content .page-intro h1,.main-content .pg-head h1,.main-content .report-intro h1) {color:#123c2d;letter-spacing:-.035em;}
+html:not([data-contrast="high"]) .main-content .btn {border-radius:.6rem;}
+html:not([data-contrast="high"]) .main-content .btn-primary {background:#26734d;border-color:#26734d;color:#fff;box-shadow:0 2px 6px #123c2d18;}
+html:not([data-contrast="high"]) .main-content .btn-primary:hover {background:#123c2d;border-color:#123c2d;}
+html:not([data-contrast="high"]) .main-content :is(input:not([type]),input[type=text],input[type=email],input[type=search],input[type=password],input[type=number],input[type=date],select,textarea) {border-radius:.55rem;max-width:100%;}
+html:not([data-contrast="high"]) .main-content :is(input,select,textarea):focus-visible {outline:2px solid #26734d;outline-offset:2px;}
+html:not([data-contrast="high"]) .main-content .table-wrap {border-radius:.85rem;overflow-x:auto;}
+html:not([data-contrast="high"]) .main-content .table-wrap th {background:#123c2d;color:#fff;}
+html:not([data-contrast="high"]) .main-content :is(.cmp-summary,.rl-row,.dashboard-entry):hover {background:#edf4ec;}
+html:not([data-contrast="high"]) .status.pending {background:#fff2cf;color:#785300;border-color:#e6c36b;}
+html:not([data-contrast="high"]) .status.under-investigation {background:#e8f1fa;color:#235781;border-color:#b8d2ea;--track-empty:#b8d2ea;}
+html:not([data-contrast="high"]) .status.action-taken {background:#e9e8fa;color:#51458a;border-color:#cbc5eb;--track-empty:#cbc5eb;}
+html:not([data-contrast="high"]) .status.resolved {background:#e1f2e5;color:#205d38;border-color:#b6d9bf;}
+html:not([data-contrast="high"]) .main-content .update-list li {position:relative;border-left:2px solid #c8d9ca;padding-left:1rem;margin-left:.4rem;}
+html:not([data-contrast="high"]) .main-content .update-list li::before {content:"";position:absolute;left:-.34rem;top:1rem;width:.55rem;height:.55rem;background:#26734d;border:2px solid white;border-radius:50%;box-sizing:content-box;}
+html:not([data-contrast="high"]) .main-content .photo-list img {border-radius:.65rem;border:1px solid #dce5dc;}
+html:not([data-contrast="high"]) .main-content .sb-step {background:#123c2d;color:#fff;}
+html:not([data-contrast="high"]) .main-content .drop-zone {background:#f0f6ef;border-color:#7d9f84;border-radius:.85rem;}
+html:not([data-contrast="high"]) .split-login {background:linear-gradient(145deg,#fff,#f0f5ed);}
+html:not([data-contrast="high"]) .split-login .intro-login {padding:clamp(1rem,2vw,1.5rem);border:1px solid #dce5dc;background:#fff;border-radius:1rem;box-shadow:0 12px 35px #123c2d12;}
+html:not([data-contrast="high"]) .split-news {background-image:linear-gradient(145deg,#123c2de8,#123c2d99 55%,#102f24eb),url('../img/baguio.jpg');}
+html:not([data-contrast="high"]) .split-news .post {border-radius:.85rem;}
+html:not([data-contrast="high"]) .confirm-dialog {border-radius:1rem;box-shadow:0 18px 60px #123c2d35;}
+@media (prefers-reduced-motion:no-preference) {
+ html:not([data-contrast="high"]) .main-content :is(.btn,.action-card,.rl-row,.cmp-summary) {transition:background-color .16s ease,border-color .16s ease,box-shadow .16s ease;}
+}
+@media(max-width:600px) {
+ html:not([data-contrast="high"]) :is(.resident-dashboard .dashboard-welcome,.census-page .census-heading) .btn {width:100%;}
+ html:not([data-contrast="high"]) .main-content .cv-layout > * {min-width:0;}
+}
+}
+
+/* V2.2 targeted fixes */
+body:has(> .appbar) > .to-top { left:auto; right:var(--s3); }
+body:has(> .appbar) > .a11y-tab { right:auto; left:var(--s3); }
+@media(max-width: 768px){ body:has(> .appbar) > .to-top { left:auto; right:var(--s3); min-width:44px; min-height:44px; } }
+#complaint-location-map { height:300px; width:100%; border-radius:12px; isolation:isolate; z-index:0; background:#e8f0ea; }
+.photo-list a { cursor:zoom-in; }
+.photo-list a.photo-unavailable { display:block; min-width:120px; }
+.forgot-password { margin:0 0 1rem; font-size:.9rem; }
+.forgot-password summary { cursor:pointer; text-align:right; color:inherit; font-weight:600; text-decoration:underline; }
+.forgot-password p { padding:.75rem; border:1px solid currentColor; border-radius:.5rem; margin-top:.5rem; }
+/* Civicare V2.5: shared action visibility, all roles. Append to style.css. */
+html body :is(a.btn,button.btn,input.btn,.back-link) {
+  box-sizing:border-box; min-height:44px; min-width:44px;
+  padding:10px 16px; border:2px solid #176344 !important;
+  border-radius:9px !important; background:#fff !important;
+  color:#176344 !important; font-weight:700; line-height:1.35;
+  text-decoration:none; white-space:normal; overflow-wrap:anywhere;
+  box-shadow:0 2px 4px #123c2d18; cursor:pointer;
+}
+html body .back-link { display:inline-flex; align-items:center; }
+html body :is(a.btn,button.btn,input.btn):is(.btn-primary,.res-search-btn,.rl-search-btn,[aria-current="page"],[aria-pressed="true"]) {
+  background:#176344 !important; color:#fff !important; border-color:#176344 !important;
+}
+html body :is(a.btn,button.btn):is([aria-label="Edit"],[aria-label="Reset password"],[title="Reset password"]) {
+  background:#e5b94e !important; color:#302507 !important; border-color:#85630d !important;
+}
+html body :is(a.btn,button.btn,input.btn).btn-danger {
+  background:#a62c35 !important; color:#fff !important; border-color:#a62c35 !important;
+}
+/* Preserve the more specific V2.4 account selectors while harmonizing their dimensions. */
+html body .cc-staff .main-content :is(a.btn,button.btn),
+html body.cc-staff .main-content :is(a.btn,button.btn) { min-height:44px; }
+html body :is(.btn,.back-link,.action-card,.drop-zone,.news-chip,.a11y-choice,.appbar-out,.pw-toggle):focus-visible {
+  outline:3px solid #986b00 !important; outline-offset:3px;
+}
+@media(hover:hover) {
+  html body :is(.btn,.back-link,.action-card,.drop-zone):hover { filter:brightness(.93); }
+}
+html body :is(.btn,.back-link):is(:disabled,[aria-disabled="true"]) {
+  background:#e5e7e5 !important; color:#4b554e !important; border-color:#8b958d !important;
+  box-shadow:none; cursor:not-allowed; transform:none;
+}
+html body :is(.btn-icon,.btn-icon-sm)[aria-label]::after { white-space:normal; }
+html body :is(.action-card,.drop-zone) { border:2px solid #52715d; }
+html body .drop-zone { background:#f0f8f3; }
+html body input[type=file]::file-selector-button {
+  background:#176344; color:#fff; border:2px solid #176344; border-radius:8px;
+  min-height:44px; padding:8px 12px; font-weight:700; cursor:pointer; margin-inline-end:8px;
+}
+html body :is(.news-chip,.a11y-choice) { min-height:44px; border-width:2px; }
+html body :is(.appbar-out,.pw-toggle,.pv-close,.pv-nav,.a11y-close) { min-width:44px; min-height:44px; }
+@media(max-width:600px) {
+  html body .page-intro.with-action { flex-wrap:wrap; gap:12px; }
+  html body .page-intro.with-action > .btn { width:100%; }
+  html body .button-row { flex-wrap:wrap; gap:10px; }
+  html body .button-row > .btn { max-width:100%; }
+}
+html[data-contrast="high"] body :is(a.btn,button.btn,input.btn,.back-link,.drop-zone) {
+  background:#fff !important; color:#000 !important; border-color:#000 !important; box-shadow:none;
+}
+html[data-contrast="high"] body :is(a.btn,button.btn,input.btn):is(.btn-primary,.btn-danger,[aria-current="page"],[aria-pressed="true"]) {
+  background:#000 !important; color:#fff !important; border-color:#000 !important;
+}
+html[data-contrast="high"] body :is(.btn,.back-link,.action-card,.drop-zone):focus-visible { outline:3px solid currentColor !important; }
+@media(forced-colors:active) { html body :is(.btn,.back-link,.drop-zone) { forced-color-adjust:auto; } }
+@media print { html body :is(.btn,.back-link) { box-shadow:none; } }
+
+/* Civicare V2.7: login-only recovery link and form sizing */
+@media (min-width:900px) {
+  html body .intro-band.split { grid-template-columns:minmax(25rem,40%) minmax(0,1fr); }
+}
+html body .split-login { padding-inline:clamp(1rem,3vw,2rem); }
+html body .split-login .split-login-inner { width:100%; max-width:26rem; min-width:0; }
+html body .split-login .intro-login { max-width:none; }
+html body .split-login .intro-login .forgot-password { margin:4px 0 14px; }
+html body .split-login .intro-login .forgot-password > summary {
+  display:flex !important; list-style:none !important; align-items:center;
+  justify-content:flex-end; min-height:44px; padding:4px 0;
+  font-weight:700; font-size:.9rem; cursor:pointer; text-decoration:underline;
+  text-underline-offset:3px;
+}
+html body .split-login .intro-login .forgot-password > summary::-webkit-details-marker { display:none !important; }
+html body .split-login .intro-login .forgot-password > summary::marker { content:'' !important; }
+html body .split-login .intro-login .forgot-password > summary::before,
+html body .split-login .intro-login .forgot-password > summary::after { content:none !important; display:none !important; }
+html:not([data-contrast="high"]) body .split-login .intro-login .forgot-password > summary { color:#176344 !important; }
+html body .split-login .intro-login .forgot-password > summary:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:4px; }
+html body .split-login .intro-login .forgot-password > p { margin:0 0 8px; padding:12px; border-radius:8px; line-height:1.5; }
+html:not([data-contrast="high"]) body .split-login .intro-login .forgot-password > p { background:#edf5ef; color:#244b35; border:1px solid #b9d2c1; }
+html body .split-login .intro-login button[name="login"] { min-height:48px; width:100%; }
+
+/* Civicare V2.7: login-only recovery link and form sizing */
+@media (min-width:900px) {
+  html body .intro-band.split { grid-template-columns:minmax(25rem,40%) minmax(0,1fr); }
+}
+html body .split-login { padding-inline:clamp(1rem,3vw,2rem); }
+html body .split-login .split-login-inner { width:100%; max-width:26rem; min-width:0; }
+html body .split-login .intro-login { max-width:none; }
+html body .split-login .intro-login .forgot-password { margin:4px 0 14px; }
+html body .split-login .intro-login .forgot-password > summary {
+  display:flex !important; list-style:none !important; align-items:center;
+  justify-content:center !important; text-align:center; min-height:44px; padding:4px 0;
+  font-weight:700; font-size:.9rem; cursor:pointer; text-decoration:underline;
+  text-underline-offset:3px;
+}
+html body .split-login .intro-login .forgot-password > summary::-webkit-details-marker { display:none !important; }
+html body .split-login .intro-login .forgot-password > summary::marker { content:'' !important; }
+html body .split-login .intro-login .forgot-password > summary::before,
+html body .split-login .intro-login .forgot-password > summary::after { content:none !important; display:none !important; }
+html:not([data-contrast="high"]) body .split-login .intro-login .forgot-password > summary { color:#176344 !important; }
+html body .split-login .intro-login .forgot-password > summary:focus-visible { outline:2px solid currentColor; outline-offset:3px; border-radius:4px; }
+html body .split-login .intro-login .forgot-password > p { margin:0 0 8px; padding:12px; border-radius:8px; line-height:1.5; }
+html:not([data-contrast="high"]) body .split-login .intro-login .forgot-password > p { background:#edf5ef; color:#244b35; border:1px solid #b9d2c1; }
+html body .split-login .intro-login button[name="login"] { min-height:48px; width:100%; }
+
+/* Center recovery link even after earlier overrides. */
+html body .split-login .intro-login .forgot-password > summary { width:100%; justify-content:center !important; text-align:center !important; }
+

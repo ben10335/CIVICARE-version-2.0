@@ -54,7 +54,15 @@
 
     $complaint = $rows[0];
 
+    if($_SERVER["REQUEST_METHOD"] === "POST" && in_array($complaint["status"], $closed_statuses, true)){
+        http_response_code(403);
+        exit("This complaint is closed and cannot be modified.");
+    }
+
     $allowed_statuses = $processing->allowed_statuses($user["role"]);
+    if($user["role"] === "secretary" && $complaint["status"] !== "Action Taken"){
+        $allowed_statuses = array_values(array_diff($allowed_statuses, ["Resolved"]));
+    }
 
     $can_assign_department = ($user["role"] === "secretary" && !in_array($complaint["status"], $closed_statuses));
 
@@ -80,7 +88,7 @@
 
     $can_record = count($allowed_statuses) > 0
         && $complaint["department_id"] !== null
-        && (!in_array($complaint["status"], $closed_statuses) || $user["role"] === "secretary");
+        && !in_array($complaint["status"], $closed_statuses);
 
     // The Punong Barangay closes complaints, and that has to work on
     // one the Secretary passed up before any committee was chosen.
@@ -187,11 +195,12 @@
                     }
                 }
 
+                if($saved === 0){ throw new PDOException("No work photos saved."); }
                 $logs = new ActivityLogs($pdo);
                 $logs->insert_data($user["id"], "work_photo_added", "complaints", $id,
                                    $saved . " " . strtolower($photo_stage) . " photo(s) added");
 
-                header("Location: view_complaint.php?id=" . $id . "&msg=photos_added");
+                header("Location: view_complaint.php?id=" . $id . "&msg=photos_added#work-photos");
                 exit();
             }catch(PDOException $e){
                 error_log("Work photo error: " . $e->getMessage());
@@ -201,8 +210,7 @@
     }
 
     if(isset($_GET["msg"]) && $_GET["msg"] === "photos_added"){
-        $message = "The photos were added.";
-        $message_type = "success";
+        $work_photo_notice = "The photos were added successfully.";
     }
 
     $before_photos = [];
@@ -274,6 +282,11 @@
         }
     }
 
+    $resolution_evidence = ["Before" => false, "After" => false];
+    try{ $resolution_evidence = $processing->resolution_evidence($id); }
+    catch(PDOException $e){ error_log("Resolution evidence: " . $e->getMessage()); }
+    $resolution_ready = $resolution_evidence["Before"] && $resolution_evidence["After"];
+
     if(isset($_POST["save_complaint"])){
         $auth->check_csrf();
 
@@ -281,6 +294,13 @@
         $priority       = trim($_POST["priority"] ?? "");
         $remarks        = trim($_POST["remarks"] ?? "");
         $new_status     = trim($_POST["new_status"] ?? "");
+        if(($_POST["save_complaint"] ?? "") === "resolve"){ $new_status = "Resolved"; }
+        if(($_POST["save_complaint"] ?? "") === "return_committee"){
+            if($user["role"] !== "secretary" || $complaint["status"] !== "Action Taken" || !$can_record){
+                http_response_code(403); exit("Return to Committee is not allowed.");
+            }
+            $new_status = "Under Investigation";
+        }
         $public_remarks = trim($_POST["public_remarks"] ?? "");
         $internal_notes = trim($_POST["internal_notes"] ?? "");
 
@@ -299,6 +319,8 @@
             $message = "Please choose a stage you are allowed to set.";
         }elseif($new_status !== "" && !$can_record){
             $message = "This complaint needs a committee before its stage can be changed.";
+        }elseif($new_status === "Resolved" && !$resolution_ready){
+            $message = "Upload at least one Before and one After photo before resolving.";
         }elseif($new_status !== "" && $public_remarks === ""){
             $message = "Please write what the resident should be told.";
         }elseif(mb_strlen($public_remarks) > 1000 || mb_strlen($internal_notes) > 1000){
@@ -348,7 +370,12 @@
                     }
                 }
 
-                header("Location: complaints.php?msg=saved");
+                if($assigning_department){
+                    $_SESSION["committee_assignment_notice"] = "Complaint successfully assigned to " . $department[0]["name"] . ".";
+                    header("Location: complaints.php?msg=assigned");
+                }else{
+                    header("Location: complaints.php?msg=saved");
+                }
                 exit();
 
             }catch(InvalidArgumentException $e){
@@ -402,7 +429,7 @@
     $next_step_type = "info";
 
     if($is_closed){
-        $next_step = "This complaint is closed. It can no longer be assigned.";
+        $next_step = "This complaint is closed and read-only. Its details, evidence and history remain available.";
     }elseif($complaint["department_id"] === null){
         if($user["role"] === "secretary"){
             $next_step = "Next step: choose a committee and a priority level in the form below.";
@@ -411,7 +438,7 @@
             $next_step = "Waiting for the Barangay Secretary to assign a committee.";
         }
     }elseif($user["role"] === "dept_head"){
-        $next_step = "Next step: handle this complaint and record its stage in the form below.";
+        $next_step = "Next step: record the work below. After Action Taken, the Punong Barangay can review and resolve it.";
         $next_step_type = "warning";
     }else{
         $next_step = "Assigned to " . $complaint["department_name"] . ".";
@@ -422,7 +449,7 @@
 
     $can_record = count($allowed_statuses) > 0
         && $complaint["department_id"] !== null
-        && (!$is_closed || $user["role"] === "secretary");
+        && !$is_closed;
 
     // Same two rules as above, worked out again against $is_closed.
     if($user["role"] === "kapitan"){
@@ -461,6 +488,17 @@
         <?php echo htmlspecialchars($next_step);?>
     </div>
 
+    <?php if($user["role"] === "secretary" && $can_record && !$is_closed && $complaint["status"] === "Action Taken"): ?>
+    <div class="alert alert-success" style="display:block;">
+        <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px;">
+            <div style="flex:1 1 280px; min-width:0;">
+                <strong style="display:block; margin-bottom:4px;">Ready for resolution review.</strong>
+                <p style="margin:0;">Review the complaint and evidence before closing.</p>
+            </div>
+            <a href="#update-fold" class="btn btn-primary" style="width:auto !important; flex:0 0 auto; max-width:100%; white-space:normal;" onclick="document.getElementById('update-fold').open=true;">Review and resolve</a>
+        </div>
+    </div>
+    <?php endif; ?>
     <div class="cv-layout">
 
         <?php
@@ -592,7 +630,7 @@
                          opens this page, so hiding the one button
                          behind a fold means looking at the page and
                          concluding there is no way to resolve anything. -->
-                    <details class="side-fold update-fold" id="update-fold" <?php if($user["role"] === "kapitan"){ echo "open"; } ?>>
+                    <details class="side-fold update-fold" id="update-fold" <?php if($user["role"] === "kapitan" || ($user["role"] === "secretary" && $can_record && in_array("Resolved", $allowed_statuses, true))){ echo "open"; } ?>>
 
                         <summary>
                             <h2><?php echo $user["role"] === "kapitan" ? "Sign this complaint off" : "Update this complaint";?></h2>
@@ -608,7 +646,7 @@
                     <?php
                         }elseif($user["role"] === "kapitan"){
                     ?>
-                        <p class="muted">Mark it Resolved once the work is done, or Rejected if it is not a barangay matter. Yours is the only account that can close a complaint.</p>
+                        <p class="muted">Mark it Resolved once the work is done, or Rejected if it is not a barangay matter. The Secretary can also resolve completed work.</p>
                     <?php
                         }
                     ?>
@@ -639,6 +677,7 @@
                                             <option value="">Leave it as it is</option>
                                             <?php
                                                 foreach($allowed_statuses as $stage){
+                                                    if($stage === "Resolved" && $user["role"] === "secretary"){ continue; }
                                             ?>
                                                 <option value="<?php echo htmlspecialchars($stage);?>">
                                                     <?php
@@ -665,6 +704,14 @@
 
                             </div>
 
+                            <?php if(in_array("Resolved", $allowed_statuses, true)){ ?>
+                                <div class="alert alert-<?php echo $resolution_ready ? 'success' : 'warning'; ?>">
+                                    <strong>Required resolution evidence:</strong>
+                                    Before: <?php echo $resolution_evidence["Before"] ? "Ready" : "Missing"; ?> ·
+                                    After: <?php echo $resolution_evidence["After"] ? "Ready" : "Missing"; ?>.
+                                    <a href="#work-photos">View work photos</a>.
+                                </div>
+                            <?php } ?>
                             <div class="form-row">
                                 <div class="form-group">
                                     <label for="public_remarks">What should the resident be told? <span class="optional"><?php echo $user["role"] === "kapitan" ? "Required" : "Required to resolve";?></span></label>
@@ -686,7 +733,7 @@
                             <input type="hidden" name="save_complaint" value="1">
 
                             <div class="button-row">
-                                <button name="new_status" value="Resolved" class="btn btn-primary"
+                                <button name="new_status" value="Resolved" class="btn btn-primary" <?php if(!$resolution_ready){ echo "disabled"; } ?>
                                         data-confirm="Mark this complaint as Resolved?"
                                         data-confirm-note="The resident is told what you wrote above, and the complaint is closed. Only a Resolved complaint counts as finished work."
                                         data-confirm-yes="Yes, mark it Resolved">Mark as Resolved</button>
@@ -705,6 +752,13 @@
                             }else{
                         ?>
                             <div class="button-row">
+                                <?php if($user["role"] === "secretary" && $can_record && in_array("Resolved", $allowed_statuses, true)): ?>
+                                <button type="submit" name="save_complaint" value="resolve" class="btn btn-primary" <?php if(!$resolution_ready){ echo "disabled"; } ?>
+                                        data-confirm="Mark this complaint as Resolved?"
+                                        data-confirm-note="Review the evidence and enter public remarks before closing this complaint."
+                                        data-confirm-yes="Yes, mark it Resolved">Mark as Resolved</button>
+                                <button type="submit" name="save_complaint" value="return_committee" class="btn" data-confirm="Return this complaint to the committee?" data-confirm-note="Enter the reason in public remarks. The complaint returns to Under Investigation." data-confirm-yes="Yes, return">Return to Committee</button>
+                                <?php endif; ?>
                                 <button name="save_complaint" class="btn btn-primary"
                                         data-confirm="Save this update?"
                                         data-confirm-note="Everything above is saved together, and you will be taken back to the complaint list."
@@ -900,6 +954,35 @@
 
             </section>
 
+            <?php if($user["role"] === "secretary"): ?>
+            <section class="card cv-location-map">
+                <h2>Complaint location</h2>
+                <?php $lat = $complaint["latitude"] ?? null; $lng = $complaint["longitude"] ?? null; ?>
+                <?php if(is_numeric($lat) && is_numeric($lng) && abs((float)$lat) <= 90 && abs((float)$lng) <= 180): ?>
+                    <p class="muted">Coordinates: <?= m1h($lat) ?>, <?= m1h($lng) ?></p>
+                    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+                    <div id="complaint-location-map" data-lat="<?= m1h($lat) ?>" data-lng="<?= m1h($lng) ?>" role="region" aria-label="Complaint location map"></div>
+                    <p id="complaint-map-note" class="muted">Loading map…</p>
+                    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+                    <script>
+                    (function(){
+                        const el = document.getElementById('complaint-location-map');
+                        const note = document.getElementById('complaint-map-note');
+                        if(!window.L){ note.textContent = 'Map unavailable. Check your internet connection.'; return; }
+                        const point = [Number(el.dataset.lat), Number(el.dataset.lng)];
+                        const map = L.map(el, {scrollWheelZoom:false}).setView(point, 17);
+                        const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {maxZoom:19, attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+                        L.marker(point).addTo(map).bindTooltip('Reported location');
+                        note.textContent = 'Reported location (read-only).';
+                        tiles.on('tileerror', function(){ note.textContent = 'Some map tiles could not load. Coordinates are shown above.'; });
+                    })();
+                    </script>
+                <?php else: ?>
+                    <p class="muted">No valid map coordinates were saved for this complaint.</p>
+                <?php endif; ?>
+            </section>
+            <?php endif; ?>
+
             <section class="card">
 
                 <h2>Photo evidence</h2>
@@ -916,8 +999,8 @@
                     <?php
                         foreach($photos as $photo){
                     ?>
-                        <a href="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>">
-                            <img src="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>" alt="Photo evidence">
+                        <a href="../evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>">
+                            <img src="../evidence.php?id=<?php echo htmlspecialchars($photo["id"]);?>" alt="Photo evidence">
                         </a>
                     <?php
                         }
@@ -936,6 +1019,9 @@
             <section class="card work-photos" id="work-photos">
 
                 <h2>Before and after the work</h2>
+                <?php if(isset($work_photo_notice)): ?>
+                    <div class="alert alert-success" role="status"><?= htmlspecialchars($work_photo_notice) ?></div>
+                <?php endif; ?>
 
                 <div class="work-photo-pair">
 
@@ -974,8 +1060,8 @@
                                     <?php
                                         foreach($stage["photos"] as $one_photo){
                                     ?>
-                                        <a href="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($one_photo["id"]);?>">
-                                            <img src="<?php echo BASE_URL;?>evidence.php?id=<?php echo htmlspecialchars($one_photo["id"]);?>"
+                                        <a href="../evidence.php?id=<?php echo htmlspecialchars($one_photo["id"]);?>">
+                                            <img src="../evidence.php?id=<?php echo htmlspecialchars($one_photo["id"]);?>"
                                                  alt="<?php echo htmlspecialchars($stage["heading"]);?> photo of the work">
                                         </a>
                                     <?php
@@ -989,7 +1075,7 @@
                             <?php
                                 if($can_add_photos){
                             ?>
-                                <form method="POST" enctype="multipart/form-data" class="work-photo-form">
+                                <form method="POST" enctype="multipart/form-data" class="work-photo-form" action="view_complaint.php?id=<?= (int)$id ?>#work-photos">
 
                                     <?php echo $auth->csrf_field();?>
 
@@ -1119,6 +1205,8 @@
             var prev = document.getElementById("pv_prev");
             var next = document.getElementById("pv_next");
             var group = [];
+            var opener = null;
+            image.addEventListener("error", function(){ count.textContent = "Photo unavailable. The original upload may be missing."; });
             var at = 0;
 
             function show(){
@@ -1135,14 +1223,23 @@
                 viewer.hidden = true;
                 image.src = "";
                 document.body.style.overflow = "";
+                if(opener){ opener.focus(); }
             }
 
             document.querySelectorAll(".photo-list").forEach(function(list){
                 var links = Array.prototype.slice.call(list.querySelectorAll("a"));
+                links.forEach(function(link){
+                    var thumb = link.querySelector("img");
+                    if(!thumb){ return; }
+                    function unavailable(){ thumb.alt = "Photo unavailable — original upload may be missing"; link.classList.add("photo-unavailable"); }
+                    thumb.addEventListener("error", unavailable);
+                    if(thumb.complete && !thumb.naturalWidth){ unavailable(); }
+                });
 
                 links.forEach(function(link, index){
                     link.addEventListener("click", function(e){
                         e.preventDefault();
+                        opener = link;
                         group = links;
                         at = index;
                         show();
@@ -1171,4 +1268,60 @@
         })();
     </script>
 
+<script id="civicare-work-preview-v29">
+(function () {
+    document.querySelectorAll('.work-photo-form').forEach(function (form) {
+        var input = form.querySelector('input[type="file"][name="work_photos[]"]');
+        var half = form.closest('.work-photo-half');
+        if (!input || !half) return;
+        var empty = half.querySelector('.work-photo-empty');
+        var preview = document.createElement('div');
+        preview.setAttribute('aria-live', 'polite');
+        preview.style.cssText = 'display:none;margin:8px 0 14px;';
+        half.insertBefore(preview, form);
+        var urls = [];
+        function render() {
+            urls.forEach(function (url) { URL.revokeObjectURL(url); });
+            urls = [];
+            preview.replaceChildren();
+            var files = Array.from(input.files || []);
+            preview.style.display = files.length ? 'block' : 'none';
+            if (empty) empty.style.display = files.length ? 'none' : '';
+            if (!files.length) return;
+            var label = document.createElement('p');
+            label.textContent = 'Selected photos — not yet saved';
+            label.style.cssText = 'font-weight:600;margin:0 0 8px;';
+            preview.appendChild(label);
+            var grid = document.createElement('div');
+            grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:8px;';
+            preview.appendChild(grid);
+            files.forEach(function (file) {
+                var item = document.createElement('div');
+                item.style.cssText = 'min-width:0;border:1px solid #a5b5aa;border-radius:8px;padding:6px;';
+                if (/^image\/(jpeg|png|webp)$/.test(file.type) && file.size <= 8 * 1024 * 1024) {
+                    var url = URL.createObjectURL(file); urls.push(url);
+                    var img = document.createElement('img');
+                    img.src = url; img.alt = 'Selected photo: ' + file.name;
+                    img.style.cssText = 'display:block;width:100%;height:100px;object-fit:contain;border-radius:5px;';
+                    item.appendChild(img);
+                } else {
+                    item.textContent = 'Unsupported image or exceeds 8 MB. ';
+                }
+                var name = document.createElement('div');
+                name.textContent = file.name;
+                name.style.cssText = 'font-size:12px;overflow-wrap:anywhere;';
+                item.appendChild(name); grid.appendChild(item);
+            });
+            if (files.length > 3) {
+                var warning = document.createElement('p');
+                warning.textContent = 'Select up to 3 photos per upload.';
+                preview.appendChild(warning);
+            }
+        }
+        input.addEventListener('change', render);
+        form.addEventListener('reset', function () { setTimeout(render, 0); });
+        render();
+    });
+})();
+</script>
 <?php require_once "../includes/footer.php"; ?>

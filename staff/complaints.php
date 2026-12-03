@@ -41,7 +41,7 @@
         $message_type = "success";
     }
 
-    $statuses = ["Pending", "Resolved"];
+    $statuses = ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
 
     // Statuses where the complaint is finished.
     $closed_statuses = ["Resolved", "Rejected"];
@@ -61,7 +61,7 @@
 
     if($user["role"] === "secretary"){
         $todo_button = "Assign committee";
-        $intro = "Your task: give each new complaint a committee and a priority level.";
+        $intro = "Your task: assign complaints, review completed work, and resolve or return complaints.";
     }elseif($user["role"] === "kapitan"){
         $todo_label = "Waiting for my signature";
         $todo_button = "Review and sign off";
@@ -84,7 +84,7 @@
         }
     }
 
-    if($show === "todo" && !$has_committee_queue){
+    if($show === "todo" && !$has_committee_queue && !$has_signature_queue){
         $show = "all";
     }
 
@@ -151,14 +151,11 @@
             $overdue_ids[] = $row["id"];
         }
 
-        $filter_status = $is_overdue ? "overdue" : $row["status"];
-        if($filter_status === "Pending" && $row["department_id"] === null){
-            $filter_status = "";
-        }
+        $filter_status = $row["status"];
         if(isset($status_counts[$filter_status])){
             $status_counts[$filter_status]++;
         }
-        if($show === "all" || ($show === "todo" && $needs_assignment) || $show === $filter_status){
+        if($show === "all" || ($show === "todo" && ($needs_assignment || ($has_signature_queue && $is_open))) || ($show === "overdue" && $is_overdue) || $show === $filter_status){
             $rows[] = $row;
         }
     }
@@ -169,15 +166,6 @@
         $date_order = strcmp($first["created_at"], $second["created_at"]);
         return $direction * ($date_order ?: ($first["id"] <=> $second["id"]));
     });
-
-    $photo_ids = [];
-    $photos_unavailable = false;
-    try{
-        $photo_ids = $complaints->list_photo_ids_by_stage(array_column($rows, "id"));
-    }catch(PDOException $e){
-        error_log("Complaint evidence list error: " . $e->getMessage());
-        $photos_unavailable = true;
-    }
 
     $page_title = "Complaints";
     require_once "../includes/header.php";
@@ -195,7 +183,7 @@
         }
         $filters["overdue"] = ["Overdue", count($overdue_ids)];
         foreach($statuses as $status){
-            $filters[$status] = [$status, $status_counts[$status]];
+            $filters[$status] = [($status === "Action Taken" && $has_committee_queue) ? "For Resolution Review" : $status, $status_counts[$status]];
         }
     ?>
     <nav class="cmp-filters" aria-label="Filter complaints">
@@ -251,12 +239,16 @@
         }
     ?>
 
+    <style id="civicare-list-v32">
+.cmp-list > .cmp-row { grid-template-columns: minmax(0, 1fr) !important; }
+.cmp-list > .cmp-row > .cmp-details { grid-column: 1 / -1; min-width: 0; }
+</style>
     <div class="cmp-list">
         <?php
             foreach($rows as $row){
                 $needs_action = in_array($row["id"], $todo_ids);
                 $is_overdue = in_array($row["id"], $overdue_ids);
-                $complaint_photos = $photo_ids[$row["id"]] ?? [];
+
                 $can_assign_committee = $user["role"] === "secretary" && !in_array($row["status"], $closed_statuses);
                 $is_reassignment = $can_assign_committee && $row["department_id"] !== null;
                 $action_label = $is_reassignment
@@ -289,14 +281,13 @@
                     </h2>
 
                     <span class="cmp-badges">
-                        <?php if($row["status"] !== "Pending"){ ?>
+                        
                             <span class="status <?php echo htmlspecialchars($status_class);?>"><?php echo htmlspecialchars($status_text);?></span>
-                        <?php } ?>
 
                         <?php
                             if($is_overdue){
                         ?>
-                            <span class="sr-only">Overdue</span>
+                            <span class="status overdue">Overdue</span>
                         <?php
                             }
                         ?>
@@ -315,7 +306,7 @@
                              after photos, the whole history - is
                              unreachable without it. -->
                         <a href="view_complaint.php?id=<?php echo htmlspecialchars($row["id"]);?>"
-                           class="btn btn-small">Open</a>
+                           class="btn btn-small btn-primary">Open</a>
                     </span>
 
                     <!-- Second line, left: where it came from -->
@@ -380,92 +371,11 @@
 
                 </div>
 
-                <div class="cmp-evidence">
-                    <h3>Photo evidence</h3>
-                    <?php if($photos_unavailable){ ?>
-                        <p class="muted">Photos are unavailable.</p>
-                    <?php }elseif(empty($complaint_photos["Report"])){ ?>
-                        <p class="muted">No photos uploaded.</p>
-                    <?php }else{ ?>
-                        <div class="photo-list">
-                            <?php foreach($complaint_photos["Report"] as $index => $photo_id){ ?>
-                                <?php $photo_url = BASE_URL . "evidence.php?id=" . rawurlencode($photo_id); ?>
-                                <a href="<?php echo htmlspecialchars($photo_url);?>">
-                                    <img src="<?php echo htmlspecialchars($photo_url);?>" loading="lazy"
-                                         alt="View evidence photo <?php echo $index + 1;?>">
-                                </a>
-                            <?php } ?>
-                        </div>
-                    <?php } ?>
-                </div>
-
-                <?php if($row["status"] === "Resolved"){ ?>
-                    <div class="cmp-work-photos">
-                        <div class="work-photo-pair">
-                            <?php foreach(["Before", "After"] as $stage){ ?>
-                                <section class="work-photo-half">
-                                    <h3><?php echo $stage;?> photos</h3>
-                                    <?php if($photos_unavailable){ ?>
-                                        <p class="muted">Photos are unavailable.</p>
-                                    <?php }elseif(empty($complaint_photos[$stage])){ ?>
-                                        <p class="muted">No photos uploaded.</p>
-                                    <?php }else{ ?>
-                                        <div class="photo-list">
-                                            <?php foreach($complaint_photos[$stage] as $index => $photo_id){ ?>
-                                                <?php $photo_url = BASE_URL . "evidence.php?id=" . rawurlencode($photo_id); ?>
-                                                <a href="<?php echo htmlspecialchars($photo_url);?>">
-                                                    <img src="<?php echo htmlspecialchars($photo_url);?>"
-                                                         loading="lazy" alt="<?php echo $stage;?> photo <?php echo $index + 1;?>">
-                                                </a>
-                                            <?php } ?>
-                                        </div>
-                                    <?php } ?>
-                                </section>
-                            <?php } ?>
-                        </div>
-                    </div>
-                <?php } ?>
-
             </article>
         <?php
             }
         ?>
     </div>
-
-    <dialog id="complaint-photo-preview" class="confirm-dialog cmp-photo-dialog" aria-label="Complaint photo preview">
-        <form method="dialog">
-            <button class="btn cmp-photo-close" aria-label="Close photo preview" autofocus>
-                <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="m6 6 12 12M18 6 6 18"/>
-                </svg>
-            </button>
-        </form>
-        <img alt="">
-    </dialog>
-
-    <script>
-        (() => {
-            const preview = document.getElementById("complaint-photo-preview");
-            if(typeof preview.showModal !== "function"){
-                return;
-            }
-
-            const image = preview.querySelector("img");
-            document.querySelector(".cmp-list").addEventListener("click", (event) => {
-                const link = event.target.closest(".photo-list a");
-                if(!link || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey){
-                    return;
-                }
-
-                event.preventDefault();
-                image.src = link.href;
-                image.alt = link.querySelector("img").alt;
-                preview.showModal();
-            });
-
-            preview.addEventListener("close", () => image.removeAttribute("src"));
-        })();
-    </script>
 
     <?php if($has_committee_queue){ ?>
         <dialog id="assign-committee-dialog" class="confirm-dialog assign-dialog" aria-labelledby="assign-committee-title">

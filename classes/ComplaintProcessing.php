@@ -23,7 +23,7 @@
         }
 
         public function statuses(){
-            return ["Pending", "Resolved"];
+            return ["Pending", "Under Investigation", "Action Taken", "Resolved", "Rejected"];
         }
 
         // Statuses where the complaint is finished.
@@ -54,7 +54,7 @@
             }
 
             if($role === "secretary"){
-                return ["Under Investigation", "Action Taken", "Rejected"];
+                return ["Under Investigation", "Action Taken", "Resolved", "Rejected"];
             }
 
             if($role === "kapitan"){
@@ -85,6 +85,22 @@
         // $public_remarks  the resident can see this
         // $internal_notes  staff only
         // -------------------------------------------------------------
+        // Only saved, readable work images count towards resolution.
+        public function resolution_evidence($complaint_id){
+            $stmt = $this->pdo->prepare("SELECT photo_stage, stored_name FROM complaint_evidence WHERE complaint_id = ? AND photo_stage IN ('Before', 'After')");
+            $stmt->execute([$complaint_id]);
+            $found = ["Before" => false, "After" => false];
+            foreach($stmt->fetchAll(PDO::FETCH_ASSOC) as $photo){
+                $name = $photo["stored_name"];
+                if($name !== basename($name)){ continue; }
+                $path = __DIR__ . "/../uploads/evidence/" . $name;
+                if(is_file($path) && is_readable($path) && @getimagesize($path) !== false){
+                    $found[$photo["photo_stage"]] = true;
+                }
+            }
+            return $found;
+        }
+
         public function update_status($complaint_id, $old_status, $new_status, $public_remarks, $internal_notes, $updated_by){
 
             // What is written into the complaint itself depends on where
@@ -116,7 +132,19 @@
 
             try{
                 $this->pdo->beginTransaction();
+                $lock = $this->pdo->prepare("SELECT status FROM complaints WHERE id = ? FOR UPDATE");
+                $lock->execute([$complaint_id]);
+                $current = $lock->fetchColumn();
+                if($current === false || $current !== $old_status || in_array($current, $this->closed_statuses(), true)){
+                    throw new PDOException("Complaint is closed or has changed. Reload before updating.");
+                }
 
+                if($new_status === "Resolved"){
+                    $evidence = $this->resolution_evidence($complaint_id);
+                    if(!$evidence["Before"] || !$evidence["After"] || trim($public_remarks) === ""){
+                        throw new InvalidArgumentException("Resolution requires Before and After photos and public remarks.");
+                    }
+                }
                 $prep = $this->pdo->prepare($update);
                 $prep->execute([
                     ":status"             => $new_status,
@@ -138,8 +166,8 @@
 
                 $this->pdo->commit();
                 return true;
-            }catch(PDOException $e){
-                $this->pdo->rollBack();
+            }catch(Throwable $e){
+                if($this->pdo->inTransaction()){ $this->pdo->rollBack(); }
                 throw $e;
             }
         }

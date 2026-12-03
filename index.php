@@ -108,6 +108,7 @@
                         </span>
                     </div>
 
+                    <details class="forgot-password"><summary>Forgot password?</summary><p>Residents: visit the barangay office with a valid ID. The Barangay Secretary can reset your password after verifying your identity. Staff: contact the authorized system administrator or designated account recovery officer.</p></details>
                     <button name="login" class="btn btn-primary btn-block">Log in</button>
                 </form>
 
